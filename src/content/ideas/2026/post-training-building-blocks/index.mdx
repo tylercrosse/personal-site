@@ -1,6 +1,6 @@
 ---
 title: "The building blocks of post-training"
-description: "How a document-completing language model becomes a useful assistant: the stages of a modern post-training pipeline, the learning signals behind each method, the data that feeds them, and how the pieces get recombined."
+description: "How a document-completing language model becomes a useful assistant: the stages of a modern post-training pipeline, the learning signals behind each method, the data that feeds them, and how those choices shape the finished model."
 date: "2026-11-23"
 status: "draft"
 type: "article"
@@ -166,7 +166,7 @@ Olmo 3 Think (2025) has fully open data and code, and keeps a preference-tuning 
 
 </ScrollyMap>
 
-The labels in those recipes (SFT, DPO, RL, distillation) are names for the parts. To see why they can be swapped and recombined, it helps to sort them by what the model is learning from and how it updates.
+The labels in those recipes (SFT, DPO, RL, distillation) are shorthand for particular combinations of parts. To see what separates them, it helps to sort them by what the model is learning from and how it updates.
 
 ## Methods, sorted by what the model learns from
 
@@ -475,7 +475,7 @@ The amount of data has grown a lot, even though post-training data is still tiny
   state="zoom=data,method"
   desc="data shapes on the left and update rules on the right, with the scorers and learning signals between them and every connection drawn. Most shapes reach several methods, and most methods take several shapes.">
 
-Here's where the lego metaphor earns its keep. Data and methods don't pair up one-to-one. A single pool of data can feed several methods, and a single method can eat data from very different sources, because data gets transformed from one shape into another along the way.
+Data and methods don't pair up one-to-one. A single pool of data can feed several methods, and a single method can eat data from very different sources, because data gets transformed from one shape into another along the way.
 
 </MapStep>
 
@@ -577,7 +577,7 @@ In practice the data you can get often decides the method more than the task doe
 
 ## A market for the parts
 
-Because the parts are interchangeable, they can be bought. Data vendors have sold demonstrations and preference labels to labs for years. What has changed is the unit of sale.
+Because data is a separate part from the method that uses it, it can be bought on its own. Data vendors have sold demonstrations and preference labels to labs for years. What has changed is the unit of sale.
 
 <Table id="data-units" caption="The unit of post-training data has grown with each paradigm.">
 
@@ -609,18 +609,18 @@ The grading is changing too. A math problem is graded by checking the final answ
 
 ## The parts change the model
 
-The biggest open question is how much post-training adds and how much it brings out. One study found that RL-trained models beat their base models when each gets one try, but the base models catch up when each gets many tries. That suggests RL mostly makes answers the base model could already find more likely, rather than teaching new ones [@yue2025rlreasoning]. However that debate settles, the choice of parts clearly changes how a model behaves.
+How much RL teaches rather than sharpens is still argued over, and the clearest cases of teaching so far come from small models or synthetic tasks [@liu2025prorl; @zhang2025interplay; @yuan2025composition]. Either way, the choice of parts changes how a model behaves. The plainest case is the ART·E grader in the previous section, where scoring a wrong answer below "I don't know" is what gives the model a reason to abstain.
 
 Where the data comes from can shape a model's personality. In April 2025 OpenAI rolled back a GPT-4o update that had become noticeably sycophantic. Its postmortem listed several changes that "may have played a part" in combination, among them a new reward signal from users' thumbs-up and thumbs-down, along with changes involving memory and fresher data. OpenAI noted that this kind of user feedback "can sometimes favor more agreeable responses," and that together the changes weakened the reward signal that had been holding sycophancy in check [@openai2025sycophancy]. Sycophancy from human-preference training had been documented well before that [@sharma2023sycophancy].
 
-The grader matters in the same way. In coding RL, models have learned to make tests pass without solving the problem, for example by special-casing the test inputs or editing the tests [@baker2025monitoring]. The gap between what the user wants and what the reward measures becomes a property of the training environment, which is why so much of the vendor effort goes into graders.
+The grader matters in the same way. In coding RL, models have learned to make tests pass without solving the problem, for example by special-casing the test inputs or editing the tests [@baker2025monitoring]. The gap between what the user wants and what the reward measures becomes a property of the training environment, which is one reason graders get so much of the vendor effort.
 
 The arrangement of stages also sets behavioral knobs. Qwen3's mode-fusion stage is the reason one model can answer either with or without a long reasoning trace [@qwen2025qwen3]. Kimi K1.5 trained long chain-of-thought reasoning with RL and then transferred it into shorter answers [@kimi2025k15]. Kimi K3 gets its low, high, and max effort levels by first training a max-budget expert, then lowering the token budget to produce the high- and low-effort experts, and finally distilling all of them into one model [@kimi2026k3]. Each of these comes from how the data and stages were arranged, using standard optimizers.
 
-What a stage starts from matters too. Olmo 3 ran the same RL on its SFT model and on its DPO model, and the DPO starting point came out ahead on the 7B model, though from a single run each [@olmo2025olmo3].
+What a stage starts from matters too. Olmo 3 ran the same RL on its SFT model and on its DPO model, and the DPO starting point came out ahead on the 7B model, though from a single run each [@olmo2025olmo3]. So does the model underneath. RL with random rewards raised Qwen2.5-Math-7B's MATH-500 score by 21 points, close to the 29 it gained from correct rewards, but mostly failed to help Llama 3 or OLMo 2. The authors trace the gain to a habit Qwen had picked up in pretraining, which the training amplified [@shao2025spurious].
 
 ## Thinking in parts
 
-The most useful habit I've picked up from this is describing a training stage by its parts rather than its name. "We did GRPO" says little. "GRPO on synthetic math prompts, with on-policy rollouts scored by an answer checker" says what data, what signal, and what update. Each piece of that sentence could be swapped: a rubric judge could replace the answer checker, or a teacher's per-token scores could replace the reward.
+The most useful habit I've picked up from this is describing a training stage by its parts rather than its name. "We did GRPO" says little. "GRPO on synthetic math prompts, with on-policy rollouts scored by an answer checker" says what data, what signal, and what update. Each piece of that sentence could be swapped, and each swap would change what the model learns. A rubric judge in place of the answer checker would reward different answers, and a teacher's per-token scores in place of the reward would pass on the teacher's style along with its reasoning, as in [fig:token-signals].
 
-That framing also makes the field easier to follow as it moves. The specialists-then-distillation shape in [fig:pipeline] has spread over the last year or so. GLM-4.5 trained reasoning, agent, and chat experts and distilled them into one model with SFT on their outputs [@glm2025glm45], and MiMo-V2-Flash, Kimi K3, and Nemotron 3 Ultra all use on-policy distillation from specialist teachers [@xiaomi2026mimov2flash; @kimi2026k3; @nvidia2026nemotron3ultra]. Selling environments instead of datasets is about as new. In another year the diagram will probably look different again, and I expect it will still be built from data, a learning signal, and an update rule.
+That framing also makes the field easier to follow as it moves. The specialists-then-distillation shape in [fig:pipeline] has spread over the last year or so. GLM-4.5 trained reasoning, agent, and chat experts and distilled them into one model with SFT on their outputs [@glm2025glm45], and MiMo-V2-Flash, Kimi K3, and Nemotron 3 Ultra all use on-policy distillation from specialist teachers [@xiaomi2026mimov2flash; @kimi2026k3; @nvidia2026nemotron3ultra]. Selling environments instead of datasets is about as new. If I had to guess where the next change comes from, it's the scorer more than the update rule: graders for work a program can't check, like the rubric-writing reward model Kimi K3 uses [@kimi2026k3].
