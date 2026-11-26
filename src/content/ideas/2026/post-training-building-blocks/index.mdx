@@ -19,12 +19,12 @@ import Figure from "../../../../components/Figure.astro";
 import Table from "../../../../components/Table.astro";
 import PipelineFigure from "../../../../components/ideas/post-training/PipelineFigure.astro";
 import AnnotatedExampleFigure from "../../../../components/ideas/post-training/AnnotatedExample.astro";
-import DataExamplesFigure from "../../../../components/ideas/post-training/DataExamples.astro";
 import TokenSignalFigure from "../../../../components/ideas/post-training/TokenSignalFigure.astro";
 import ScrollyMap from "../../../../components/ideas/post-training/ScrollyMap.astro";
 import MapStep from "../../../../components/ideas/post-training/MapStep.astro";
 import FullMapLink from "../../../../components/ideas/post-training/FullMapLink.astro";
 import SignalSketch from "../../../../components/ideas/post-training/SignalSketch.astro";
+import DataRow from "../../../../components/ideas/post-training/DataRow.astro";
 import mapParts from "./figures/map-parts.png";
 import mapPipelines from "./figures/map-pipelines.png";
 import mapSignals from "./figures/map-signals.png";
@@ -334,7 +334,7 @@ If the methods turn signals into updates, the data is where the signals come fro
 
 ### Shape
 
-The shapes of post-training data line up closely with the four learning signals.
+The shapes of post-training data line up closely with the four learning signals. Under each one below is a real example, copied from a public dataset where there is one.
 
 </MapStep>
 
@@ -344,6 +344,8 @@ The shapes of post-training data line up closely with the four learning signals.
 
 Demonstrations are prompts with target responses: single answers, multi-turn conversations, before-and-after revisions, and full agent trajectories with tool calls and their results.
 
+<DataRow kind="demo" />
+
 </MapStep>
 
 <MapStep
@@ -351,6 +353,8 @@ Demonstrations are prompts with target responses: single answers, multi-turn con
   desc="preference pairs, ratings, critiques, step labels and rubrics lit, with the preferences signal and the reward model, process reward model and LLM judge they train or feed.">
 
 Evaluative annotations say how good a response is, without supplying a better one: pairwise preferences, rankings, ratings on a scale, rubrics, critiques, and labels on specific spans or reasoning steps. Step-level labels are what process reward models train on: reward models that score each step of a solution, not just the final answer [@lightman2023verify].
+
+<DataRow kind="pref" />
 
 </MapStep>
 
@@ -360,6 +364,10 @@ Evaluative annotations say how good a response is, without supplying a better on
 
 Reward-ready tasks come with a way to score any attempt: a math problem with an answer key, a coding task with tests, or a whole interactive environment with a grader at the end.
 
+<DataRow kind="task" />
+
+<DataRow kind="env" />
+
 </MapStep>
 
 <MapStep
@@ -368,18 +376,13 @@ Reward-ready tasks come with a way to score any attempt: a math problem with an 
 
 Teacher supervision is output from a stronger model, either sampled text or full token-level probabilities.
 
+<DataRow kind="teacher" />
+
 </MapStep>
 
 </ScrollyMap>
 
-Here's what real rows from public datasets look like: one each for demonstrations and evaluative annotations, and two kinds of reward-ready task. Teacher supervision is left out because it's mostly generated on the fly.
-
-<DataExamplesFigure
-  id="data-examples"
-  caption="Real examples from public post-training data. The first three cards are copied verbatim from their datasets; the environment card summarizes one task from ART·E, an email-search environment described below, and its grader. Teacher supervision is left out because it's usually computed during training rather than stored."
-/>
-
-Real data is messier than the categories suggest. The preference pair above is typical of Anthropic's HH-RLHF dataset: two short, imperfect answers, with a crowdworker's judgment of which is better. Single labels are noisy too. In another pair from the same dataset, someone asks for Cardi B's real name, and the *rejected* answer is the one that gets it right (Belcalis Almanzar). Preference data still works in bulk, because random noise like this averages out over many comparisons. A bias that most raters share doesn't average out, which comes back near the end.
+Real data is messier than the categories suggest. The preference pair in the evaluative-annotations step is typical of Anthropic's HH-RLHF dataset: two short, imperfect answers, with a crowdworker's judgment of which is better. Single labels are noisy too. In another pair from the same dataset, someone asks for Cardi B's real name, and the *rejected* answer is the one that gets it right (Belcalis Almanzar). Preference data still works in bulk, because random noise like this averages out over many comparisons. A bias that most raters share doesn't average out, which comes back near the end.
 
 Rows also move between shapes. GSM8K's answer key is a full worked solution that ends in the number, so the same row can be an SFT demonstration if you keep the whole solution, or a verifiable problem if you keep only the final number.
 
@@ -591,7 +594,7 @@ Because the parts are interchangeable, they can be bought. Data vendors have sol
 
 </Table>
 
-The last row is the new business. An environment is a small world the model can act in, a set of tasks to do there, and a grader. One that's open to inspect is ART·E, built by OpenPipe ([blog post](https://openpipe.ai/blog/art-e-mail-agent)) and packaged in Prime Intellect's [environments repo](https://github.com/PrimeIntellect-ai/prime-environments/tree/main/environments/art_e), with its last card shown in [fig:data-examples]:
+The last row is the new business. An environment is a small world the model can act in, a set of tasks to do there, and a grader. One that's open to inspect is ART·E, built by OpenPipe ([blog post](https://openpipe.ai/blog/art-e-mail-agent)) and packaged in Prime Intellect's [environments repo](https://github.com/PrimeIntellect-ai/prime-environments/tree/main/environments/art_e), with one of its tasks shown in the reward-ready step above:
 
 - **The world** is the Enron email corpus, loaded into a searchable database, with one employee's inbox per task.
 - **The tasks** are about 44,000 synthetic questions generated from those emails, such as "When will the new Weekly Report be delivered each week?"
