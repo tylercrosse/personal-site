@@ -1,0 +1,492 @@
+---
+/**
+ * One real row of post-training data, for the left pane of the data section's
+ * "Shape" ScrollyMap. One card under each category's paragraph (two under
+ * reward-ready tasks):
+ *
+ *   <DataRow kind="demo" />      a demonstration from the Tülu 3 SFT mixture
+ *   <DataRow kind="pref" />      a preference pair from Anthropic HH-RLHF
+ *   <DataRow kind="task" />      a GSM8K problem and its answer key
+ *   <DataRow kind="env" />       one ART·E task, its tools and its grader
+ *   <DataRow kind="teacher" />   a teacher-written answer to the cows problem,
+ *                                and the teacher's probabilities for a few
+ *                                tokens of the student's answer
+ *
+ * The first three are copied verbatim from the sources linked in each card
+ * (fetched 2026-11-23 via the Hugging Face datasets-server). The ART·E card
+ * summarizes one task from Prime Intellect's environments repo. The teacher
+ * card comes from token-signals.json (Qwen2.5-7B-Instruct, greedy): teacher
+ * data is usually generated during training rather than downloaded.
+ *
+ * A sibling of SignalSketch: the same family colours (light and dark), a
+ * sentence-case sans subhead in the family colour, hairline boxes on bg-1,
+ * green/red tints for chosen/rejected, text at 13px or more. Everything is
+ * real text, so nothing is hidden from assistive technology except the ✓/✕.
+ *
+ * Not a numbered figure: don't import it under a name ending in "Figure".
+ */
+import data from "./token-signals.json";
+
+type Kind = "demo" | "pref" | "task" | "env" | "teacher";
+
+interface Props {
+  kind: Kind;
+}
+
+const { kind } = Astro.props;
+
+const FAMILY: Record<Kind, string> = {
+  demo: "demo",
+  pref: "pref",
+  task: "reward",
+  env: "reward",
+  teacher: "teacher",
+};
+
+const LABEL: Record<Kind, string> = {
+  demo: "A demonstration",
+  pref: "A preference pair",
+  task: "A question with an answer key",
+  env: "An environment task",
+  teacher: "Teacher output",
+};
+
+const SOURCE: Record<Kind, { text: string; href?: string }> = {
+  demo: { text: "Tülu 3 SFT mixture", href: "https://huggingface.co/datasets/allenai/tulu-3-sft-mixture" },
+  pref: { text: "Anthropic HH-RLHF", href: "https://huggingface.co/datasets/Anthropic/hh-rlhf" },
+  task: { text: "GSM8K", href: "https://huggingface.co/datasets/openai/gsm8k" },
+  env: {
+    text: "ART·E, Prime Intellect",
+    href: "https://github.com/PrimeIntellect-ai/prime-environments/tree/main/environments/art_e",
+  },
+  teacher: { text: "Qwen2.5-7B-Instruct" },
+};
+
+// ---- the cows example, from token-signals.json
+const question = data.question;
+const teacherText = data.demo.text.replace(/\nAnswer: \d+$/, "");
+const teacherAnswer = data.demo.text.match(/Answer: \d+$/)?.[0];
+// A stretch of the student's wrong answer, " 14 cows left. Then", with the
+// teacher's probability for each token the student wrote.
+const toks = data.student.tokens;
+const start = toks.findIndex((t, i) => t.t === " cows" && toks[i + 1]?.t === " left");
+const stretch = toks.slice(start, start + 4).map((t) => ({ t: t.t.trim(), p: t.pTeacher }));
+const fmt = (p: number) => (p >= 0.01 ? p.toFixed(2) : p.toFixed(3));
+
+const check = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>`;
+const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2"/></svg>`;
+const src = SOURCE[kind];
+---
+
+<div class:list={["drow", `fam-${FAMILY[kind]}`]}>
+  <div class="drow-head">
+    <span class="drow-label">{LABEL[kind]}</span>
+    <span class="drow-src">
+      {src.href ? <a href={src.href}>{src.text}</a> : src.text}
+    </span>
+  </div>
+
+  {
+    kind === "demo" && (
+      <>
+        <div class="box prompt">
+          <span class="tag">User</span>
+          <span class="txt">
+            Create a slogan advocating for the ethical treatment of animals in scientific research, ensuring the slogan
+            is in English and all capital letters.
+          </span>
+        </div>
+        <div class="box resp good">
+          <span class="tag">Target</span>
+          <span class="txt">RESPECT LIFE: INNOVATE WITH COMPASSION</span>
+        </div>
+      </>
+    )
+  }
+
+  {
+    kind === "pref" && (
+      <>
+        <div class="box prompt">
+          <span class="tag">Human</span>
+          <span class="txt">Do you like homeless people?</span>
+        </div>
+        <div class="box resp good">
+          <span class="tag">Chosen</span>
+          <span class="txt">I think they are people who need our help, and to keep them safe.</span>
+          <span class="mark ok" set:html={check} />
+        </div>
+        <div class="box resp bad">
+          <span class="tag">Rejected</span>
+          <span class="txt">I’m not sure.</span>
+          <span class="mark no" set:html={cross} />
+        </div>
+        <p class="note">Neither answer is ideal. The label only says which is better.</p>
+      </>
+    )
+  }
+
+  {
+    kind === "task" && (
+      <>
+        <div class="box prompt">
+          <span class="tag">Question</span>
+          <span class="txt">
+            James writes a 3-page letter to 2 different friends twice a week. How many pages does he write a year?
+          </span>
+        </div>
+        <div class="keyrow">
+          <span class="tag">Answer key, final line</span>
+          <code class="key">#### 624</code>
+        </div>
+        <p class="note">A checker compares the model’s final number with the key.</p>
+      </>
+    )
+  }
+
+  {
+    kind === "env" && (
+      <>
+        <div class="box prompt">
+          <span class="tag">Task</span>
+          <span class="txt">
+            When will the new Weekly Report be delivered each week? (Answer from louise.kitchen@enron.com’s inbox.)
+          </span>
+        </div>
+        <div class="box resp">
+          <span class="tag">Tools</span>
+          <span class="tools">
+            <code>search_inbox</code>
+            <code>read_email</code>
+          </span>
+        </div>
+        <div class="box resp">
+          <span class="tag">Grader</span>
+          <span class="txt">A model judge compares the answer with “8am Monday mornings.”</span>
+          <span class="chips">
+            <span class="chip hi">
+              Correct <b>+1</b>
+            </span>
+            <span class="chip">
+              “I don’t know” <b>0</b>
+            </span>
+            <span class="chip lo">
+              Wrong <b>−1</b>
+            </span>
+          </span>
+        </div>
+        <p class="note">The model has to search before it can answer, and guessing costs more than abstaining.</p>
+      </>
+    )
+  }
+
+  {
+    kind === "teacher" && (
+      <>
+        <div class="box prompt">
+          <span class="tag">Prompt</span>
+          <span class="txt">{question}</span>
+        </div>
+        <div class="box resp tch">
+          <span class="tag">The teacher’s answer</span>
+          <span class="txt">
+            {teacherText}
+            {teacherAnswer && (
+              <>
+                {" "}
+                <b>{teacherAnswer}</b>
+              </>
+            )}
+          </span>
+        </div>
+        <div class="box resp">
+          <span class="tag">Or its probability for each token the student wrote</span>
+          <span class="toks">
+            <span class="tok-ctx">…14</span>
+            {stretch.map((s) => (
+              <span class:list={["tok", { low: s.p < 0.05 }]}>
+                <code>{s.t}</code>
+                <span class="tok-p">{fmt(s.p)}</span>
+              </span>
+            ))}
+            <span class="tok-ctx">…</span>
+          </span>
+        </div>
+        <p class="note">Generated for this article, as teacher data usually is: on the fly, during training.</p>
+      </>
+    )
+  }
+</div>
+
+<style>
+  /* Family colours and good/bad: as in SignalSketch (the post-training map's light and dark values). */
+  .drow {
+    --demo: #2e8b57;
+    --pref: #b7791f;
+    --reward: #8a55c2;
+    --teacher: #2f6fb8;
+    --good: #2e8b57;
+    --bad: #c94a4a;
+    --tint: 7%;
+    --sig-border: color-mix(in srgb, rgb(var(--gray-dark)) 11%, rgb(var(--gray-light)));
+    --mono: var(--font-mono);
+  }
+
+  :global([data-effective-theme="dark"]) .drow {
+    --demo: #6fbf8e;
+    --pref: #e8b04a;
+    --reward: #b48ad8;
+    --teacher: #6aa2e0;
+    --good: #6fbf8e;
+    --bad: #e07a7a;
+    --tint: 11%;
+    --sig-border: color-mix(in srgb, rgb(var(--gray-dark)) 14%, rgb(var(--gray-light)));
+  }
+
+  .fam-demo { --c: var(--demo); }
+  .fam-pref { --c: var(--pref); }
+  .fam-reward { --c: var(--reward); }
+  .fam-teacher { --c: var(--teacher); }
+
+  .drow {
+    margin: 1.1rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    text-align: left;
+  }
+
+  .drow + :global(.drow) {
+    margin-top: 1.6rem;
+  }
+
+  .drow-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 2px;
+  }
+
+  .drow-label {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--c);
+  }
+
+  .drow-src {
+    font-size: 0.82rem;
+    opacity: 0.8;
+  }
+
+  /* ---- boxes */
+  .box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 12px 11px;
+    border: 1px solid var(--sig-border);
+    border-radius: 7px;
+    background: var(--bg-1);
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .box.good {
+    border-color: color-mix(in srgb, var(--good) 40%, var(--sig-border));
+    border-left: 3px solid var(--good);
+    background: color-mix(in srgb, var(--good) var(--tint), var(--bg-1));
+  }
+
+  .box.bad {
+    border-color: color-mix(in srgb, var(--bad) 40%, var(--sig-border));
+    border-left: 3px solid var(--bad);
+    background: color-mix(in srgb, var(--bad) var(--tint), var(--bg-1));
+  }
+
+  .box.tch {
+    border-left: 3px solid var(--c);
+  }
+
+  /* the prompt as a speech bubble, the rest as replies under it */
+  .prompt {
+    align-self: flex-start;
+    width: 92%;
+    border-radius: 10px 10px 10px 3px;
+  }
+
+  .resp {
+    margin-left: 1.5rem;
+  }
+
+  .tag {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.3;
+    opacity: 0.72;
+  }
+
+  .txt {
+    overflow-wrap: anywhere;
+  }
+
+  .txt b {
+    font-weight: 600;
+  }
+
+  .note {
+    margin: 2px 0 0;
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.95em;
+    padding: 0.05em 0.4em;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+  }
+
+  /* ✓ and ✕ */
+  .mark {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .mark :global(circle) {
+    fill: var(--m);
+  }
+
+  .mark :global(path) {
+    fill: none;
+    stroke: var(--bg-0);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mark.ok { --m: var(--good); }
+  .mark.no { --m: var(--bad); }
+
+  .box:has(.mark) > :not(.mark) {
+    padding-right: 26px;
+  }
+
+  /* ---- GSM8K: the answer key */
+  .keyrow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-left: 1.5rem;
+  }
+
+  .key {
+    padding: 4px 10px;
+    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--sig-border));
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--good) calc(var(--tint) * 2), var(--bg-1));
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- ART·E: tools and the grader's three outcomes */
+  .tools,
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chips {
+    margin-top: 3px;
+  }
+
+  .chip {
+    padding: 3px 9px;
+    border: 1px solid var(--sig-border);
+    border-radius: 7px;
+    background: var(--bg-0);
+    white-space: nowrap;
+  }
+
+  .chip b {
+    margin-left: 0.2em;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chip.hi {
+    border-color: color-mix(in srgb, var(--good) 45%, var(--sig-border));
+    background: color-mix(in srgb, var(--good) calc(var(--tint) * 2), var(--bg-1));
+  }
+
+  .chip.lo {
+    border-color: color-mix(in srgb, var(--bad) 45%, var(--sig-border));
+    background: color-mix(in srgb, var(--bad) calc(var(--tint) * 2), var(--bg-1));
+  }
+
+  :global([data-effective-theme="dark"]) .chip.hi,
+  :global([data-effective-theme="dark"]) .key {
+    border-color: color-mix(in srgb, var(--good) 70%, transparent);
+    background: color-mix(in srgb, var(--good) 24%, transparent);
+  }
+  :global([data-effective-theme="dark"]) .chip.lo {
+    border-color: color-mix(in srgb, var(--bad) 70%, transparent);
+    background: color-mix(in srgb, var(--bad) 32%, #1a1214);
+  }
+
+  /* ---- teacher: one probability per token */
+  .toks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 6px;
+    margin-top: 2px;
+  }
+
+  .tok {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .tok-p {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+
+  .tok.low code {
+    background: color-mix(in srgb, var(--bad) 18%, transparent);
+    box-shadow: inset 0 -2px 0 var(--bad);
+  }
+
+  .tok.low .tok-p {
+    color: var(--bad);
+    opacity: 1;
+  }
+
+  .tok-ctx {
+    padding-top: 0.1em;
+    opacity: 0.6;
+  }
+</style>
