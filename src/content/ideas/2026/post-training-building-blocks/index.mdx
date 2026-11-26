@@ -394,6 +394,18 @@ A binary label says the summary failed. A rating says how badly. A span label sa
 
 ### Provenance
 
+<Table id="provenance" caption="Where post-training data comes from.">
+
+| Source | Typical output | Tradeoff |
+| --- | --- | --- |
+| Human experts | Demonstrations, ratings, rubrics, environment designs | Rich and trustworthy, but slow and expensive |
+| Real users | Requests, edits, thumbs up and down | Shows what people actually ask, but biased toward who bothers to give feedback |
+| Teacher models | Synthetic answers, critiques, judgments | Cheap at scale, but inherits the teacher's errors |
+| The model being trained | Its own rollouts | Exactly on-policy, but only as good as the model currently is |
+| Programs | Generated problems, answer keys, test suites | Verifiable, but narrow and easy to overfit |
+
+</Table>
+
 <ScrollyMap
   fallback={mapSources}
   fallbackAlt="The five sources of post-training data (human experts, real users, programs, the model itself, teacher models) and the data shapes each produces.">
@@ -402,7 +414,7 @@ A binary label says the summary failed. A rating says how badly. A span label sa
   state="hl=source&zoom=source,data"
   desc="the five sources lit: human experts, real users, programs, the model itself and teacher models.">
 
-Separately from shape, data has a source, and each source comes with its own tradeoff.
+Separately from shape, data has a source. The map shows which sources produce which shapes.
 
 </MapStep>
 
@@ -415,18 +427,6 @@ Real pipelines mix these. A common pattern is for experts to write the task spec
 </MapStep>
 
 </ScrollyMap>
-
-<Table id="provenance" caption="Where post-training data comes from.">
-
-| Source | Typical output | Tradeoff |
-| --- | --- | --- |
-| Human experts | Demonstrations, ratings, rubrics, environment designs | Rich and trustworthy, but slow and expensive |
-| Real users | Requests, edits, thumbs up and down | Shows what people actually ask, but biased toward who bothers to give feedback |
-| Teacher models | Synthetic answers, critiques, judgments | Cheap at scale, but inherits the teacher's errors |
-| The model being trained | Its own rollouts | Exactly on-policy, but only as good as the model currently is |
-| Programs | Generated problems, answer keys, test suites | Verifiable, but narrow and easy to overfit |
-
-</Table>
 
 ### What it teaches, and how much
 
