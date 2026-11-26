@@ -473,6 +473,16 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
     background: color-mix(in srgb, var(--bad) calc(var(--tint) * 2), var(--bg-1));
   }
 
+  /* On the dark background the 2x tint reads as grey; give the score chips more colour. */
+  :global([data-effective-theme="dark"]) .chip.hi {
+    border-color: color-mix(in srgb, var(--good) 70%, transparent);
+    background: color-mix(in srgb, var(--good) 24%, transparent);
+  }
+  :global([data-effective-theme="dark"]) .chip.lo {
+    border-color: color-mix(in srgb, var(--bad) 70%, transparent);
+    background: color-mix(in srgb, var(--bad) 32%, #1a1214);
+  }
+
   /* ---- teacher distributions (sketch): teacher → student */
   .dists {
     flex-direction: row;
