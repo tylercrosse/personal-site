@@ -324,7 +324,7 @@ The last view isn't a training signal, but it shows where the learning happens. 
   state="hl=source,data&zoom=source,data"
   desc="the five sources and the fourteen data shapes lit.">
 
-If the methods turn signals into updates, the data is where the signals come from. Post-training data varies along a few independent axes: what shape it has, who or what produced it, and what behavior it's meant to teach.
+If the methods turn signals into updates, the data is where the signals come from. Post-training data varies along a few separate axes: what shape it has, who or what produced it, and what behavior it's meant to teach.
 
 </MapStep>
 
@@ -379,7 +379,7 @@ Here's what real rows from public datasets look like: one each for demonstration
   caption="Real examples from public post-training data. The first three cards are copied verbatim from their datasets; the environment card summarizes one task from ART·E, an email-search environment described below, and its grader. Teacher supervision is left out because it's usually computed during training rather than stored."
 />
 
-Real data is messier than the categories suggest. The preference pair above is typical of Anthropic's HH-RLHF dataset: two short, imperfect answers, with a crowdworker's judgment of which is better. Single labels are noisy too. In another pair from the same dataset, someone asks for Cardi B's real name, and the *rejected* answer is the one that gets it right (Belcalis Almanzar). Preference data works in bulk because the noise averages out over many comparisons.
+Real data is messier than the categories suggest. The preference pair above is typical of Anthropic's HH-RLHF dataset: two short, imperfect answers, with a crowdworker's judgment of which is better. Single labels are noisy too. In another pair from the same dataset, someone asks for Cardi B's real name, and the *rejected* answer is the one that gets it right (Belcalis Almanzar). Preference data still works in bulk, because random noise like this averages out over many comparisons. A bias that most raters share doesn't average out, which comes back near the end.
 
 Rows also move between shapes. GSM8K's answer key is a full worked solution that ends in the number, so the same row can be an SFT demonstration if you keep the whole solution, or a verifiable problem if you keep only the final number.
 
@@ -390,7 +390,7 @@ The formats differ a lot in how much information they carry. Take one bad summar
   caption="One response, six kinds of annotation. Each says something different about what went wrong."
 />
 
-A binary label says the summary failed. A rating says how badly. A span label says where. A critique says why. A revision shows what right looks like. Each step costs the annotator more and tells the model more. Much of the craft of post-training is deciding which of these you can afford at scale, and which of them the method you're using can actually consume.
+A binary label says the summary failed. A rating says how badly. A span label says where. A critique says why. A revision shows what right looks like. Each step costs the annotator more and tells the model more. The pairwise preference at the bottom says less than the revision it came from, but it's the shape DPO needs. Much of the craft of post-training is deciding which of these you can afford at scale, and which of them the method you're using can actually consume.
 
 ### Provenance
 
