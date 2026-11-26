@@ -38,7 +38,7 @@ A pretrained language model has read much of the internet and still can't take a
 
 Post-training is everything done after pretraining to change that. It turns a document completer into something you can hand a task to: a model that answers the question, follows instructions, holds a conversation, calls tools, works through a hard problem step by step, and declines some requests. InstructGPT made the point early: labelers preferred outputs from a 1.3B-parameter post-trained model over those from the 175B-parameter GPT-3, a model more than 100 times larger [@ouyang2022instructgpt].
 
-For a while the short version was that post-training *elicits* what pretraining already put there. A thin layer of instruction tuning and preference tuning chose which of the many voices in the base model you'd hear. That story is less true now. Reinforcement learning (RL) on problems with checkable answers has become a main way that models get better at math, code, and long agentic tasks [@deepseek2025r1], so post-training is increasingly where the model learns to do the task as well as how to present it.
+For a while the short version was that post-training *elicits* what pretraining already put there. A thin layer of instruction tuning and preference tuning chose which of the many voices in the base model you'd hear. Reinforcement learning (RL) on problems with checkable answers has made that story only partly true. RL is now a main way models get better at math, code, and long agentic tasks [@deepseek2025r1], and much of what it does is still sharpening: RL-trained models beat their base models when each gets one try, but the base models catch up when each gets many [@yue2025rlreasoning]. RL can also teach, though. It has added problems the base model couldn't solve when training targets tasks the model gets right only occasionally [@liu2025prorl; @zhang2025interplay], or when the new skill combines skills the model already has [@yuan2025composition]. So I think post-training does both, and which one you get depends on where the task sits relative to what the base model can already do.
 
 <FullMapLink />
 
@@ -50,7 +50,7 @@ For a while the short version was that post-training *elicits* what pretraining 
   state="mute=all&zoom=data,method"
   desc="four columns headed data shape, turned into a reward by, learning signal, and update rule, with the parts in each column named faintly.">
 
-I've been working through Nathan Lambert's book on RLHF, reinforcement learning from human feedback [@lambert2025rlhfbook], and a pile of technical reports, and what took me longest to see is that the named algorithms are assembled from a small set of interchangeable parts. I've come to think of them as lego: standard pieces that snap together in different ways. Each training stage combines three of them:
+I've been working through Nathan Lambert's book on RLHF, reinforcement learning from human feedback [@lambert2025rlhfbook], and a pile of technical reports, and what took me longest to see is that every training stage is built from the same three kinds of part. Each kind has several options that can stand in for one another, but every swap changes what the model learns. A stage combines one of each:
 
 </MapStep>
 
@@ -80,10 +80,10 @@ I've been working through Nathan Lambert's book on RLHF, reinforcement learning 
 
 <MapStep
   dwell="long"
-  state="recipes=instructgpt,k3&route=stages&zoom=data,method"
-  desc="two recipes traced left to right through the parts, one line per stage, each numbered where it ends. InstructGPT: 1, demonstrations to the demonstrations signal and SFT; 2, ratings and rankings train a reward model; 3, prompts and the model's own rollouts, scored by that reward model, give scalar rewards for PPO. Kimi K3: 1, agent trajectories to SFT; 2, verifiable tasks, interactive environments and rollouts, scored by a program verifier and an LLM judge, give scalar rewards; 3, the model's own rollouts, scored by a live teacher, give teacher distributions for on-policy distillation.">
+  state="recipes=instructgpt&route=stages&zoom=data,method"
+  desc="InstructGPT's recipe traced left to right through the parts, one line per stage, each numbered where it ends: 1, demonstrations to the demonstrations signal and SFT; 2, ratings and rankings train a reward model; 3, prompts and the model's own rollouts, scored by that reward model, give scalar rewards for PPO.">
 
-A recipe is a particular assembly of those parts. Labs rearrange them every few months, a growing industry sells them, and the choices show up in how the finished model behaves.
+A recipe is a sequence of stages, each with its own choice of parts. The map traces InstructGPT's three: fine-tuning on demonstrations written by people, a reward model trained on people's rankings of the model's outputs, and RL against that reward model [@ouyang2022instructgpt]. Recipes differ from lab to lab and change every few months, a growing industry sells the parts, and the choices show up in how the finished model behaves.
 
 </MapStep>
 
