@@ -4,11 +4,11 @@
  * of the "Methods, sorted by what the model learns from" ScrollyMap. One per
  * family, under that step's paragraph:
  *
- *   <SignalSketch kind="demo" />      demonstrations: prompt → target ✓
- *   <SignalSketch kind="pref" />      preferences: chosen ✓ over rejected ✕
+ *   <SignalSketch kind="demo" />      demonstrations: a prompt and its target ✓
+ *   <SignalSketch kind="pref" />      preferences: chosen ✓ above rejected ✕
  *   <SignalSketch kind="reward" />    scalar rewards: three attempts, a score each
- *   <SignalSketch kind="teacher" />   teacher distributions: teacher's next-token
- *                                     probabilities, the student's against them
+ *   <SignalSketch kind="teacher" />   teacher distributions: the teacher's
+ *                                     next-token probabilities → the student's
  *
  * variant="sketch" (default) draws text as placeholder lines and is
  * decorative (aria-hidden): the paragraph above says the same thing.
@@ -18,9 +18,17 @@
  * student's probabilities at two of its tokens). That adds information, so
  * it carries an aria-label instead.
  *
+ * Only the demonstration card shows the prompt: it's part of that signal
+ * (prompt → target). The other three share the same prompt, and the part
+ * that differs is the answers and what's attached to them.
+ *
+ * Sized to be read beside 20px body text: a sentence-case sans subhead in
+ * the family colour (like the map's own node labels), labels at 0.82rem or
+ * more, scores and probabilities in tabular mono at 0.95–1rem.
+ *
  * Colours are the post-training map's family colours (light and dark), and
  * the boxes follow DataExamples / AnnotatedExample: bg-1, hairline border,
- * mono uppercase labels, green/red for good/bad.
+ * green/red for good/bad.
  *
  * Not a numbered figure: don't import it under a name ending in "Figure".
  */
@@ -62,22 +70,28 @@ const ARIA: Record<Kind, string> = {
   teacher: `The teacher's probabilities at two tokens of the student's wrong answer. At "/", the student gave ${fmt(flagged[0].s)} and the teacher ${fmt(flagged[0].te)}; the teacher would have written "${flagged[0].pick}". At "left", the student gave ${fmt(flagged[1].s)} and the teacher ${fmt(flagged[1].te)}; the teacher would have written "${flagged[1].pick}".`,
 };
 
-// ---- placeholder geometry for the sketch variant
-const rollouts = [
-  { w: 78, score: 1.2 },
-  { w: 64, score: 0.3 },
-  { w: 71, score: -0.8 },
-];
-const exRollouts = [
-  { text: "…he has 42 - 14 = 28 cows. … 28 + 5 = 33 cows.", score: 1 },
-  { text: "…there are 42 / 3 = 14 cows left. … 14 + 5 = 19 cows.", score: 0 },
-  { text: "…42 * (1 - 1/3) = 34 cows left. … 34 + 5 = 39 cows.", score: 0 },
-];
-const maxScore = 1.2;
-// Teacher's distribution over five candidate tokens, and the student's before it matches.
-const teacherP = [0.12, 0.58, 0.16, 0.09, 0.05];
-const studentP = [0.22, 0.3, 0.27, 0.13, 0.08];
-const tokenW = [18, 30, 14, 24, 20, 12];
+// ---- scalar rewards: placeholder line widths, or the example's attempts
+type Rollout = { w?: number[]; pre?: string; ans?: string; score: number };
+const rollouts: Rollout[] = ex
+  ? [
+      { pre: "…he has 42 - 14 = 28 cows. … 28 + 5 = ", ans: "33 cows.", score: 1 },
+      { pre: "…there are 42 / 3 = 14 cows left. … 14 + 5 = ", ans: "19 cows.", score: 0 },
+      { pre: "…42 * (1 - 1/3) = 34 cows left. … 34 + 5 = ", ans: "39 cows.", score: 0 },
+    ]
+  : [
+      { w: [92, 58], score: 1.2 },
+      { w: [86, 40], score: 0.3 },
+      { w: [94, 66], score: -0.8 },
+    ];
+const scoreText = (s: number) =>
+  ex ? String(s) : s < 0 ? `−${Math.abs(s).toFixed(1)}` : s.toFixed(1);
+const tone = (s: number) => (ex ? (s > 0 ? "hi" : "lo") : s >= 1 ? "hi" : s < 0 ? "lo" : "");
+
+// ---- teacher distributions: five candidate next tokens. The teacher is
+// sure of one; the student, before it learns, is spread out.
+const teacherP = [0.1, 0.6, 0.15, 0.1, 0.05];
+const studentP = [0.24, 0.3, 0.26, 0.12, 0.08];
+const pMax = 0.6;
 
 const check = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>`;
 const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2"/></svg>`;
@@ -91,96 +105,97 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
 >
   <div class="sig-head">
     <span class="sig-label">{LABEL[kind]}</span>
-    {ex && kind === "reward" && <span class="sig-key">Answer key: {key}</span>}
-  </div>
-
-  <div class="box prompt">
-    <span class="tag">Prompt</span>
-    {
-      ex ? (
-        <span class="txt">{question}</span>
-      ) : (
-        <span class="lines">
-          <i style="width: 84%" />
-        </span>
-      )
-    }
+    {ex && kind === "reward" && <span class="sig-key">Answer key: <b>{key}</b></span>}
   </div>
 
   {
     kind === "demo" && (
-      <div class="box resp good">
-        <span class="tag">Target</span>
-        {ex ? (
-          <span class="txt">
-            …which is 42 / 3 = 14 cows. After selling, he has 42 - 14 = 28 cows. Then he buys 5 more, so he now has 28
-            + 5 = 33 cows.
-          </span>
-        ) : (
-          <span class="lines">
-            <i style="width: 96%" />
-            <i style="width: 88%" />
-            <i style="width: 52%" />
-          </span>
-        )}
-        <span class="mark ok" set:html={check} />
-      </div>
+      <>
+        <div class="box prompt">
+          <span class="tag">Prompt</span>
+          {ex ? (
+            <span class="txt">{question}</span>
+          ) : (
+            <span class="lines">
+              <i style="width: 88%" />
+            </span>
+          )}
+        </div>
+        <div class="box resp good">
+          <span class="tag">Target</span>
+          {ex ? (
+            <span class="txt">
+              …which is 42 / 3 = 14 cows. After selling, he has 42 - 14 = 28 cows. Then he buys 5 more, so he now has
+              28 + 5 = <b>33 cows.</b>
+            </span>
+          ) : (
+            <span class="lines">
+              <i style="width: 96%" />
+              <i style="width: 88%" />
+              <i style="width: 52%" />
+            </span>
+          )}
+          <span class="mark ok" set:html={check} />
+        </div>
+      </>
     )
   }
 
   {
     kind === "pref" && (
-      <div class="pair">
-        <div class="box resp good">
+      <>
+        <div class="box good">
           <span class="tag">Chosen</span>
           {ex ? (
-            <span class="txt">…he has 42 - 14 = 28 cows. Then he buys 5 more, so he now has 28 + 5 = 33 cows.</span>
+            <span class="txt">
+              …he has 42 - 14 = 28 cows. Then he buys 5 more, so he now has 28 + 5 = <b>33 cows.</b>
+            </span>
           ) : (
             <span class="lines">
               <i style="width: 94%" />
-              <i style="width: 80%" />
-              <i style="width: 46%" />
+              <i style="width: 62%" />
             </span>
           )}
           <span class="mark ok" set:html={check} />
         </div>
-        <span class="over">≻</span>
-        <div class="box resp bad">
+        <div class="box bad">
           <span class="tag">Rejected</span>
           {ex ? (
-            <span class="txt">…there are 42 / 3 = 14 cows left. Then 14 + 5 = 19 cows.</span>
+            <span class="txt">
+              …there are 42 / 3 = 14 cows left. Then 14 + 5 = <b>19 cows.</b>
+            </span>
           ) : (
             <span class="lines">
               <i style="width: 90%" />
-              <i style="width: 84%" />
-              <i style="width: 38%" />
+              <i style="width: 48%" />
             </span>
           )}
           <span class="mark no" set:html={cross} />
         </div>
-      </div>
+      </>
     )
   }
 
   {
     kind === "reward" && (
       <div class="rollouts">
-        {(ex ? exRollouts : rollouts).map((r: { w?: number; text?: string; score: number }) => (
+        {rollouts.map((r) => (
           <div class="rollout">
-            <div class="box resp">
-              {ex ? <span class="txt">{r.text}</span> : <span class="lines">
-                <i style={`width: ${r.w}%`} />
-              </span>}
+            <div class="box">
+              {ex ? (
+                <span class="txt">
+                  {r.pre}
+                  <b>{r.ans}</b>
+                </span>
+              ) : (
+                <span class="lines">
+                  {r.w!.map((w) => (
+                    <i style={`width: ${w}%`} />
+                  ))}
+                </span>
+              )}
             </div>
-            <span class="score">
-              <span class="num">{r.score < 0 ? `−${Math.abs(r.score).toFixed(ex ? 0 : 1)}` : r.score.toFixed(ex ? 0 : 1)}</span>
-              <span class="track">
-                <span
-                  class:list={["fill", { neg: r.score < 0 }]}
-                  style={`width: ${ex ? r.score * 100 : (Math.abs(r.score) / maxScore) * 50}%`}
-                />
-              </span>
-            </span>
+            <span class:list={["chip", tone(r.score)]}>{scoreText(r.score)}</span>
           </div>
         ))}
       </div>
@@ -189,34 +204,23 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
 
   {
     kind === "teacher" && !ex && (
-      <div class="box resp">
-        <span class="toks">
-          {tokenW.map((w) => (
-            <i style={`width: ${w}px`} />
-          ))}
-          <b class="slot">?</b>
-        </span>
-        <div class="dists">
-          <div class="dist">
-            <span class="bars">
-              {teacherP.map((p) => (
-                <i class="t" style={`height: ${(p / 0.6) * 100}%`} />
-              ))}
-            </span>
-            <span class="cap">Teacher</span>
-          </div>
-          <span class="arrow">→</span>
-          <div class="dist">
-            <span class="bars">
-              {studentP.map((p, k) => (
-                <span class="slotbar">
-                  <i class="s" style={`height: ${(p / 0.6) * 100}%`} />
-                  <i class="ghost" style={`bottom: ${(teacherP[k] / 0.6) * 100}%`} />
-                </span>
-              ))}
-            </span>
-            <span class="cap">Student, matching it</span>
-          </div>
+      <div class="box dists">
+        <div class="dist">
+          <span class="bars">
+            {teacherP.map((p) => (
+              <i class="t" style={`height: ${(p / pMax) * 100}%`} />
+            ))}
+          </span>
+          <span class="cap">Teacher</span>
+        </div>
+        <span class="arrow">→</span>
+        <div class="dist">
+          <span class="bars">
+            {studentP.map((p) => (
+              <i class="s" style={`height: ${(p / pMax) * 100}%`} />
+            ))}
+          </span>
+          <span class="cap">Student</span>
         </div>
       </div>
     )
@@ -224,32 +228,36 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
 
   {
     kind === "teacher" && ex && (
-      <div class="box resp">
-        <span class="tag">Student's answer</span>
-        <span class="txt">
-          …there are 42 <mark>/</mark> 3 = 14 cows <mark>left</mark>. Then 14 + 5 = 19 cows.
-        </span>
+      <>
+        <div class="box">
+          <span class="tag">The student's answer</span>
+          <span class="txt">
+            …there are 42 <mark>/</mark> 3 = 14 cows <mark>left</mark>. Then 14 + 5 = 19 cows.
+          </span>
+        </div>
         <div class="probs">
-          <span />
-          <span class="h">Student</span>
-          <span class="h">Teacher</span>
-          <span class="h">Teacher's pick</span>
           {flagged.map((f) => (
-            <>
-              <span class="tk">“{f.t}”</span>
-              <span class="pv">
-                <span class="htrack"><span class="hbar s" style={`width: ${f.s * 100}%`} /></span>
-                {fmt(f.s)}
+            <div class="ptok">
+              <span class="ptok-h">
+                At <code>{f.t}</code>
               </span>
-              <span class="pv">
-                <span class="htrack"><span class="hbar t" style={`width: ${Math.max(f.te * 100, 3)}%`} /></span>
-                {fmt(f.te)}
+              <span class="who">Teacher</span>
+              <span class="htrack">
+                <span class="hbar t" style={`width: ${Math.max(f.te * 100, 2)}%`} />
               </span>
-              <span class="tk pick">“{f.pick}”</span>
-            </>
+              <span class="pnum">{fmt(f.te)}</span>
+              <span class="who">Student</span>
+              <span class="htrack">
+                <span class="hbar s" style={`width: ${f.s * 100}%`} />
+              </span>
+              <span class="pnum">{fmt(f.s)}</span>
+              <span class="pick">
+                The teacher's pick: <code>{f.pick}</code>
+              </span>
+            </div>
           ))}
         </div>
-      </div>
+      </>
     )
   }
 </div>
@@ -263,8 +271,9 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
     --teacher: #2f6fb8;
     --good: #2e8b57;
     --bad: #c94a4a;
+    --tint: 7%;
     --sig-border: color-mix(in srgb, rgb(var(--gray-dark)) 11%, rgb(var(--gray-light)));
-    --ink-faint: color-mix(in srgb, currentColor 26%, transparent);
+    --ink-faint: color-mix(in srgb, currentColor 30%, transparent);
     --mono: var(--font-mono);
   }
 
@@ -275,8 +284,9 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
     --teacher: #6aa2e0;
     --good: #6fbf8e;
     --bad: #e07a7a;
+    --tint: 11%;
     --sig-border: color-mix(in srgb, rgb(var(--gray-dark)) 14%, rgb(var(--gray-light)));
-    --ink-faint: color-mix(in srgb, currentColor 30%, transparent);
+    --ink-faint: color-mix(in srgb, currentColor 34%, transparent);
   }
 
   .sig-demo { --c: var(--demo); }
@@ -285,13 +295,12 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
   .sig-teacher { --c: var(--teacher); }
 
   .sig {
-    max-width: 26rem;
-    margin: 0.85rem 0 0;
+    margin: 1.1rem 0 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    font-size: 0.72rem;
-    line-height: 1.4;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.45;
     text-align: left;
   }
 
@@ -299,21 +308,26 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 2px;
   }
 
-  .sig-label,
-  .sig-key {
-    font-family: var(--mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .sig-label {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
     color: var(--c);
   }
 
   .sig-key {
-    color: inherit;
-    opacity: 0.7;
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
+
+  .sig-key b {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
   }
 
   /* ---- boxes */
@@ -321,71 +335,79 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 6px 9px 7px;
+    gap: 5px;
+    padding: 9px 12px 11px;
     border: 1px solid var(--sig-border);
-    border-radius: 6px;
+    border-radius: 7px;
     background: var(--bg-1);
     box-sizing: border-box;
     min-width: 0;
   }
 
+  .box.good {
+    border-color: color-mix(in srgb, var(--good) 40%, var(--sig-border));
+    border-left: 3px solid var(--good);
+    background: color-mix(in srgb, var(--good) var(--tint), var(--bg-1));
+  }
+
+  .box.bad {
+    border-color: color-mix(in srgb, var(--bad) 40%, var(--sig-border));
+    border-left: 3px solid var(--bad);
+    background: color-mix(in srgb, var(--bad) var(--tint), var(--bg-1));
+  }
+
+  /* the prompt as a speech bubble, the target as the reply under it */
   .prompt {
     align-self: flex-start;
-    width: 72%;
-    border-radius: 8px 8px 8px 2px;
+    width: 70%;
+    border-radius: 10px 10px 10px 3px;
   }
 
   .sig-ex .prompt {
-    width: 88%;
+    width: 92%;
   }
 
   .resp {
-    margin-left: 1.25rem;
-  }
-
-  .resp.good {
-    border-left: 2px solid var(--good);
-  }
-
-  .resp.bad {
-    border-left: 2px solid var(--bad);
+    margin-left: 1.5rem;
   }
 
   .tag {
-    font-family: var(--mono);
-    font-size: 0.6rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.6;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.3;
+    opacity: 0.72;
   }
 
   .txt {
     overflow-wrap: anywhere;
   }
 
+  .txt b {
+    font-weight: 600;
+  }
+
   /* placeholder text */
   .lines {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 2px 0 1px;
+    gap: 7px;
+    padding: 3px 0 1px;
   }
 
   .lines i {
     display: block;
-    height: 4px;
-    border-radius: 2px;
+    height: 5px;
+    border-radius: 2.5px;
     background: var(--ink-faint);
   }
 
   /* ✓ and ✕ */
   .mark {
     position: absolute;
-    top: 6px;
-    right: 7px;
-    width: 14px;
-    height: 14px;
+    top: 9px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
   }
 
   .mark :global(svg) {
@@ -409,273 +431,176 @@ const cross = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
   .mark.ok { --m: var(--good); }
   .mark.no { --m: var(--bad); }
 
-  .resp:has(.mark) .tag,
-  .resp:has(.mark) .txt {
-    padding-right: 18px;
-  }
-
-  /* ---- preferences: two answers side by side */
-  .pair {
-    margin-left: 1.25rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: stretch;
-    gap: 6px;
-  }
-
-  .pair .resp {
-    margin-left: 0;
-  }
-
-  .over {
-    align-self: center;
-    font-size: 0.95rem;
-    color: var(--c);
+  .box:has(.mark) > :not(.mark) {
+    padding-right: 26px;
   }
 
   /* ---- scalar rewards: attempts and their scores */
   .rollouts {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
 
   .rollout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    grid-template-columns: minmax(0, 1fr) 3.6rem;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
 
-  .rollout .resp {
-    padding-block: 5px;
-  }
-
-  .rollout .lines {
-    padding: 1px 0;
-  }
-
-  .score {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .num {
-    flex: none;
-    width: 2.6em;
-    white-space: nowrap;
-    text-align: right;
+  .chip {
+    padding: 5px 9px;
+    border: 1px solid var(--sig-border);
+    border-radius: 7px;
+    background: var(--bg-1);
     font-family: var(--mono);
-    font-size: 0.7rem;
+    font-size: 1rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--c);
+    line-height: 1.3;
+    text-align: right;
+    white-space: nowrap;
   }
 
-  .track {
-    position: relative;
-    flex: 1;
-    height: 6px;
+  .chip.hi {
+    border-color: color-mix(in srgb, var(--good) 45%, var(--sig-border));
+    background: color-mix(in srgb, var(--good) calc(var(--tint) * 2), var(--bg-1));
   }
 
-  /* zero line */
-  .track::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: -2px;
-    bottom: -2px;
-    width: 1px;
-    background: var(--ink-faint);
+  .chip.lo {
+    border-color: color-mix(in srgb, var(--bad) 45%, var(--sig-border));
+    background: color-mix(in srgb, var(--bad) calc(var(--tint) * 2), var(--bg-1));
   }
 
-  .fill {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    bottom: 0;
-    border-radius: 0 2px 2px 0;
-    background: var(--c);
-  }
-
-  .fill.neg {
-    left: auto;
-    right: 50%;
-    border-radius: 2px 0 0 2px;
-    background: color-mix(in srgb, var(--c) 50%, transparent);
-  }
-
-  .sig-ex .rollout {
-    grid-template-columns: minmax(0, 1fr) 4.2rem;
-  }
-
-  .sig-ex .track::before {
-    left: 0;
-  }
-
-  .sig-ex .fill {
-    left: 0;
-  }
-
-  /* ---- teacher distributions */
-  .toks {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 3px;
-  }
-
-  .toks i {
-    display: block;
-    height: 7px;
-    border-radius: 2px;
-    background: var(--ink-faint);
-  }
-
-  .slot {
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    height: 13px;
-    border: 1.5px solid var(--c);
-    border-radius: 3px;
-    font-family: var(--mono);
-    font-size: 0.6rem;
-    font-weight: 600;
-    line-height: 1;
-    color: var(--c);
-    box-sizing: border-box;
-  }
-
+  /* ---- teacher distributions (sketch): teacher → student */
   .dists {
-    display: flex;
+    flex-direction: row;
+    justify-content: center;
     align-items: flex-start;
-    gap: 18px;
-    margin-top: 6px;
+    gap: 2.25rem;
+    padding: 18px 12px 12px;
   }
 
   .dist {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    align-items: center;
+    gap: 6px;
   }
 
   .bars {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
-    height: 40px;
-    padding-bottom: 1px;
-    border-bottom: 1px solid var(--ink-faint);
+    gap: 6px;
+    height: 76px;
+    padding: 0 4px;
+    border-bottom: 1.5px solid var(--ink-faint);
   }
 
   .bars i {
     display: block;
-    width: 12px;
-    border-radius: 1.5px 1.5px 0 0;
+    width: 18px;
+    border-radius: 2px 2px 0 0;
   }
 
   .bars .t {
     background: var(--c);
   }
 
-  .slotbar {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    width: 12px;
-    height: 100%;
-  }
-
-  .slotbar .s {
-    position: relative;
-    width: 100%;
-    background: color-mix(in srgb, var(--c) 42%, transparent);
-  }
-
-  /* the teacher's value, as a mark the student's bar is pulled toward */
-  .slotbar .ghost {
-    position: absolute;
-    left: -2px;
-    right: -2px;
-    width: auto;
-    height: 2px;
-    margin-bottom: -1px;
-    border-radius: 1px;
-    background: var(--c);
+  .bars .s {
+    background: color-mix(in srgb, var(--c) 45%, transparent);
   }
 
   .arrow {
     align-self: center;
-    margin-top: -12px;
-    opacity: 0.55;
-  }
-
-  .cap {
-    font-family: var(--mono);
-    font-size: 0.6rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    margin-top: -30px;
+    font-size: 1.4rem;
+    line-height: 1;
     opacity: 0.6;
   }
 
-  /* example: the student's answer with the teacher's view of two tokens */
+  .cap {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  /* ---- teacher distributions (example): the student's answer, and two of its tokens */
   mark {
     color: inherit;
-    background: color-mix(in srgb, var(--c) 18%, transparent);
-    border-bottom: 1.5px solid var(--c);
+    background: color-mix(in srgb, var(--c) 20%, transparent);
+    border-bottom: 2px solid var(--c);
     border-radius: 2px 2px 0 0;
-    padding: 0 0.15em;
+    padding: 0 0.2em;
   }
 
   .probs {
     display: grid;
-    grid-template-columns: repeat(4, auto);
-    justify-content: start;
+    grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+    gap: 8px;
+  }
+
+  .ptok {
+    display: grid;
+    grid-template-columns: auto minmax(2.5rem, 1fr) 4.4em;
     align-items: center;
-    gap: 2px 14px;
-    margin-top: 3px;
+    gap: 4px 8px;
+    padding: 9px 12px 10px;
+    border: 1px solid var(--sig-border);
+    border-radius: 7px;
+    background: var(--bg-1);
   }
 
-  .probs .h {
+  .ptok-h,
+  .pick {
+    grid-column: 1 / -1;
+  }
+
+  .ptok-h {
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .pick {
+    margin-top: 2px;
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
+
+  code {
     font-family: var(--mono);
-    font-size: 0.58rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.6;
+    font-size: 1em;
+    padding: 0.05em 0.4em;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
   }
 
-  .tk {
+  .who {
+    font-size: 0.82rem;
+  }
+
+  .pnum {
     font-family: var(--mono);
-    font-size: 0.68rem;
-  }
-
-  .tk.pick {
-    color: var(--c);
-  }
-
-  .pv {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-family: var(--mono);
-    font-size: 0.66rem;
+    font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
+    text-align: right;
   }
 
   .htrack {
-    flex: none;
-    width: 2.25rem;
+    display: block;
+    min-width: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
   }
 
   .hbar {
     display: block;
-    height: 6px;
+    height: 8px;
     border-radius: 0 2px 2px 0;
   }
 
   .hbar.s {
-    background: color-mix(in srgb, var(--c) 42%, transparent);
+    background: color-mix(in srgb, var(--c) 45%, transparent);
   }
 
   .hbar.t {
