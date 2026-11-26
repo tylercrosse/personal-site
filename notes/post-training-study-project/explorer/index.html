@@ -1105,6 +1105,7 @@ function layoutPipes() {
     deco.push({ t: "text", x: -186, y: y + 15, s: String(r.year), cls: "axissub", anchor: "start" });
   });
   const ly = next + (EMBED ? -14 : 10), lx = EMBED ? 0 : -196;
+  if (state.nokey) return { pos, deco };   // key=0: a host page that hasn't explained these encodings yet
   (EMBED ? ["Filled box: learns from its own text. Dashed: its own samples, gathered in rounds.", "Outline only: someone else's text.",
     "Strip under the label: ticks = feedback on every token, a few ticks = each reasoning step,", "one mark at the end = one judgment per response."]
     : ["Filled box: learns from its own text. Dashed: its own samples, gathered in rounds. Outline only: someone else's text.",
@@ -1137,7 +1138,9 @@ const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], 
   // also host-only: kinds to hold back, named but faint (mute=), and grid-lens cells to light (cell=tl,tr,bl,br)
   mute: null, cell: null,
   // and how recipes are drawn outside the pipelines lens: null (one route from stage to stage) or "stages"
-  route: null };
+  route: null,
+  // and whether the pipelines lens leaves out its key (key=0)
+  nokey: false };
 const EMBED = document.documentElement.classList.contains("embed");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const GHOST = 0.07;   // opacity of parts a reveal hasn't reached yet
@@ -2940,11 +2943,12 @@ function applyHash(str) {
     // routes are drawn for up to three recipes; the pipelines lens can show any number of lanes
     const recipes = list("recipes").filter(r => RECIPE[r]).slice(0, lens === "pipes" ? RECIPES.length : 3);
     const relayout = lens !== state.lens || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
-      || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages")
+      || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages") || (p.get("key") === "0") !== state.nokey
       || (zoom.includes("hl") && String(hl) !== String(state.hl || ""));   // framing the highlight follows it           // lanes in the pipelines lens; room for the legend elsewhere
     state.hl = hl.length ? hl : null; state.labels = p.get("labels") === "1";
     state.mute = list("mute").length ? list("mute") : null; state.cell = list("cell").length ? list("cell") : null;
     state.route = p.get("route") === "stages" ? "stages" : null;
+    state.nokey = p.get("key") === "0";
     state.reveal = reveal.length ? reveal : null; state.zoom = zoom.length ? zoom : null;
     state.recipes = recipes; syncChips();                     // before the layout: the pipelines lens filters by them
     if (relayout) applyLens(lens);
@@ -2971,7 +2975,7 @@ window.addEventListener("popstate", () => applyHash());
 // reveal= (kinds to show; the rest are ghosted), mute= (kinds to name faintly, or "all"), cell= (grid-lens
 // cells to light: tl, tr, bl, br), zoom= (ids, kinds or "hl" to frame) and route=stages (draw each recipe stage
 // left to right through its parts, rather than one route from stage to stage). In the pipelines lens, recipes=
-// picks the lanes, any number of them. An embed frames what zoom= names whole: parts its frame would cut
+// picks the lanes, any number of them, and key=0 leaves out its key. An embed frames what zoom= names whole: parts its frame would cut
 // through are left out rather than clipped.
 // The map says { type: "pt-explorer:ready" } to its parent once it can take a state.
 let ready = false, pendingState = null;

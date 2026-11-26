@@ -485,10 +485,10 @@ const noscript = still
   const PHONE = matchMedia("(max-width: 599px)");
   const sections: Array<{ el: HTMLElement; graphic: HTMLElement; update: () => void }> = [];
 
-  // Which explorer params a "full map" link keeps: the camera, reveal and drawing modes are for the pinned view only.
+  // Which explorer params a "full map" link keeps: the camera, reveal, key and drawing modes are for the pinned view only.
   const forLink = (state: string) => {
     const p = new URLSearchParams(state);
-    ["reveal", "zoom", "mute", "cell"].forEach((k) => p.delete(k));
+    ["reveal", "zoom", "mute", "cell", "key"].forEach((k) => p.delete(k));
     return p.toString().replace(/%2C/g, ",");
   };
 
