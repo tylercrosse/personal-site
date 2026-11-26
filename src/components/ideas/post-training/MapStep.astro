@@ -16,7 +16,8 @@
  * pipelines lens a part lights its stages), labels=1 (name the lit edges),
  * reveal (kinds to show, the rest ghosted: source, data, scorer, family,
  * method), mute (kinds named faintly, not yet explained, or "all"), cell (grid-lens
- * cells to light: tl, tr, bl, br), zoom (ids, kinds or "hl" to frame). Node
+ * cells to light: tl, tr, bl, br), zoom (ids, kinds or "hl" to frame), key=0 (leave
+ * out the pipelines lens's key, for steps before its encodings are explained). Node
  * and recipe ids are in the explorer's NODES and RECIPES.
  *
  * `dwell="long"` holds the step's view for more scroll, for a dense view that
@@ -25,17 +26,22 @@
  * `desc` says in words what the map shows at this step. The map itself is
  * hidden from assistive technology, so this is what screen readers, reader
  * modes and readers without the map get instead.
+ *
+ * In a ScrollyMap whose graphic is a figure (see ScrollyMap), a step names
+ * the figure's state with `fig` instead of `state`, and `desc` says what the
+ * figure shows lit.
  */
 interface Props {
-  state: string;
+  state?: string;
+  fig?: string;
   desc?: string;
   dwell?: "long";
 }
 
-const { state, desc, dwell } = Astro.props;
+const { state, fig, desc, dwell } = Astro.props;
 ---
 
-<div class="map-step" data-map-state={state} data-dwell={dwell}>
+<div class="map-step" data-map-state={state} data-fig-step={fig} data-dwell={dwell}>
   <slot />
-  {desc && <p class="map-desc">Map: {desc}</p>}
+  {desc && <p class="map-desc">{fig ? "Figure" : "Map"}: {desc}</p>}
 </div>

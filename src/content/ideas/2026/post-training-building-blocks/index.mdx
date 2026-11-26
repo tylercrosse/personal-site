@@ -93,47 +93,64 @@ A recipe is a sequence of stages, each with its own choice of parts. The map tra
 
 {/* D9: lead-in sentence goes here */}
 
+<ScrollyMap>
+
 <PipelineFigure
+  slot="graphic"
   id="pipeline"
-  alt="Flow diagram. On wide screens it first shows only the core path, a base model going through SFT, then RL, then distillation to a shipped model, and fills in the rest as it scrolls into view. Shaded bands mark the pretraining and post-training regions, with midtraining as a dashed slice of the pretraining band. A generic pretraining row (pretraining, later pretraining, an optional midtraining stage, long-context extension) produces a base model, which goes through general SFT as a cold start for RL. One arrow leads to the student, trained with mixed-environment RLVR; another leads to a group of specialist teachers, one per domain (reasoning, agentic, general, and more), which start from the SFT model, the student, or each other. The student passes through an optional warmup of light SFT on the teachers' data. Teachers and student feed multi-teacher on-policy distillation, where the student writes and the matching teacher scores every token, producing the shipped model. A dashed iteration-2 arrow loops from distillation back to the whole teacher group."
+  alt="Flow diagram. Shaded bands mark the pretraining and post-training regions, with midtraining as a dashed slice of the pretraining band. A generic pretraining row (pretraining, later pretraining, an optional midtraining stage, long-context extension) produces a base model, which goes through general SFT as a cold start for RL. One arrow leads to the student, trained with mixed-environment RLVR; another leads to a group of specialist teachers, one per domain (reasoning, agentic, general, and more), which start from the SFT model, the student, or each other. The student passes through an optional warmup of light SFT on the teachers' data. Teachers and student feed multi-teacher on-policy distillation, where the student writes and the matching teacher scores every token, producing the shipped model. A dashed iteration-2 arrow loops from distillation back to the whole teacher group. Beside the text on wide screens, the figure starts as only the core path (base model, SFT, RL, distillation, shipped model) and lights each part as the text reaches it."
   caption="A simplified composite of recent open recipes; no single lab's pipeline looks exactly like this. The specialists-then-distillation shape follows Kimi K3 and Nemotron 3 Ultra. In Nemotron 3 Ultra, more than ten teachers start from different checkpoints, the student gets a brief SFT warmup on data from the teachers' training distributions, and the second round adds teachers initialized from the distilled student. Dashed boxes are steps only some recipes use."
 />
 
-The top row is pretraining and its tail end. Midtraining, which some recipes add, continues next-token prediction on a mix weighted toward math, code, and instruction-like text. It blurs the boundary: by the time a base model exists, it has already seen a lot of data shaped like what post-training will ask of it.
+<MapStep
+  fig="simple"
+  desc="the simple version of the pipeline. A base model goes through SFT (learn from demonstrations), then RL (learn from rewards), then distillation (learn from teachers), and comes out as the shipped model.">
 
-<ScrollyMap
-  fallback={mapPipelines}
-  fallbackAlt="Seven published post-training pipelines as rows of stages, from InstructGPT to Nemotron 3 Ultra. Each starts with an SFT stage, which is lit.">
+Everything after the base model is post-training, and it has three broad moves.
+
+</MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=r1,k3,nemotron&hl=m-sft"
-  desc="the map switches to rows of stages: the pipelines of DeepSeek-R1, Kimi K3 and Nemotron 3 Ultra, with the SFT stages lit. Each pipeline starts with one, and Nemotron has a second, a brief SFT warmup before distillation.">
+  fig="pre"
+  desc="the full pipeline, with the pretraining row lit: pretraining, later pretraining, midtraining in a dashed slice of the pretraining band, and long-context extension, which produce the base model. Everything after the base model is dimmed.">
 
-Everything below the base model is post-training, and it has three broad moves.
+The top row is pretraining and its tail end. Midtraining, which some recipes add, continues next-token prediction on a mix weighted toward math, code, and instruction-like text. It blurs the boundary: by the time a base model exists, it has already seen a lot of data shaped like what post-training will ask of it.
+
+</MapStep>
+
+<MapStep
+  fig="sft"
+  desc="only the base model and general SFT, the cold start for RL, are lit; the rest is dimmed.">
 
 The first is a cold start with supervised fine-tuning (SFT). The model trains on examples of the behavior you want: conversations, worked solutions, tool-use transcripts. This teaches format and gets the model to a point where its own attempts are good enough to learn from, which is why it's called a cold start for the RL that follows. DeepSeek showed what happens without it. R1-Zero, trained with RL straight from the base model, learned to reason well but wrote hard-to-read output that mixed languages. For R1, a small cold-start SFT stage, plus a reward during RL for staying in one language, largely fixed this [@deepseek2025r1].
 
 </MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=r1,k3,nemotron&hl=f-reward,m-grpo,m-ppo"
-  desc="the same three pipelines with their RL stages lit: R1's two GRPO stages, K3's nine specialists, and Nemotron's RL stage over all environments followed by its specialist teachers.">
+  fig="rl"
+  desc="general SFT, the student (mixed-environment RLVR) and the group of specialist teachers (reasoning, agentic, general, and more) are lit, with the arrows from SFT to the student and to the teachers, and the dashed arrow from the student that seeds some of the teachers.">
 
-The second is reinforcement learning, increasingly split across specialists. Nemotron 3 Ultra runs one RL stage over all its training environments at once, using RL with verifiable rewards (RLVR), where a program checks each answer. It also trains more than ten specialist teachers, each given extra SFT or RL on its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains experts for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine teachers in total [@kimi2026k3].
+The second is reinforcement learning, increasingly split across specialists. Nemotron 3 Ultra runs one RL stage over all its training environments (tasks the model can attempt and get graded on) at once, using RL with verifiable rewards (RLVR), where a program checks each answer. That stage is the student box in [fig:pipeline]. Nemotron also trains more than ten specialists, each given extra SFT or RL on its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains specialists for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine in total [@kimi2026k3].
 
 </MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=r1,k3,nemotron&hl=m-opd"
-  desc="the same three pipelines with the on-policy distillation stages lit: one at the end of Kimi K3, two at the end of Nemotron 3 Ultra.">
+  fig="distill"
+  desc="the specialist teachers, the student, the optional warmup (light SFT on the teachers' data), multi-teacher on-policy distillation and the shipped model are lit, with the per-token score arrows from each teacher into distillation and the dashed iteration-2 loop from distillation back to the teachers.">
 
-The third is consolidation by distillation. The specialists are merged back into one model with multi-teacher on-policy distillation (MOPD). The student generates its own responses, and the specialist for that domain scores every token of them. Nemotron 3 Ultra does this twice, branching new teachers from the distilled student for the second round [@nvidia2026nemotron3ultra].
+The third is consolidation by distillation. The specialists are merged back into one model with multi-teacher on-policy distillation. The student generates its own responses, and the specialist for that domain scores every token of them. Nemotron 3 Ultra does this twice, branching new teachers from the distilled student for the second round [@nvidia2026nemotron3ultra].
 
 </MapStep>
+
+</ScrollyMap>
+
+<ScrollyMap
+  fallback={mapPipelines}
+  fallbackAlt="Seven published post-training pipelines as rows of stages, from InstructGPT to Nemotron 3 Ultra. Each starts with an SFT stage, which is lit.">
 
 <MapStep
   dwell="long"
-  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&hl=m-sft"
+  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=m-sft"
   desc="seven published pipelines, InstructGPT to Nemotron 3 Ultra, one per row. Each starts with a lit SFT stage, and Qwen3 and Nemotron light a later SFT stage too. After that they differ in length and order.">
 
 Not every recent recipe looks like this. Here are seven published ones, simplified. They all start with SFT and then diverge.
@@ -141,7 +158,7 @@ Not every recent recipe looks like this. Here are seven published ones, simplifi
 </MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&hl=p-instructgpt-0,p-instructgpt-1,p-instructgpt-2,p-r1-0,p-r1-1,p-r1-2,p-r1-3,p-r1-4"
+  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=p-instructgpt-0,p-instructgpt-1,p-instructgpt-2,p-r1-0,p-r1-1,p-r1-2,p-r1-3,p-r1-4"
   desc="the InstructGPT and DeepSeek-R1 rows lit. InstructGPT: SFT, a reward model, then PPO against it. DeepSeek-R1: cold-start SFT, GRPO with a verifier, rejection sampling, GRPO again, then distillation into small models.">
 
 InstructGPT (2022) has the classic RLHF shape: humans write demonstrations and compare outputs [@ouyang2022instructgpt]. DeepSeek-R1 (2025) alternates imitation and exploration, and its middle SFT stage is built from the RL model's own best outputs [@deepseek2025r1].
@@ -149,7 +166,7 @@ InstructGPT (2022) has the classic RLHF shape: humans write demonstrations and c
 </MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&hl=p-qwen3-0,p-qwen3-1,p-qwen3-2,p-qwen3-3,p-qwen3-4,p-qwen3-5,p-k2-0,p-k2-1"
+  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=p-qwen3-0,p-qwen3-1,p-qwen3-2,p-qwen3-3,p-qwen3-4,p-qwen3-5,p-k2-0,p-k2-1"
   desc="the Qwen3 and Kimi K2 rows lit. Qwen3: SFT, GRPO with a verifier, SFT for mode fusion, RL with a verifier, judge and reward model, then offline and on-policy distillation into smaller models. Kimi K2: SFT on tool-use data, then one RL stage with a verifier and self-critique.">
 
 Qwen3 (2025) merges thinking and non-thinking behavior, answering with or without a reasoning trace, into one model, and its smaller models are distilled from larger ones [@qwen2025qwen3]. Kimi K2 (2025) has one RL stage mixing verifiable rewards with rubric-based self-critique, where the model grades its own answers [@kimi2025k2].
@@ -157,7 +174,7 @@ Qwen3 (2025) merges thinking and non-thinking behavior, answering with or withou
 </MapStep>
 
 <MapStep
-  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&hl=p-olmo3-0,p-olmo3-1,p-olmo3-2,p-k3-0,p-k3-1,p-k3-2,p-nemotron-0,p-nemotron-1,p-nemotron-2,p-nemotron-3,p-nemotron-4,p-nemotron-5"
+  state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=p-olmo3-0,p-olmo3-1,p-olmo3-2,p-k3-0,p-k3-1,p-k3-2,p-nemotron-0,p-nemotron-1,p-nemotron-2,p-nemotron-3,p-nemotron-4,p-nemotron-5"
   desc="the Olmo 3 Think, Kimi K3 and Nemotron 3 Ultra rows lit. Olmo 3 Think: SFT, DPO, then RLVR. Kimi K3: SFT, nine specialists trained with RL, then multi-teacher distillation. Nemotron 3 Ultra: SFT, RL over all environments, ten or more specialists, an SFT warmup, then two rounds of distillation.">
 
 Olmo 3 Think (2025) has fully open data and code, and keeps a preference-tuning stage before RL [@olmo2025olmo3]. Kimi K3 and Nemotron 3 Ultra (2026) train narrow experts, then consolidate them; Nemotron also runs one RL stage over all environments first [@kimi2026k3; @nvidia2026nemotron3ultra].
