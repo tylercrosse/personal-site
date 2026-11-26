@@ -13,16 +13,20 @@
  * Dashed boxes are steps only some recipes use. Quiet shaded bands mark the
  * pretraining and post-training regions, with a dashed midtraining slice.
  *
- * Two drawings of the same graph: a wide one that breaks out of the text
- * column on desktop, and a vertical one for phones. A container query picks
- * one, so a narrow column never shrinks the wide drawing past legibility.
+ * Three drawings of the same graph: a wide one that breaks out of the text
+ * column, a vertical one for phones, and a squarer one for the pinned column
+ * of a scroller. A container query picks wide or vertical, so a narrow column
+ * never shrinks the wide drawing past legibility.
  *
- * Simple first: on the wide drawing, the script stages the figure before it
- * scrolls into view so it shows only the "core" parts (base model, SFT, RL,
- * distillation, shipped model) with plain labels, then fades the rest in
- * once the reader has it on screen. The core boxes never move. The markup
- * and CSS default to the full figure, so without JavaScript, under reduced
- * motion, and on the vertical drawing the full figure shows statically.
+ * As the graphic of a ScrollyMap (slot="graphic"), the figure follows the
+ * step being read: each <MapStep fig="…"> names a state, which ScrollyMap
+ * writes to data-step here. "simple" shows only the core parts (base model,
+ * SFT, RL, distillation, shipped model) with plain labels; "pre", "sft", "rl"
+ * and "distill" show the full figure with only that passage's parts lit (see
+ * STEPS); "full" lights everything. The core boxes never move between states.
+ * Those states only apply to the pinned drawing; wherever the scroller reads
+ * as plain prose (narrow windows, reduced motion, no JavaScript), the full
+ * wide or vertical figure shows statically.
  *
  * Name ends in "Figure" so remarkCrossRefs counts it; it shares
  * Astro.locals.figureCounter with Figure.astro so the printed number matches.
@@ -47,6 +51,8 @@ if (numbered) {
 
 type Fam = "pre" | "sft" | "rl" | "distill" | "split" | "model";
 type Node = {
+  /** Names the part for STEPS (the pinned drawing). */
+  k?: string;
   x: number;
   y: number;
   w: number;
@@ -61,6 +67,7 @@ type Node = {
   simple?: { title: string; sub?: string[] };
 };
 type Edge = {
+  k?: string;
   d: string;
   dashed?: boolean;
   tone?: "teacher";
@@ -69,6 +76,7 @@ type Edge = {
   simpleOnly?: boolean;
 };
 type Label = {
+  k?: string;
   x: number;
   y: number;
   text: string;
@@ -232,6 +240,92 @@ const narrow: Layout = {
   ],
 };
 
+// ---- pinned: the wide arrangement packed into ~840 units, for the pinned
+// column of a scroller (about 840px wide at 1440px), so labels render near
+// their set size. Same parts in the same order; keys name them for STEPS.
+const pinned: Layout = {
+  key: "p",
+  w: 840,
+  h: 686,
+  t: 15,
+  s: 12.5,
+  regions: [
+    { x: 0, y: 2, w: 840, h: 104, kind: "pre", label: "Pretraining", lx: 14, ly: 19 },
+    { x: 414, y: 2, w: 216, h: 104, kind: "mid", label: "Midtraining · some recipes", lx: 422, ly: 19 },
+    { x: 0, y: 188, w: 840, h: 434, kind: "post", label: "Post-training", lx: 14, ly: 206 },
+  ],
+  group: { x: 40, y: 306, w: 576, h: 118 },
+  nodes: [
+    { k: "pre", x: 14, y: 36, w: 180, h: 58, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
+    { k: "later", x: 220, y: 36, w: 180, h: 58, title: "Later pretraining", sub: ["higher-quality mix"], fam: "pre" },
+    { k: "mid", x: 426, y: 36, w: 192, h: 58, title: "Midtraining", sub: ["math, code,", "instruction following"], fam: "pre", dashed: true },
+    { k: "long", x: 644, y: 36, w: 182, h: 58, title: "Long context", sub: ["extension"], fam: "pre" },
+    { k: "base", x: 340, y: 128, w: 160, h: 40, title: "Base model", fam: "model", core: true },
+    { k: "sft", x: 320, y: 214, w: 200, h: 52, title: "General SFT", sub: ["cold start for RL"], fam: "sft", core: true, simple: SIMPLE.sft },
+    { k: "reason", x: 52, y: 340, w: 132, h: 62, title: "Reasoning", sub: ["math, code, STEM"], fam: "split" },
+    { k: "agentic", x: 192, y: 340, w: 132, h: 62, title: "Agentic", sub: ["software engineering,", "terminal, search"], fam: "split" },
+    { k: "general", x: 332, y: 340, w: 132, h: 62, title: "General", sub: ["chat, safety,", "instruction following"], fam: "split" },
+    { k: "more", x: 472, y: 340, w: 132, h: 62, title: "…", sub: ["office, tool use, more"], fam: "split", dashed: true },
+    { k: "student", x: 676, y: 342, w: 150, h: 58, title: "Student", sub: ["mixed-environment", "RLVR"], fam: "rl", core: true, simple: SIMPLE.rl },
+    { k: "warmup", x: 676, y: 448, w: 150, h: 58, title: "Warmup", sub: ["light SFT on the", "teachers' data"], fam: "sft", dashed: true },
+    {
+      k: "distill",
+      x: 40, y: 544, w: 786, h: 56,
+      title: "Multi-teacher on-policy distillation",
+      sub: ["the student writes; the matching teacher scores every token"],
+      fam: "distill",
+      core: true,
+      simple: SIMPLE.distill,
+    },
+    { k: "shipped", x: 340, y: 640, w: 160, h: 40, title: "Shipped model", fam: "model", core: true },
+  ],
+  edges: [
+    { k: "pre-later", d: "M194,65 H214" },
+    { k: "later-mid", d: "M400,65 H420" },
+    { k: "mid-long", d: "M618,65 H638" },
+    { k: "long-base", d: "M735,94 C735,136 580,148 506,148" },
+    { k: "base-sft", d: "M420,168 V208", core: true },
+    { k: "sft-student", d: "M520,240 C700,240 751,266 751,336", core: true },
+    { k: "sft-teachers", d: "M420,266 C420,292 330,280 330,300" },
+    { k: "seeds", d: "M676,371 H622", dashed: true },
+    { k: "student-warmup", d: "M751,400 V442" },
+    { d: "M751,400 V538", simpleOnly: true },
+    { k: "t-reason", d: "M118,402 V538", tone: "teacher" },
+    { k: "t-agentic", d: "M258,402 V538", tone: "teacher" },
+    { k: "t-general", d: "M398,402 V538", tone: "teacher" },
+    { k: "t-more", d: "M538,402 V538", dashed: true, tone: "teacher" },
+    { k: "warmup-distill", d: "M751,506 V538" },
+    { k: "loop", d: "M40,572 H28 Q18,572 18,562 V381 Q18,371 28,371 H34", dashed: true },
+    { k: "distill-shipped", d: "M420,600 V634", core: true },
+  ],
+  labels: [
+    { k: "teachers-head", x: 52, y: 323, text: "Specialist teachers · from SFT, the student, or each other" },
+    { k: "seeds", x: 646, y: 346, text: "Seeds", anchor: "middle" },
+    { k: "seeds", x: 646, y: 360, text: "some", anchor: "middle" },
+    { k: "per-token", x: 468, y: 472, text: "Per-token scores", anchor: "middle", tone: "teacher" },
+    { k: "iteration", x: 8, y: 476, text: "Iteration 2", anchor: "middle", rotate: true },
+  ],
+};
+
+// What each scroller step lights on the pinned drawing; everything else dims.
+// ("simple" and "full" are handled in CSS: core parts only, and everything.)
+const STEPS: Record<string, string[]> = {
+  pre: ["pre", "later", "mid", "long", "base", "pre-later", "later-mid", "mid-long", "long-base"],
+  sft: ["base", "sft", "base-sft"],
+  rl: [
+    "sft", "reason", "agentic", "general", "more", "student", "group",
+    "sft-student", "sft-teachers", "seeds", "teachers-head",
+  ],
+  distill: [
+    "reason", "agentic", "general", "more", "student", "warmup", "distill", "shipped", "group",
+    "student-warmup", "t-reason", "t-agentic", "t-general", "t-more", "warmup-distill", "loop", "distill-shipped",
+    "per-token", "iteration",
+  ],
+};
+// The steps a part is lit in, as a space-separated list for [data-on~="…"].
+const litIn = (k?: string) =>
+  k ? Object.keys(STEPS).filter((s) => STEPS[s].includes(k)).join(" ") || "none" : undefined;
+
 // Vertical positions of a node's title and subtitle lines.
 function textRows(n: { y: number; h: number }, sub: string[], layout: Layout) {
   const cy = n.y + n.h / 2;
@@ -244,17 +338,19 @@ function textRows(n: { y: number; h: number }, sub: string[], layout: Layout) {
   };
 }
 
-const layouts = [wide, narrow];
+const layouts = [wide, narrow, pinned];
+const svgClass = { w: "pt-wide", n: "pt-narrow", p: "pt-pinned" } as Record<string, string>;
+const maxWidth = { w: `${wide.w}px`, n: "440px", p: "none" } as Record<string, string>;
 ---
 
-<figure id={figureId} class="figure pt-figure">
+<figure id={figureId} class="figure pt-figure" data-scrolly-target>
   <div class="pt-canvas" role="img" aria-label={alt}>
     {
       layouts.map((L) => (
         <svg
-          class:list={["pt-svg", L.key === "w" ? "pt-wide" : "pt-narrow"]}
+          class:list={["pt-svg", svgClass[L.key]]}
           viewBox={`0 0 ${L.w} ${L.h}`}
-          style={`--pt-t: ${L.t}px; --pt-s: ${L.s}px; max-width: ${L.key === "w" ? L.w : 440}px`}
+          style={`--pt-t: ${L.t}px; --pt-s: ${L.s}px; max-width: ${maxWidth[L.key]}`}
           aria-hidden="true"
           focusable="false"
         >
@@ -305,6 +401,7 @@ const layouts = [wide, narrow];
             width={L.group.w}
             height={L.group.h}
             rx="10"
+            data-on={L.key === "p" ? litIn("group") : undefined}
           />
 
           {L.edges.map((e) => (
@@ -316,6 +413,7 @@ const layouts = [wide, narrow];
                 e.simpleOnly ? "pt-simple-only" : !e.core && "pt-extra lag-2",
               ]}
               d={e.d}
+              data-on={litIn(e.k)}
               marker-end={`url(#pt-${L.key}-arr${e.tone === "teacher" ? "-t" : ""})`}
             />
           ))}
@@ -325,7 +423,10 @@ const layouts = [wide, narrow];
             const simple = n.simple && textRows(n, n.simple.sub ?? [], L);
             const cx = n.x + n.w / 2;
             return (
-              <g class:list={["pt-node", n.fam, n.dashed && "dashed", !n.core && "pt-extra lag-1"]}>
+              <g
+                class:list={["pt-node", n.fam, n.dashed && "dashed", !n.core && "pt-extra lag-1"]}
+                data-on={litIn(n.k)}
+              >
                 <rect
                   x={n.x}
                   y={n.y}
@@ -365,6 +466,7 @@ const layouts = [wide, narrow];
               class:list={["pt-head", l.tone, "pt-extra", "lag-2"]}
               x={l.x}
               y={l.y}
+              data-on={litIn(l.k)}
               text-anchor={l.anchor ?? "start"}
               transform={l.rotate ? `rotate(-90 ${l.x} ${l.y})` : undefined}
             >
@@ -394,10 +496,12 @@ const layouts = [wide, narrow];
 </figure>
 
 <script>
-  const figures = document.querySelectorAll<HTMLElement>(".pt-figure");
-
   // While the wide drawing is on screen it runs under the desktop table of
-  // contents; fade the ToC out, as ScrollyMap does for the map.
+  // contents; fade the ToC out, as ScrollyMap does for the map. (Inside a
+  // ScrollyMap, the scroller handles the ToC.)
+  const figures = [...document.querySelectorAll<HTMLElement>(".pt-figure")].filter(
+    (f) => !f.closest("[data-scrolly]"),
+  );
   if (figures.length && "IntersectionObserver" in window) {
     const visible = new Set<Element>();
     const io = new IntersectionObserver(
@@ -413,61 +517,6 @@ const layouts = [wide, narrow];
       { rootMargin: "-10% 0px -10% 0px" },
     );
     figures.forEach((f) => io.observe(f));
-  }
-
-  // Simple first. Stage the wide drawing (core boxes only) while it is still
-  // below the fold, then reveal the full figure once the reader has the
-  // drawing on screen. Staging is skipped whenever the reader might land on
-  // the figure directly; every path out of it ends in the full figure.
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduced && "IntersectionObserver" in window) {
-    figures.forEach((fig) => {
-      const svg = fig.querySelector<SVGSVGElement>(".pt-wide");
-      if (!svg || getComputedStyle(svg).display === "none") return;
-      if (fig.id && location.hash === `#${fig.id}`) return;
-      // Already on screen (or above it, e.g. a restored scroll position).
-      if (svg.getBoundingClientRect().top < window.innerHeight) return;
-
-      fig.classList.add("is-staged");
-
-      let dwell: number | undefined;
-      let settle: number | undefined;
-      const reveal = () => {
-        if (!fig.classList.contains("is-staged")) return;
-        fig.classList.remove("is-staged");
-        window.clearTimeout(dwell);
-        window.clearTimeout(settle);
-        io.disconnect();
-        window.removeEventListener("hashchange", onHash);
-        window.removeEventListener("beforeprint", reveal);
-      };
-      const onHash = () => {
-        if (location.hash === `#${fig.id}`) reveal();
-      };
-
-      const io = new IntersectionObserver(
-        ([e]) => {
-          const r = e.boundingClientRect;
-          // Scrolled past the top, or jumped beyond it: no simple state.
-          if (r.top < 0 || (!e.isIntersecting && r.bottom < 0)) return reveal();
-          // The whole drawing is in view: a short beat, then fill it in.
-          if (e.intersectionRatio > 0.97 && settle === undefined) {
-            settle = window.setTimeout(reveal, 800);
-          }
-          // Most of it is in view (short windows): don't wait for the rest.
-          if (e.intersectionRatio > 0.45 && dwell === undefined) {
-            dwell = window.setTimeout(reveal, 2000);
-          }
-        },
-        { threshold: [0, 0.45, 0.6, 0.8, 0.98, 1] },
-      );
-      io.observe(svg);
-
-      window.addEventListener("hashchange", onHash);
-      window.addEventListener("beforeprint", reveal);
-      fig.addEventListener("pointerdown", reveal, { once: true });
-      fig.addEventListener("focusin", reveal, { once: true });
-    });
   }
 </script>
 
@@ -499,6 +548,8 @@ const layouts = [wide, narrow];
     --pt-edge: #8f949b;
     --pt-band: color-mix(in srgb, var(--pt-neutral) 7%, var(--pt-surface));
     --pt-region: #6b7078;
+    /* parts outside the passage being read, on the pinned drawing */
+    --pt-dim: 0.16;
   }
 
   :global([data-effective-theme="dark"]) .pt-figure {
@@ -513,6 +564,7 @@ const layouts = [wide, narrow];
     --pt-edge: #6f8f95;
     --pt-band: color-mix(in srgb, var(--pt-neutral) 9%, var(--pt-surface));
     --pt-region: #8fa3a5;
+    --pt-dim: 0.22;
   }
 
   .pt-figure {
@@ -688,46 +740,96 @@ const layouts = [wide, narrow];
     letter-spacing: 0.08em;
   }
 
-  /* ---- simple first (see the script). By default the full labels show and
-     the simple-only parts are hidden, so no JS means the full figure. */
+  /* ---- the pinned drawing and its states. By default the full labels show
+     and the simple-only parts are hidden, so every other drawing, and the
+     pinned one at data-step="full", shows the full figure. */
+  .pt-pinned {
+    display: none;
+  }
+
   .pt-simple-only,
   .pt-simple-text {
     opacity: 0;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .pt-wide .pt-extra,
-    .pt-wide .pt-full-text,
-    .pt-wide .pt-simple-text,
-    .pt-wide .pt-simple-only,
+  .pt-pinned .pt-head {
+    font-size: 11.5px;
+  }
+  .pt-pinned .pt-region-label {
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+  }
+
+  /* Pinned beside a ScrollyMap's steps (its media query, with scripts on). */
+  @media screen and (min-width: 1200px) and (prefers-reduced-motion: no-preference) {
+    :global(html.scrolly-maps .scrolly-fig) .pt-figure {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      scroll-margin-top: 0;
+    }
+
+    :global(html.scrolly-maps .scrolly-fig) .pt-canvas {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      max-width: none;
+      padding: 0;
+      container-type: normal;
+    }
+
+    :global(html.scrolly-maps .scrolly-fig) :is(.pt-wide, .pt-narrow) {
+      display: none;
+    }
+
+    :global(html.scrolly-maps .scrolly-fig) .pt-pinned {
+      display: block;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    :global(html.scrolly-maps .scrolly-fig) .pt-key {
+      margin-top: 0.6rem;
+    }
+
+    :global(html.scrolly-maps .scrolly-fig) .caption {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      max-width: 46rem;
+    }
+
+    .pt-pinned :is(.pt-extra, .pt-full-text, .pt-simple-text, .pt-simple-only, [data-on]),
     .pt-key-extra {
       transition: opacity 0.45s ease;
     }
-    .pt-wide .lag-1 {
-      transition-delay: 0.12s;
-    }
-    .pt-wide .lag-2 {
-      transition-delay: 0.26s;
-    }
     /* Plain labels clear out quickly, then the full ones fade in. */
-    .pt-wide .pt-simple-only,
-    .pt-wide .pt-simple-text {
+    .pt-pinned :is(.pt-simple-only, .pt-simple-text) {
       transition-duration: 0.2s;
     }
-    .pt-wide .pt-full-text {
+    .pt-pinned .pt-full-text {
       transition-delay: 0.16s;
     }
 
-    /* Staging only ever applies to the wide drawing. */
-    @container (min-width: 940px) {
-      .pt-figure.is-staged .pt-wide :is(.pt-extra, .pt-full-text),
-      .pt-figure.is-staged .pt-key-extra {
-        opacity: 0;
-        transition: none;
-      }
-      .pt-figure.is-staged .pt-wide :is(.pt-simple-only, .pt-simple-text) {
-        opacity: 1;
-      }
+    /* simple: the core parts only, with plain labels */
+    .pt-figure[data-step="simple"] .pt-pinned :is(.pt-extra, .pt-full-text),
+    .pt-figure[data-step="simple"] .pt-key-extra {
+      opacity: 0;
+    }
+    .pt-figure[data-step="simple"] .pt-pinned :is(.pt-simple-only, .pt-simple-text) {
+      opacity: 1;
+    }
+
+    /* each passage: its parts lit, the rest dimmed (see STEPS) */
+    .pt-figure[data-step="pre"] .pt-pinned [data-on]:not([data-on~="pre"]),
+    .pt-figure[data-step="sft"] .pt-pinned [data-on]:not([data-on~="sft"]),
+    .pt-figure[data-step="rl"] .pt-pinned [data-on]:not([data-on~="rl"]),
+    .pt-figure[data-step="distill"] .pt-pinned [data-on]:not([data-on~="distill"]) {
+      opacity: var(--pt-dim);
     }
   }
 

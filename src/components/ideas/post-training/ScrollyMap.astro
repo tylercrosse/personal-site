@@ -32,6 +32,24 @@
  * Steps contain only Markdown, so figures and tables numbered by
  * remarkCrossRefs still count in document order. Tables and wide figures
  * belong between ScrollyMap blocks, where they get the full column.
+ *
+ * A figure in place of the map: give the block a graphic in its "graphic"
+ * slot, and each step a `fig` (a state name) instead of a `state`:
+ *
+ *   <ScrollyMap>
+ *   <PipelineFigure slot="graphic" id="pipeline" … />
+ *   <MapStep fig="simple" desc="…">Prose…</MapStep>
+ *   </ScrollyMap>
+ *
+ * The graphic pins beside the steps as the map does, with the same layout,
+ * holds and table-of-contents behaviour, and the script writes the active
+ * step's `fig` to the graphic's data-step (on its [data-scrolly-target]); the
+ * graphic styles its own states. It pins only where it stays legible: 1200px
+ * and up, with scripts on and motion allowed. Everywhere else (narrower
+ * windows, phones, reduced motion, no JavaScript, print) the block reads as
+ * the graphic in its full state followed by the steps as plain paragraphs.
+ * A link to the graphic's id (a cross-reference) shows it in full until the
+ * reader scrolls on.
  */
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -45,6 +63,7 @@ interface Props {
 }
 
 const { src = "/ideas/2026/post-training-building-blocks/map.html", fallback, fallbackAlt = "" } = Astro.props;
+const hasGraphic = Astro.slots.has("graphic");
 const still = fallback ? await getImage({ src: fallback, format: "webp", width: 1100 }) : null;
 // Without scripts the frame would show the explorer's bare page, so the still takes its place.
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -56,27 +75,32 @@ const noscript = still
 <!-- Before anything below renders: maps will be drawn, so text stand-ins for them can step aside (see .scrolly-text-only). -->
 <script is:inline>document.documentElement.classList.add("scrolly-maps");</script>
 
-<section class="scrolly" data-scrolly>
+<section class:list={["scrolly", hasGraphic && "scrolly-fig"]} data-scrolly>
   <div class="scrolly-graphic">
     <div class="scrolly-sticky">
-      <iframe
-        class="scrolly-frame"
-        src={`${src}?embed=1`}
-        title="Post-training map, following the text"
-        tabindex="-1"
-        aria-hidden="true"
-        inert
-        loading="lazy"></iframe>
       {
-        still && (
-          <noscript set:html={noscript} />
+        hasGraphic ? (
+          <slot name="graphic" />
+        ) : (
+          <Fragment>
+            <iframe
+              class="scrolly-frame"
+              src={`${src}?embed=1`}
+              title="Post-training map, following the text"
+              tabindex="-1"
+              aria-hidden="true"
+              inert
+              loading="lazy"
+            />
+            {still && <noscript set:html={noscript} />}
+            <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener"
+              ><span class="open-view">Open this view in the full map</span><span class="open-map"
+                >Explore this section in the interactive map</span
+              > ↗</a
+            >
+          </Fragment>
         )
       }
-      <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener"
-        ><span class="open-view">Open this view in the full map</span><span class="open-map"
-          >Explore this section in the interactive map</span
-        > ↗</a
-      >
     </div>
   </div>
   <div class="scrolly-steps">
@@ -343,6 +367,66 @@ const noscript = still
       margin-bottom: revert;
     }
   }
+
+  /* A figure in place of the map pins only where it stays legible (see the header). Everywhere else the
+     block steps aside: the figure takes the full width, as a figure between paragraphs would, and the
+     steps read as plain prose in the text column. */
+  @media print, (max-width: 1199px), (prefers-reduced-motion: reduce), (scripting: none) {
+    .scrolly.scrolly-fig {
+      display: contents;
+    }
+
+    .scrolly-fig .scrolly-graphic {
+      grid-area: auto;
+      grid-column: 1 / -1;
+      position: static;
+      height: auto;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+    }
+
+    .scrolly-fig .scrolly-sticky {
+      position: static;
+      display: block;
+      height: auto;
+      padding: 0;
+    }
+
+    .scrolly-fig .scrolly-steps {
+      grid-area: auto;
+      grid-column: 2;
+      min-height: 0;
+      padding: 0;
+    }
+
+    .scrolly-fig :global(.map-step) {
+      min-height: 0;
+      padding: 0;
+      margin-left: 0;
+      border-left: 0;
+    }
+
+    .scrolly-fig :global(.map-step + .map-step) {
+      margin-top: 0;
+    }
+
+    .scrolly-fig :global(.map-step > :first-child) {
+      margin-top: revert;
+    }
+
+    .scrolly-fig :global(.map-step > :nth-last-child(2)),
+    .scrolly-fig :global(.map-step > :last-child) {
+      margin-bottom: revert;
+    }
+
+    /* The figure shows in full here, so what a step lights doesn't apply. */
+    .scrolly-fig :global(.map-desc) {
+      display: none;
+    }
+  }
 </style>
 
 <style is:global>
@@ -408,7 +492,63 @@ const noscript = still
     return p.toString().replace(/%2C/g, ",");
   };
 
+  // A figure in place of the map: the active step's `fig` goes to the figure's data-step. A link to the
+  // figure (a cross-reference) shows it in full ("full") until the reader has scrolled on a little.
+  function setupFigure(el: HTMLElement, target: HTMLElement) {
+    const graphic = el.querySelector<HTMLElement>(".scrolly-graphic")!;
+    const steps = [...el.querySelectorAll<HTMLElement>(".map-step")];
+    if (!steps.length) return;
+    let active = -1;
+    // Held in full after a jump to the figure; heldAt is where the reader's own scrolling started.
+    let held = false;
+    let heldAt: number | null = null;
+
+    const hold = () => {
+      if (!target.id || location.hash !== `#${target.id}`) return;
+      held = true;
+      heldAt = null;
+      // Pinned, the figure is "at the top" anywhere in the block, so the browser's jump lands somewhere
+      // arbitrary in it; land at the block's start instead.
+      if (getComputedStyle(graphic.firstElementChild!).position === "sticky") {
+        requestAnimationFrame(() =>
+          scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: "instant" }),
+        );
+      }
+      update();
+    };
+    const startOwnScroll = () => {
+      if (held && heldAt === null) heldAt = scrollY;
+    };
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) =>
+      addEventListener(t, startOwnScroll, { passive: true }),
+    );
+    addEventListener("hashchange", hold);
+    addEventListener("load", hold, { once: true });
+
+    const update = () => {
+      const line = innerHeight * 0.55;
+      let i = 0;
+      steps.forEach((s, k) => {
+        if (s.getBoundingClientRect().top < line) i = k;
+      });
+      if (held && heldAt !== null && Math.abs(scrollY - heldAt) > innerHeight * 0.2) held = false;
+      if (i !== active) {
+        steps[active]?.classList.remove("is-active");
+        active = i;
+        if (!PHONE.matches) steps[i].classList.add("is-active");
+      }
+      const step = held ? "full" : (steps[i].dataset.figStep ?? "full");
+      if (target.dataset.step !== step) target.dataset.step = step;
+    };
+
+    sections.push({ el, graphic, update });
+    hold();
+    update();
+  }
+
   function setup(el: HTMLElement) {
+    const target = el.querySelector<HTMLElement>(".scrolly-graphic [data-scrolly-target]");
+    if (target) return setupFigure(el, target);
     const frame = el.querySelector<HTMLIFrameElement>(".scrolly-frame")!;
     const link = el.querySelector<HTMLAnchorElement>(".scrolly-open")!;
     const graphic = el.querySelector<HTMLElement>(".scrolly-graphic")!;
