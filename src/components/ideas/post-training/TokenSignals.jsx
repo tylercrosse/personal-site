@@ -86,7 +86,7 @@ const VIEWS = {
 
 const GRID = [
   { row: "Someone else's text", cells: ["sft", "dpo"] },
-  { row: "Its own text", cells: ["opd", "rl"] },
+  { row: "The model's own text", cells: ["opd", "rl"] },
 ];
 
 const CSS = `
@@ -308,7 +308,7 @@ export default function TokenSignals() {
       <div className="ts-grid" role="group" aria-label="Learning signal">
         <span />
         <span className="ts-colhead">Signal on every token</span>
-        <span className="ts-colhead">One signal per answer</span>
+        <span className="ts-colhead">One signal per response</span>
         {GRID.map(({ row, cells }) => (
           <div key={row} style={{ display: "contents" }}>
             <span className="ts-rowhead">{row}</span>
