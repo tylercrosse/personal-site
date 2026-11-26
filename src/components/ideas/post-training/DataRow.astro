@@ -11,9 +11,10 @@
  *                                and the teacher's probabilities for a few
  *                                tokens of the student's answer
  *
- * Each card opens with a row of chips naming that category's data shapes, as
- * the map's nodes name them, with the ones this card shows in the family
- * colour. The map beside the card lights the same nodes.
+ * Each card opens with a plain-text line naming that category's data shapes,
+ * as the map's nodes name them: the ones this card shows first, in the family
+ * colour, then "also" and the rest. The map beside the card lights the same
+ * nodes. (Not chips: faded chips read as clickable filters.)
  *
  * The demonstration, preference pair and GSM8K rows are copied verbatim from
  * the sources linked in each card (fetched 2026-11-23 via the Hugging Face
@@ -107,16 +108,20 @@ const pt = ([c, r]: [number, number]) => `${c * CELL + CELL / 2},${r * CELL + CE
 ---
 
 <div class:list={["drow", `fam-${FAMILY[kind]}`]}>
-  <ul class="types" aria-label="Data shapes in this category">
+  <p class="types">
+    <span class="on">{TYPES[kind].filter((t) => t.on).map((t) => t.label).join(" · ")}</span>
     {
-      TYPES[kind].map((t) => (
-        <li class:list={["type", { on: t.on }]}>
-          {t.label}
-          {t.on && <span class="sr-only"> (shown below)</span>}
-        </li>
-      ))
+      TYPES[kind].some((t) => !t.on) && (
+        <span class="also">
+          {" "}· also{" "}
+          {TYPES[kind]
+            .filter((t) => !t.on)
+            .map((t) => t.label.toLowerCase())
+            .join(", ")}
+        </span>
+      )
     }
-  </ul>
+  </p>
 
   {
     kind === "demo" && (
@@ -349,36 +354,22 @@ const pt = ([c, r]: [number, number]) => `${c * CELL + CELL / 2},${r * CELL + CE
     text-align: left;
   }
 
-  /* ---- the category's data shapes, as the map's nodes */
+  /* ---- the category's data shapes, as the map's nodes name them: plain
+     text, so nothing looks like a control. What this card shows comes first,
+     in the family colour; the rest of the category follows. */
   .types {
     margin: 0 0 2px;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  /* like the map's data nodes: a hairline box with a bar in the family colour,
-     faded unless it's what this card shows */
-  .type {
-    margin: 0;
-    padding: 1px 8px 2px 7px;
-    border: 1px solid var(--sig-border);
-    border-left: 3px solid var(--c);
-    border-radius: 4px;
-    background: var(--bg-1);
     font-size: 0.82rem;
     line-height: 1.45;
-    opacity: 0.5;
   }
 
-  .type.on {
-    border-color: color-mix(in srgb, var(--c) 45%, var(--sig-border));
-    border-left-color: var(--c);
-    background: color-mix(in srgb, var(--c) 12%, var(--bg-1));
+  .types .on {
     font-weight: 600;
-    opacity: 1;
+    color: var(--c);
+  }
+
+  .types .also {
+    opacity: 0.8;
   }
 
   /* ---- subhead: what this is, and where it's from */
