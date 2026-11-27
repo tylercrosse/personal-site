@@ -56,7 +56,7 @@ I've been working through Nathan Lambert's book on RLHF, reinforcement learning 
 
 <MapStep
   state="hl=source,data&zoom=source,data"
-  desc="a sources column appears left of the data shapes, and both are lit. Five sources: human experts, real users, programs, the model itself and teacher models. Fourteen data shapes, from demonstrations and preference pairs to verifiable tasks and teacher token probabilities.">
+  desc="a sources column appears left of the data shapes, and both are lit. The sources are human experts, real users, programs, the model itself and teacher models. The data shapes run from demonstrations and preference pairs to verifiable tasks and teacher token probabilities.">
 
 - **Data**, which comes from somewhere (people, other models, programs, the model itself) and has some shape (a demonstration, a comparison, a task with a grader).
 
@@ -334,12 +334,12 @@ The last view isn't a training signal, but it shows where the learning happens. 
 
 <ScrollyMap
   fallback={mapData}
-  fallbackAlt="The fourteen data shapes, the scorers that turn some of them into rewards, and the four learning signals they feed.">
+  fallbackAlt="The data shapes, the scorers that turn some of them into rewards, and the four learning signals they feed.">
 
 <MapStep
   dwell="long"
   state="hl=source,data&zoom=source,data"
-  desc="the five sources and the fourteen data shapes lit.">
+  desc="the sources and the data shapes lit.">
 
 If the methods turn signals into updates, the data is where the signals come from. Post-training data varies along a few separate axes: what shape it has, who or what produced it, and what behavior it's meant to teach.
 
@@ -426,11 +426,11 @@ A binary label says the summary failed. A rating says how badly. A span label sa
 
 <ScrollyMap
   fallback={mapSources}
-  fallbackAlt="The five sources of post-training data (human experts, real users, programs, the model itself, teacher models) and the data shapes each produces.">
+  fallbackAlt="The sources of post-training data (human experts, real users, programs, the model itself, teacher models) and the data shapes each produces.">
 
 <MapStep
   state="hl=source&zoom=source,data"
-  desc="the five sources lit: human experts, real users, programs, the model itself and teacher models.">
+  desc="the sources lit: human experts, real users, programs, the model itself and teacher models.">
 
 Separately from shape, data has a source. The map shows which sources produce which shapes.
 
