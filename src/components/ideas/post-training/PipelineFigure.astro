@@ -11,7 +11,8 @@
  * distributions (distillation). Pretraining stays neutral. Specialist
  * teachers get the map's split border because each one gets SFT or RL.
  * Dashed boxes are steps only some recipes use. Quiet shaded bands mark the
- * pretraining and post-training regions, with a dashed midtraining slice.
+ * pretraining and post-training regions, with a dashed midtraining slice
+ * that takes in long-context extension (the midtraining surveys count it).
  *
  * Three drawings of the same graph: a wide one that breaks out of the text
  * column, a vertical one for phones, and a squarer one for the pinned column
@@ -124,14 +125,13 @@ const wide: Layout = {
   s: 12,
   regions: [
     { x: 0, y: 2, w: 1100, h: 102, kind: "pre", label: "Pretraining", lx: 16, ly: 19 },
-    { x: 572, y: 2, w: 254, h: 102, kind: "mid", label: "Midtraining · some recipes", lx: 586, ly: 19 },
+    { x: 572, y: 2, w: 526, h: 102, kind: "mid", label: "Midtraining · names and scope vary", lx: 586, ly: 19 },
     { x: 0, y: 184, w: 1100, h: 438, kind: "post", label: "Post-training", lx: 16, ly: 201 },
   ],
   group: { x: 50, y: 304, w: 690, h: 120 },
   nodes: [
-    { x: 50, y: 36, w: 226, h: 52, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
-    { x: 318, y: 36, w: 226, h: 52, title: "Later pretraining", sub: ["higher-quality mix"], fam: "pre" },
-    { x: 586, y: 36, w: 226, h: 52, title: "Midtraining", sub: ["math, code, instruction following"], fam: "pre", dashed: true },
+    { x: 50, y: 36, w: 494, h: 52, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
+    { x: 586, y: 36, w: 226, h: 52, title: "Midtraining", sub: ["math, code, reasoning"], fam: "pre" },
     { x: 854, y: 36, w: 226, h: 52, title: "Long context", sub: ["extension"], fam: "pre" },
     { x: 485, y: 124, w: 160, h: 40, title: "Base model", fam: "model", core: true },
     { x: 465, y: 204, w: 200, h: 52, title: "General SFT", sub: ["cold start for RL"], fam: "sft", core: true, simple: SIMPLE.sft },
@@ -152,7 +152,6 @@ const wide: Layout = {
     { x: 485, y: 640, w: 160, h: 40, title: "Shipped model", fam: "model", core: true },
   ],
   edges: [
-    { d: "M276,62 H312" },
     { d: "M544,62 H580" },
     { d: "M812,62 H848" },
     { d: "M967,88 C967,132 780,144 651,144" },
@@ -179,7 +178,7 @@ const wide: Layout = {
 };
 
 // ---- narrow: a vertical reflow for phones, ~350 units across. The top rows
-// snake (left to right, then right to left) so midtraining gets its own slice.
+// snake (down, then right to left) so midtraining and long context share a slice.
 const narrow: Layout = {
   key: "n",
   w: 350,
@@ -188,14 +187,13 @@ const narrow: Layout = {
   s: 11.5,
   regions: [
     { x: 0, y: 0, w: 350, h: 184, kind: "pre", label: "Pretraining", lx: 12, ly: 13 },
-    { x: 184, y: 88, w: 164, h: 86, kind: "mid", label: "Midtraining", lx: 194, ly: 99 },
+    { x: 16, y: 88, w: 332, h: 86, kind: "mid", label: "Midtraining", lx: 26, ly: 101 },
     { x: 0, y: 244, w: 350, h: 528, kind: "post", label: "Post-training", lx: 12, ly: 257 },
   ],
   group: { x: 26, y: 358, w: 172, h: 290 },
   nodes: [
-    { x: 26, y: 26, w: 150, h: 52, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
-    { x: 194, y: 26, w: 150, h: 52, title: "Later pretraining", sub: ["higher-quality mix"], fam: "pre" },
-    { x: 194, y: 110, w: 144, h: 56, title: "Midtraining", sub: ["math, code,", "instruction following"], fam: "pre", dashed: true },
+    { x: 26, y: 26, w: 318, h: 52, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
+    { x: 194, y: 110, w: 144, h: 56, title: "Midtraining", sub: ["higher-quality mix:", "math, code, reasoning"], fam: "pre" },
     { x: 26, y: 110, w: 150, h: 56, title: "Long context", sub: ["extension"], fam: "pre" },
     { x: 115, y: 196, w: 140, h: 36, title: "Base model", fam: "model", core: true },
     { x: 95, y: 268, w: 180, h: 46, title: "General SFT", sub: ["cold start for RL"], fam: "sft", core: true, simple: SIMPLE.sft },
@@ -216,7 +214,6 @@ const narrow: Layout = {
     { x: 115, y: 784, w: 140, h: 36, title: "Shipped model", fam: "model", core: true },
   ],
   edges: [
-    { d: "M176,52 H188" },
     { d: "M320,78 V104" },
     { d: "M194,138 H182" },
     { d: "M101,166 C101,186 185,176 185,190" },
@@ -251,14 +248,13 @@ const pinned: Layout = {
   s: 12.5,
   regions: [
     { x: 0, y: 2, w: 840, h: 104, kind: "pre", label: "Pretraining", lx: 14, ly: 19 },
-    { x: 414, y: 2, w: 216, h: 104, kind: "mid", label: "Midtraining · some recipes", lx: 422, ly: 19 },
+    { x: 414, y: 2, w: 424, h: 104, kind: "mid", label: "Midtraining · names and scope vary", lx: 422, ly: 19 },
     { x: 0, y: 188, w: 840, h: 434, kind: "post", label: "Post-training", lx: 14, ly: 206 },
   ],
   group: { x: 40, y: 306, w: 576, h: 118 },
   nodes: [
-    { k: "pre", x: 14, y: 36, w: 180, h: 58, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
-    { k: "later", x: 220, y: 36, w: 180, h: 58, title: "Later pretraining", sub: ["higher-quality mix"], fam: "pre" },
-    { k: "mid", x: 426, y: 36, w: 192, h: 58, title: "Midtraining", sub: ["math, code,", "instruction following"], fam: "pre", dashed: true },
+    { k: "pre", x: 14, y: 36, w: 386, h: 58, title: "Pretraining", sub: ["broad web mix"], fam: "pre" },
+    { k: "mid", x: 426, y: 36, w: 192, h: 58, title: "Midtraining", sub: ["higher-quality mix:", "math, code, reasoning"], fam: "pre" },
     { k: "long", x: 644, y: 36, w: 182, h: 58, title: "Long context", sub: ["extension"], fam: "pre" },
     { k: "base", x: 340, y: 128, w: 160, h: 40, title: "Base model", fam: "model", core: true },
     { k: "sft", x: 320, y: 214, w: 200, h: 52, title: "General SFT", sub: ["cold start for RL"], fam: "sft", core: true, simple: SIMPLE.sft },
@@ -280,8 +276,7 @@ const pinned: Layout = {
     { k: "shipped", x: 340, y: 640, w: 160, h: 40, title: "Shipped model", fam: "model", core: true },
   ],
   edges: [
-    { k: "pre-later", d: "M194,65 H214" },
-    { k: "later-mid", d: "M400,65 H420" },
+    { k: "pre-mid", d: "M400,65 H420" },
     { k: "mid-long", d: "M618,65 H638" },
     { k: "long-base", d: "M735,94 C735,136 580,148 506,148" },
     { k: "base-sft", d: "M420,168 V208", core: true },
@@ -310,7 +305,7 @@ const pinned: Layout = {
 // What each scroller step lights on the pinned drawing; everything else dims.
 // ("simple" and "full" are handled in CSS: core parts only, and everything.)
 const STEPS: Record<string, string[]> = {
-  pre: ["pre", "later", "mid", "long", "base", "pre-later", "later-mid", "mid-long", "long-base"],
+  pre: ["pre", "mid", "long", "base", "pre-mid", "mid-long", "long-base"],
   sft: ["base", "sft", "base-sft"],
   rl: [
     "sft", "reason", "agentic", "general", "more", "student", "group",
