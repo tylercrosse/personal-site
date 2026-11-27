@@ -22,8 +22,8 @@
  * strip and keep a link to the full map under each block: at that width no
  * framing makes the map's labels legible.
  *
- * The map is the explorer page (notes/post-training-study-project/explorer,
- * served by src/pages/ideas/2026/post-training-building-blocks/[file].ts) in
+ * The map is the explorer page (src/explorers/post-training, served at
+ * /ideas/2026/post-training-map/ by src/pages/ideas/2026/post-training-map) in
  * its embed mode: no chrome, no pointer or wheel input, nothing focusable. It
  * follows the site theme on its own. The frame is aria-hidden and out of the
  * tab order. Each step's `desc` carries what the map shows in words, and
@@ -62,7 +62,7 @@ interface Props {
   fallbackAlt?: string;
 }
 
-const { src = "/ideas/2026/post-training-building-blocks/map.html", fallback, fallbackAlt = "" } = Astro.props;
+const { src = "/ideas/2026/post-training-map/", fallback, fallbackAlt = "" } = Astro.props;
 const hasGraphic = Astro.slots.has("graphic");
 const still = fallback ? await getImage({ src: fallback, format: "webp", width: 1100 }) : null;
 // Without scripts the frame would show the explorer's bare page, so the still takes its place.
