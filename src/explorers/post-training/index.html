@@ -3123,7 +3123,11 @@ function init() {
   if (pendingState != null) applyHash(pendingState);
   if (window.parent !== window) window.parent.postMessage({ type: "pt-explorer:ready" }, "*");
 }
-Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]).then(init);
+// Labels are measured with canvas text widths, so lay out only once Inter is actually loaded.
+// document.fonts.ready alone can resolve before the Inter stylesheet has even requested the
+// font; load() requests each measured weight and waits for it. Give up after 1.5s (offline).
+const interLoaded = Promise.all(["400", "500", "600"].map(w => document.fonts.load(`${w} 12px Inter`))).catch(() => {});
+Promise.race([interLoaded, new Promise(r => setTimeout(r, 1500))]).then(init);
 </script>
 </body>
 </html>

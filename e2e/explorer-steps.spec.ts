@@ -111,23 +111,19 @@ async function cacheFonts(context: BrowserContext) {
   });
 }
 
-// The explorer lays itself out once document.fonts.ready resolves (or after 1.5s). That promise can
-// resolve before the page has started loading Inter at all, and then the labels are measured in the
-// fallback font, so which parts fit a frame would vary from load to load. Here ready waits for the
-// Inter weights the explorer measures with, so every load takes the path it intends.
-function waitForInter() {
+// The explorer measures its labels with canvas text widths, so it waits for the Inter weights it
+// measures with (document.fonts.load) before laying itself out, giving up after 1.5s. This records
+// when those weights finished loading, so the test can check the explorer laid out with Inter rather
+// than taking the timeout path in the fallback font. It only observes; it doesn't change any waiting.
+function recordInter() {
   const fonts = ["400 11px Inter", "500 12.5px Inter", "600 13.5px Inter"];
-  const ready = Object.getOwnPropertyDescriptor(FontFaceSet.prototype, "ready")!.get!;
-  Object.defineProperty(FontFaceSet.prototype, "ready", {
-    configurable: true,
-    get(this: FontFaceSet) {
-      const set = this;
-      return Promise.all(fonts.map((f) => set.load(f))).then(() => {
-        if (fonts.every((f) => set.check(f))) (window as any).ptInterAt ??= Date.now();
-        return ready.call(set);
-      });
-    },
-  });
+  const load = FontFaceSet.prototype.load;
+  FontFaceSet.prototype.load = function (this: FontFaceSet, ...args: Parameters<FontFaceSet["load"]>) {
+    return load.apply(this, args).then((faces) => {
+      if (fonts.every((f) => this.check(f))) (window as any).ptInterAt ??= Date.now();
+      return faces;
+    });
+  };
 }
 
 async function serveHost(page: Page) {
@@ -246,7 +242,7 @@ for (const [article, steps] of found) {
     test.setTimeout(30_000 + steps.length * 15_000);
     await cacheFonts(context);
     await serveHost(page);
-    await page.addInitScript(waitForInter);
+    await page.addInitScript(recordInter);
     const baseline = readBaseline()[article] ?? {};
     const recorded: Record<string, View> = {};
 
