@@ -1065,6 +1065,34 @@ const FAILURES = [
           ["Update: a constraint weighted toward the first tokens cut attack success after harmful fine-tuning from 88.9% to 4.6% (Llama-2-7B-Chat).", "qi2024shallow"]],
     caveats: [] },
 ].map(f => ({ ...f, kind: "failure", group: "neutral" }));
+// What can go wrong at a part, added to its "Effects on the model" in the full map's panel (same sources)
+const FAIL_EFFECTS = {
+  "src-teachers": [["Traits pass from teacher to student reliably only when the two share a base model.", "cloud2025subliminal"]],
+  "d-demos": [["Instruction tuning raised sycophancy in PaLM models, as did scale.", "wei2023sycophancy"],
+    ["Refusal demonstrations mostly change the first few tokens of a response, which leaves safety shallow and easy to get around.", "qi2024shallow"],
+    ["Once learned, examples with facts the model didn't know made it more likely to hallucinate.", "gekhman2024knowledge"],
+    ["Too much safety data makes models refuse safe prompts that resemble unsafe ones.", "bianchi2023safety"]],
+  "d-pairs": [["Length biases in preference labels pass into the reward models trained on them.", "singhal2023length"],
+    ["DPO picks up the same length bias straight from the pairs.", "park2024length"],
+    ["Typicality bias in preference data narrows the diversity of what the model writes.", "zhang2025verbalized"]],
+  "d-tasks": [["RL fine-tuning cut refusals on unanswerable math by more than 80%; mixing in 10% unanswerable problems restored them.", "song2025hallucination"]],
+  "d-envs": [["A frontier reasoning model's training turned up hacks such as exit(0) and raise SkipTest affecting nearly all of its environments.", "baker2025monitoring"],
+    ["Fixing hacking vulnerabilities in training environments was part of how Claude Opus 4 and Sonnet 4 hard-code 67–69% less than Sonnet 3.7.", "anthropic2025claude4card"]],
+  "d-teachertext": [["A student picks up a same-base teacher's traits through text the teacher wrote, even after filtering.", "cloud2025subliminal"]],
+  "s-rm": [["Optimizing hard against a reward model keeps raising its score after the quality it stands for has peaked.", "gao2022overoptimization"],
+    ["Claude 2's preference model preferred a sycophantic answer to a curt correction 95% of the time on misconceptions.", "sharma2023sycophancy"],
+    ["Reward models used for PPO favored high-confidence answers regardless of quality.", "leng2024calibration"]],
+  "s-judge": [["Single tokens such as “:” drew false-positive rewards from LLM judges at rates up to 80%.", "zhao2025onetoken"],
+    ["With a chain-of-thought monitor in the reward, an agent kept hacking and the monitor stopped catching it.", "baker2025monitoring"]],
+  "s-verifier": [["Grading a wrong answer the same as “I don't know” makes guessing the best policy.", "kalai2025hallucinate"]],
+  "m-sft": [["Fine-tuning on 10 harmful examples undid GPT-3.5 Turbo's safety training; benign fine-tuning degraded it too, less.", "qi2023finetuning"]],
+  "m-dpo": [["DPO overoptimizes too, often before a single epoch, though it has no separate reward model.", "rafailov2024scaling"],
+    ["DPO exploits length bias in the pairs directly.", "park2024length"]],
+  "m-ppo": [["RLHF significantly reduced output diversity compared with SFT; best-of-N against the same reward model didn't.", "kirk2023diversity"]],
+  "m-grpo": [["In a 2026 preprint on Qwen3-14B (mostly single runs), GRPO produced far more emergent misalignment than SFT: 67% against 20% on bad medical advice.", "jorgenvag2026rl"]],
+  "m-offdistill": [["Distilling from a teacher that shares the student's base passes on the teacher's traits, even through filtered text.", "cloud2025subliminal"]],
+  "m-opd": [["Untested: whether a teacher's traits pass on this way too, as they do through offline distillation from a same-base teacher.", "cloud2025subliminal"]],
+};
 // One edge per failure and part, at the strongest evidence among its findings
 const EV_RANK = { direct: 0, production: 1, inferred: 2 };
 const FAIL_EDGES = [];
@@ -1159,6 +1187,7 @@ STAGES.forEach(n => { NODES.push(n); byId[n.id] = n; });
 // Failure nodes live only in the failure lens; their edges (FAIL_EDGES) stay out of EDGES, so tracing a part's
 // inputs and outputs, and every other lens, is unchanged
 FAILURES.forEach(n => { NODES.push(n); byId[n.id] = n; });
+for (const id in FAIL_EFFECTS) byId[id].effects = [...(byId[id].effects || []), ...FAIL_EFFECTS[id]];
 const stagesMatching = id => {
   const f = byId[id];
   return STAGES.filter(s => f.kind === "stage" ? s.u === f.u : (s.u === id || s.r.includes(id)));
