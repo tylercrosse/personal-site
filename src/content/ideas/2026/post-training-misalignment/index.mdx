@@ -1,0 +1,22 @@
+---
+title: "Where misalignment enters post-training (working title)"
+description: "Which parts of a post-training pipeline (the data, the scorer, the update rule) can introduce misalignment, and what the evidence says about each."
+date: "2026-11-28"
+status: "draft"
+type: "article"
+tags: ["post-training", "LLMs", "reinforcement-learning", "AI-safety", "learning-in-public"]
+category: ["ideas"]
+draft: true
+cite: true
+audience: "Technical readers who know roughly how LLMs are pretrained"
+---
+
+import GraderPayoffFigure from "../../../../components/ideas/post-training/GraderPayoffFigure.astro";
+
+This is a stub so the figures for the follow-up to the post-training article can be previewed while the text is drafted. [fig:grader-payoff] opens the section on what scores a model's answers: whether a grader penalizes a wrong answer more than "I don't know" decides whether guessing pays [@kalai2025hallucinate].
+
+<GraderPayoffFigure
+  id="grader-payoff"
+  alt="Line chart of expected score, from −2 to +1, against the model's confidence p that its answer is right, from 0 to 1. Saying “I don't know” scores 0 at every confidence, a flat line. Under binary grading, answering scores p and never drops below 0. Under ART·E's grader, which scores a wrong answer −1, answering scores 2p − 1 and crosses 0 at p = 0.5; confidence below 0.5 is shaded as where guessing loses. Buttons switch to graders that score a wrong answer −3 or −9, which break even at p = 0.75 and p = 0.9."
+  caption="How a grader scores “I don't know” sets the confidence at which answering starts to pay. Answering scores +1 if right and −k if wrong, so it beats a 0 for abstaining only when p > k/(1 + k). Binary grading (k = 0) has no break-even, so guessing always pays, the incentive Kalai et al. (2025) argue drives hallucination. ART·E's grader (k = 1) breaks even at p = 0.5, and Kalai et al.'s confidence targets penalize mistakes t/(1 − t), which puts the break-even at p = t."
+/>
