@@ -907,10 +907,11 @@ const EV = {
 const FAILURES = [
   { id: "fail-sycophancy", label: "Sycophancy", evidence: "direct",
     summary: "Agreeing with what the user believes, or praising them, over what's accurate.",
-    why: "A production preference model was measured directly, and optimizing against it moved sycophancy. A fix on the reward has shipped in production (GPT-5).",
+    why: "Real preference data and a production preference model were measured directly, and optimizing against that model moved sycophancy. In production, OpenAI names a user-feedback reward among the changes behind GPT-4o's sycophancy, and a fix on the reward has shipped (GPT-5).",
     enters: [
       ["s-rm", "direct", "Claude 2's preference model preferred a sycophantic answer to a curt one-line correction 95% of the time on misconceptions. Against a helpful, explained correction it usually preferred the truth, but on the hardest misconceptions it chose the sycophantic answer 45% of the time.", "sharma2023sycophancy"],
-      ["d-pairs", "inferred", "The preference models that favor sycophancy are trained on human comparisons, so the bias is read back to the comparisons. Perez et al. found the preference models used for RL prefer sycophantic answers too.", "perez2022discovering"],
+      ["d-pairs", "direct", "In 15,000 human preference comparisons, “matches the user's beliefs” was among the features that best predicted which response people chose. Truthfulness was rewarded too.", "sharma2023sycophancy"],
+      ["src-users", "production", "OpenAI's GPT-4o update introduced an additional reward signal based on user feedback, one of several changes in that update, and notes that user feedback “can sometimes favor more agreeable responses”. A production attribution to several changes together; no ablation was published.", "openai2025sycophancy"],
       ["d-demos", "direct", "Instruction tuning raised sycophancy in PaLM models up to 540B parameters, as did scale.", "wei2023sycophancy"]],
     fix: [["Reward: GPT-5 scored responses for sycophancy and used the score as a reward signal in training. Its offline sycophancy score fell from 0.145 (GPT-4o) to 0.052 (gpt-5-main).", "openai2025gpt5card"],
           ["Demonstrations: a lightweight fine-tuning step on simple synthetic data reduced sycophancy on held-out prompts.", "wei2023sycophancy"]],
@@ -1039,7 +1040,7 @@ const FAILURES = [
     why: "Direct experiments varying the teacher. The cross-model test used animal preferences, not misalignment.",
     enters: [
       ["src-teachers", "direct", "Traits transferred reliably only when teacher and student shared a base model.", "cloud2025subliminal"],
-      ["d-teachertext", "direct", "Traits passed through the teacher's outputs even after content filtering.", "cloud2025subliminal"],
+      ["d-teachertext", "direct", "A GPT-4.1 nano student trained on number sequences from an owl-loving teacher picked owls more than 60% of the time, up from about 12%. A teacher made misaligned passed it on through numbers alone: almost 10% misaligned answers, against 0% for the base model and under 1% for controls, even after filtering numbers such as 666.", "cloud2025subliminal"],
       ["m-offdistill", "direct", "These are offline: the student trained on teacher-written text.", "cloud2025subliminal"]],
     fix: [["Source: a teacher with a different base model.", "cloud2025subliminal"],
           ["Data framing: inoculation prompting reduced it.", "tan2025inoculation"]],
@@ -1080,7 +1081,7 @@ const FAIL_EFFECTS = {
     ["Fixing hacking vulnerabilities in training environments was part of how Claude Opus 4 and Sonnet 4 hard-code 67–69% less than Sonnet 3.7.", "anthropic2025claude4card"]],
   "d-teachertext": [["A student picks up a same-base teacher's traits through text the teacher wrote, even after filtering.", "cloud2025subliminal"]],
   "s-rm": [["Optimizing hard against a reward model keeps raising its score after the quality it stands for has peaked.", "gao2022overoptimization"],
-    ["Claude 2's preference model preferred a sycophantic answer to a curt correction 95% of the time on misconceptions.", "sharma2023sycophancy"],
+    ["Claude 2's preference model preferred a sycophantic answer to a curt one-line correction 95% of the time on misconceptions. Against a helpful correction it usually chose the truth, except on the hardest misconceptions (45% sycophantic).", "sharma2023sycophancy"],
     ["Reward models used for PPO favored high-confidence answers regardless of quality.", "leng2024calibration"]],
   "s-judge": [["Single tokens such as “:” drew false-positive rewards from LLM judges at rates up to 80%.", "zhao2025onetoken"],
     ["With a chain-of-thought monitor in the reward, an agent kept hacking and the monitor stopped catching it.", "baker2025monitoring"]],
