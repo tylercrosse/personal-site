@@ -1,5 +1,7 @@
 // @ts-check
+import { readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
@@ -49,6 +51,28 @@ const devOnlySocialPreview = {
   },
 };
 
+// rehypeArticleCitations formats citations from the references.bib beside each
+// article, but the dev server only tracks the article file itself. Without this,
+// a key added to the bib after the article last rendered stays unresolved until
+// the article is edited again.
+const reloadArticlesOnBibChange = {
+  name: "reload-articles-on-bib-change",
+  apply: /** @type {const} */ ("serve"),
+  /** @param {{ file: string, server: import("vite").ViteDevServer }} ctx */
+  handleHotUpdate({ file, server }) {
+    if (!file.endsWith(".bib")) return;
+    const dir = path.dirname(file);
+    for (const name of readdirSync(dir)) {
+      if (!/\.mdx?$/.test(name)) continue;
+      for (const mod of server.moduleGraph.getModulesByFile(path.join(dir, name)) ?? []) {
+        server.moduleGraph.invalidateModule(mod);
+      }
+    }
+    server.ws.send({ type: "full-reload" });
+    return [];
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   site,
@@ -87,6 +111,7 @@ export default defineConfig({
   ],
   vite: {
     cacheDir: viteCacheDir,
+    plugins: [reloadArticlesOnBibChange],
   },
   markdown: {
     processor: unified({ remarkPlugins, rehypePlugins }),
