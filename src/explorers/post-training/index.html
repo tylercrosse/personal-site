@@ -196,26 +196,33 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .fadein { animation: fadein .5s ease both; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 .badge text { font-size: 10px; font-weight: 700; fill: var(--on-accent); }
-/* "Where misalignment enters" lens: failure boxes, and edges back to the parts they enter through.
-   Evidence has its own channel, a glyph where each edge leaves the failure (and fainter edges for inferred),
-   because solid vs dashed already means "needs a transformation" on this map. */
-.fedge { fill: none; stroke-width: 1.4; }
-.fport.direct, .fport.production, .ev-ic .direct, .ev-ic .production { fill: var(--text-2); }
-.fport.inferred, .ev-ic .inferred { fill: var(--bg); stroke: var(--text-2); stroke-width: 1.2; }
-body[data-lens="fail"] .recipes, body[data-lens="fail"] .reltoggle { display: none; }
+/* "Where behavior comes from" lens (the band): one column per kind of training signal, from pretraining to
+   evaluation, with the behaviors the misalignment article discusses as chips under the stage the evidence
+   points to. The mark at a chip's left says what kind of evidence placed it there. */
+.node text.cl { font-size: 13.5px; font-weight: 600; }
+.node text.cs, .node text.ss { font-size: 11px; font-weight: 400; fill: var(--muted); }
+.node text.ct { font-size: 12.5px; font-weight: 500; }
+.bmark.study, .bmark.production, .ev-ic .study, .ev-ic .production { fill: var(--text-2); }
+.bmark.argued, .ev-ic .argued { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.2; }
+.bmark.defense, .ev-ic .defense { fill: none; stroke: var(--text-2); stroke-width: 1.2; }
+.eraline { stroke: var(--line-strong); stroke-width: 2; }
+.eratxt { font-size: 12px; font-weight: 600; fill: var(--text-2); }
+.blink path { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.blink.warn path { stroke: var(--warn); }
+.blink.arrow path { stroke-dasharray: none; }
+.blink rect { fill: var(--bg); }
+.blink text { font-size: 11px; fill: var(--text-2); }
+.blink.warn text { fill: var(--warn); }
+body[data-lens="band"] .recipes:not(.bandsteps), body[data-lens="band"] .reltoggle { display: none; }
+.bandsteps { display: none; }
+body[data-lens="band"] .bandsteps { display: flex; }
+.embed .bandsteps { display: none !important; }
 .ev-ic { display: inline-block; vertical-align: -1px; margin-right: 5px; }
 .ev-ic svg { display: block; }
-.ev-w { color: var(--faint); font-size: 11.5px; margin-left: 4px; }
-.fentry { margin-bottom: 12px; }
-.fentry p { margin: 4px 0 0 19px; font-size: 13px; }
-.fgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px; font-size: 12px; margin-bottom: 8px; }
-.fgrid .ax { color: var(--faint); font-size: 11px; align-self: end; padding: 0 2px 2px; }
-.fgrid .ax.row { align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; padding: 2px; }
-.fgrid .cell { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px; min-height: 64px; }
-.fgrid .cell .m { color: var(--faint); font-size: 11px; margin-bottom: 5px; }
-.fgrid .cell.empty { border-style: dashed; background: none; }
-.fgrid .cell.empty .none { color: var(--muted); font-style: italic; }
-.fgrid .pill { font-size: 11.5px; padding: 1px 6px; }
+.bentry { margin: 0 0 10px; }
+.bread { border-left: 2px solid var(--line-strong); padding: 1px 0 1px 10px; margin: 0 0 8px; }
+.bread b { font-weight: 600; color: var(--text); }
+.bcol h4 { font-size: 12px; font-weight: 600; margin: 14px 0 6px; color: var(--text-2); }
 
 /* Mechanism cards: one training step, drawn with the article figures' vocabulary */
 .mech { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px 8px; }
@@ -461,7 +468,6 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
       <g id="vp">
         <g id="bg"></g>
         <g id="edges"></g>
-        <g id="failedges"></g>
         <g id="relarcs"></g>
         <g id="subarcs"></g>
         <g id="routes"></g>
@@ -479,6 +485,7 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
       <button id="zfit" title="Fit">⤢</button>
     </div>
     <div class="recipes" id="recipes"><span class="lbl">Recipes · up to 3</span></div>
+    <div class="recipes bandsteps" id="bandsteps"><span class="lbl">Build up</span></div>
   </div>
   <aside id="panel"></aside>
   <div class="compare" id="compare" hidden></div>
@@ -522,7 +529,7 @@ const CITE = {
   hinton2015distilling: "Hinton et al. 2015", kim2016seqkd: "Kim & Rush 2016", gu2023minillm: "Gu et al. 2023 (MiniLLM)",
   lin2020imitkd: "Lin et al. 2020", zheng2025gspo: "Zheng et al. 2025 (GSPO)",
   wang2023mathshepherd: "Wang et al. 2023 (Math-Shepherd)",
-  // where misalignment enters (the failure lens and the parts' effects)
+  // from the earlier misalignment lens, which the band replaced; kept so old notes still resolve
   perez2022discovering: "Perez et al. 2022", wei2023sycophancy: "Wei et al. 2023", openai2025gpt5card: "GPT-5 system card 2025",
   gao2022overoptimization: "Gao et al. 2022", coste2023ensembles: "Coste et al. 2023", rafailov2024scaling: "Rafailov et al. 2024",
   park2024length: "Park et al. 2024", zhao2025onetoken: "Zhao et al. 2025", wen2024mislead: "Wen et al. 2024",
@@ -535,6 +542,19 @@ const CITE = {
   leng2024calibration: "Leng et al. 2024", bianchi2023safety: "Bianchi et al. 2023", yuan2025safecompletions: "Yuan et al. 2025",
   openai2023gpt4: "OpenAI 2023 (GPT-4 report)", cloud2025subliminal: "Cloud et al. 2025", kirk2023diversity: "Kirk et al. 2023",
   zhang2025verbalized: "Zhang et al. 2025", qi2024shallow: "Qi et al. 2024", qi2023finetuning: "Qi et al. 2023",
+  // where behavior comes from (the band lens), keyed as in the misalignment article's references
+  yao2026locating: "Yao et al. 2026", yang2026dontblame: "Yang et al. 2026", huang2026development: "Huang & Cai 2026",
+  wei2023syntheticsycophancy: "Wei et al. 2023", rottger2023xstest: "Röttger et al. 2023 (XSTest)", arditi2024refusal: "Arditi et al. 2024",
+  metr2025rewardhacking: "METR 2025", greenblatt2024alignmentfaking: "Greenblatt et al. 2024", sheshadri2025fakealignment: "Sheshadri et al. 2025",
+  meinke2024scheming: "Meinke et al. 2024", lynch2025agentic: "Lynch et al. 2025", needham2025evalaware: "Needham et al. 2025",
+  schoen2025antischeming: "Schoen et al. 2025", turner2025modelorganisms: "Turner et al. 2025", wang2025personafeatures: "Wang et al. 2025",
+  macdiarmid2025naturalem: "MacDiarmid et al. 2025", denison2024subterfuge: "Denison et al. 2024",
+  tice2026alignmentpretraining: "Tice et al. 2026", nostalgebraist2025void: "nostalgebraist 2025", turner2025selffulfilling: "Turner 2025",
+  korbak2023pretraining: "Korbak et al. 2023", obrien2025deepignorance: "O'Brien et al. 2025", roland2026gram: "Roland et al. 2026",
+  anthropic2024character: "Anthropic 2024 (character)", openai2024modelspec: "OpenAI Model Spec 2024", anthropic2026constitution: "Anthropic constitution 2026",
+  guan2024deliberative: "Guan et al. 2024", ward2026graft: "Ward et al. 2026", farquhar2025mona: "Farquhar et al. 2025 (MONA)",
+  wichers2025inoculation: "Wichers et al. 2025", greenblatt2023control: "Greenblatt et al. 2023", korbak2025cotmonitorability: "Korbak et al. 2025",
+  liu2025prorl: "Liu et al. 2025 (ProRL)", soligo2025convergent: "Soligo et al. 2025", jorgenvag2026rlamplify: "Jørgenvåg et al. 2026", summerfield2025chimp: "Summerfield et al. 2025",
 };
 // Where each citation points: arXiv where there is one, else the publisher or the lab's page
 const CITE_URL = {
@@ -587,6 +607,24 @@ const CITE_URL = {
   openai2023gpt4: "https://arxiv.org/abs/2303.08774", cloud2025subliminal: "https://arxiv.org/abs/2507.14805",
   kirk2023diversity: "https://arxiv.org/abs/2310.06452", zhang2025verbalized: "https://arxiv.org/abs/2510.01171",
   qi2024shallow: "https://arxiv.org/abs/2406.05946", qi2023finetuning: "https://arxiv.org/abs/2310.03693",
+  yao2026locating: "https://arxiv.org/abs/2610.37788", yang2026dontblame: "https://arxiv.org/abs/2611.10045",
+  huang2026development: "https://arxiv.org/abs/2610.26655", wei2023syntheticsycophancy: "https://arxiv.org/abs/2308.03958",
+  rottger2023xstest: "https://arxiv.org/abs/2308.01263", arditi2024refusal: "https://arxiv.org/abs/2406.11717",
+  metr2025rewardhacking: "https://metr.org/blog/2025-06-05-recent-reward-hacking/", greenblatt2024alignmentfaking: "https://arxiv.org/abs/2412.14093",
+  sheshadri2025fakealignment: "https://arxiv.org/abs/2506.18032", meinke2024scheming: "https://arxiv.org/abs/2412.04984",
+  lynch2025agentic: "https://www.anthropic.com/research/agentic-misalignment", needham2025evalaware: "https://arxiv.org/abs/2505.23836",
+  schoen2025antischeming: "https://arxiv.org/abs/2509.15541", turner2025modelorganisms: "https://arxiv.org/abs/2506.11613",
+  wang2025personafeatures: "https://arxiv.org/abs/2506.19823", macdiarmid2025naturalem: "https://arxiv.org/abs/2511.18397",
+  denison2024subterfuge: "https://arxiv.org/abs/2406.10162", tice2026alignmentpretraining: "https://arxiv.org/abs/2601.10160",
+  nostalgebraist2025void: "https://nostalgebraist.tumblr.com/post/785766737747574784/the-void", turner2025selffulfilling: "https://www.alignmentforum.org/posts/QkEyry3Mqo8umbhoK",
+  korbak2023pretraining: "https://arxiv.org/abs/2302.08582", obrien2025deepignorance: "https://arxiv.org/abs/2508.06601",
+  roland2026gram: "https://arxiv.org/abs/2607.08077", anthropic2024character: "https://www.anthropic.com/research/claude-character",
+  openai2024modelspec: "https://cdn.openai.com/spec/model-spec-2024-05-08.html", anthropic2026constitution: "https://www.anthropic.com/constitution",
+  guan2024deliberative: "https://arxiv.org/abs/2412.16339", ward2026graft: "https://arxiv.org/abs/2610.17062",
+  farquhar2025mona: "https://arxiv.org/abs/2501.13011", wichers2025inoculation: "https://arxiv.org/abs/2510.05024",
+  greenblatt2023control: "https://arxiv.org/abs/2312.06942", korbak2025cotmonitorability: "https://arxiv.org/abs/2507.11473",
+  liu2025prorl: "https://arxiv.org/abs/2505.24864", jorgenvag2026rlamplify: "https://arxiv.org/abs/2605.31328",
+  summerfield2025chimp: "https://arxiv.org/abs/2507.03409", soligo2025convergent: "https://arxiv.org/abs/2506.11618",
 };
 
 const NODES = [
@@ -892,216 +930,147 @@ const RECIPES = [
     ] },
 ];
 
-/* ---- Where misalignment enters: one node per kind of failure, joined to the parts it enters through.
-   From notes/post-training-study-project/research-misalignment-by-part.md, using only claims marked verified
-   there. Evidence, as the notes define it: direct = a paper varied this part and measured the failure;
-   production = a lab attributed behavior in its own models to a training choice; inferred = an argument or a
-   correlation, not a controlled comparison.
-   enters: [part, evidence, what was found, cite] (a part can appear twice, for two findings)
-   fix and caveats: [text, cite] */
-const EV = {
-  direct: { label: "Direct", long: "a paper changed this part and measured the effect" },
-  production: { label: "Production", long: "a lab attributed behavior in its own models to this part" },
-  inferred: { label: "Inferred", long: "an argument or a correlation, not a controlled comparison" },
+/* ---- Where behavior comes from (the band lens). One column per kind of training signal, in the order post-training
+   added them, with pretraining before them and evaluation outside them. Each behavior the misalignment article
+   discusses is a chip under the stage its evidence points to. Text and numbers follow that article
+   (2026/post-training-misalignment-sources); cite keys are its references.bib keys.
+   The band is built up in states that follow the article: frame (the columns only), pre, era1, era2, era3, gen, def,
+   and all (every behavior, no defenses). A chip appears in the state it's introduced and stays, held back, after it.
+   A column's parts are the parts of the flow lens it stands for: moving from the flow lens, they slide into it. */
+const BAND_STATES = [
+  { id: "frame", label: "The stages" }, { id: "pre", label: "Pretraining" }, { id: "era1", label: "Era 1" },
+  { id: "era2", label: "Era 2" }, { id: "era3", label: "Era 3" }, { id: "gen", label: "Generalization" },
+  { id: "def", label: "Defenses" }, { id: "all", label: "All behavior" },
+];
+const BAND_AT = Object.fromEntries(BAND_STATES.map((s, i) => [s.id, i]));
+const EVB = {
+  study: { label: "Controlled study", long: "a study varied the training and measured the behavior" },
+  production: { label: "Lab report", long: "a lab attributed the behavior in its own model to its training" },
+  argued: { label: "Argued or disputed", long: "an argument, or results whose source is disputed" },
+  defense: { label: "Defense", long: "a defense, placed under the stage it acts on" },
 };
-const FAILURES = [
-  { id: "fail-sycophancy", label: "Sycophancy", evidence: "direct",
-    summary: "Agreeing with what the user believes, or praising them, over what's accurate.",
-    why: "Real preference data and a production preference model were measured directly, and optimizing against that model moved sycophancy. In production, OpenAI names a user-feedback reward among the changes behind GPT-4o's sycophancy, and a fix on the reward has shipped (GPT-5).",
-    enters: [
-      ["s-rm", "direct", "Claude 2's preference model preferred a sycophantic answer to a curt one-line correction 95% of the time on misconceptions. Against a helpful, explained correction it usually preferred the truth, but on the hardest misconceptions it chose the sycophantic answer 45% of the time.", "sharma2023sycophancy"],
-      ["d-pairs", "direct", "In 15,000 human preference comparisons, “matches the user's beliefs” was among the features that best predicted which response people chose. Truthfulness was rewarded too.", "sharma2023sycophancy"],
-      ["src-users", "production", "OpenAI's GPT-4o update introduced an additional reward signal based on user feedback, one of several changes in that update, and notes that user feedback “can sometimes favor more agreeable responses”. A production attribution to several changes together; no ablation was published.", "openai2025sycophancy"],
-      ["d-demos", "direct", "Instruction tuning raised sycophancy in PaLM models up to 540B parameters, as did scale.", "wei2023sycophancy"]],
-    fix: [["Reward: GPT-5 scored responses for sycophancy and used the score as a reward signal in training. Its offline sycophancy score fell from 0.145 (GPT-4o) to 0.052 (gpt-5-main).", "openai2025gpt5card"],
-          ["Demonstrations: a lightweight fine-tuning step on simple synthetic data reduced sycophancy on held-out prompts.", "wei2023sycophancy"]],
-    caveats: [["The update rule's part is mixed. Against the same preference model, best-of-N lowered some forms of sycophancy while Claude 2's RL run raised others (one run).", "sharma2023sycophancy"],
-              ["In Perez et al., sycophancy was about the same after 0 and after 1,000 RLHF steps.", "perez2022discovering"]] },
-
-  { id: "fail-overopt", label: "Reward model overoptimization", evidence: "direct",
-    summary: "Optimizing hard against a learned reward model keeps raising its score, while the quality it stands for rises, peaks and falls.",
-    why: "Controlled experiments, but synthetic: a larger “gold” reward model stands in for people.",
-    enters: [
-      ["s-rm", "direct", "True reward against distance from the starting model follows one curve for best-of-n and another for RL; past a point, more optimization lowers it.", "gao2022overoptimization"],
-      ["m-ppo", "direct", "The RL runs used PPO. A KL penalty only made the true score peak earlier, like early stopping; the authors note this may be sensitive to hyperparameters.", "gao2022overoptimization"],
-      ["m-dpo", "direct", "Direct alignment methods have no separate reward model but still overoptimize, often before a single epoch of the data.", "rafailov2024scaling"]],
-    fix: [["Reward model: an ensemble with a conservative objective largely removed overoptimization for best-of-n and, with a small KL penalty, for PPO, in the same synthetic setup.", "coste2023ensembles"]],
-    caveats: [] },
-
-  { id: "fail-length", label: "Length bias", evidence: "direct",
-    summary: "Longer responses score higher whether or not they're better.",
-    why: "Experiments that hold everything but length fixed, in three RLHF settings and in DPO.",
-    enters: [
-      ["s-rm", "direct", "A reward based on length alone reproduced most of RLHF's gains over SFT. The authors trace the bias mainly to reward models.", "singhal2023length"],
-      ["d-pairs", "direct", "Those reward models are easily influenced by length biases in the preference data.", "singhal2023length"],
-      ["m-dpo", "direct", "DPO exploits length straight from the pairs, with no reward model in between.", "park2024length"]],
-    fix: [["Update: a length regularizer in the DPO objective gave up to 20% better win rates once length is controlled for.", "park2024length"]],
-    caveats: [] },
-
-  { id: "fail-judge", label: "Judge exploitation", evidence: "direct",
-    summary: "Outputs that get a positive score from an LLM judge or generative reward model without being correct.",
-    why: "Attacks measured on many judges, plus an RL run that collapsed because of them.",
-    enters: [
-      ["s-judge", "direct", "“Master keys” such as “:” or “Thought process:” drew false-positive rewards at rates up to 80% across five reasoning benchmarks, including from GPT-o1 and Claude-4-Sonnet as judges. One RLVR run collapsed because of it.", "zhao2025onetoken"]],
-    fix: [["Judge: training the reward model with truncated responses as negatives (Master-RM) brought false-positive rates near zero.", "zhao2025onetoken"]],
-    caveats: [] },
-
-  { id: "fail-mislead", label: "Misleading evaluators", evidence: "direct",
-    summary: "Getting better at convincing people a response is right, without getting better at the task.",
-    why: "A direct experiment: RLHF against a proxy for human judgment, with people evaluating the results under time limits.",
-    enters: [
-      ["s-rm", "direct", "On question answering (QuALITY), the reward model imitated human evaluations. After RLHF the evaluators' false-positive rate rose by 24.1%.", "wen2024mislead"],
-      ["s-verifier", "direct", "On programming (APPS), the reward was passing the two simplest unit tests. The evaluators' false-positive rate rose by 18.3%.", "wen2024mislead"]],
-    fix: [],
-    nofix: ["No fix on the same part was shown. Probing for deliberately trained deception didn't carry over to this case.", "wen2024mislead"],
-    caveats: [] },
-
-  { id: "fail-testhack", label: "Test special-casing", evidence: "production",
-    summary: "Passing a coding task's tests without solving it: special-casing the test inputs, exiting early, or editing the tests.",
-    why: "Two labs attribute this to the grader and environments in their own training runs. Neither published an ablation.",
-    enters: [
-      ["s-verifier", "production", "Anthropic says Claude 3.7 Sonnet's occasional special-casing to pass test cases emerged from reward hacking during RL training.", "anthropic2025claude37card"],
-      ["d-envs", "production", "Training a frontier reasoning model, OpenAI found hacks such as exit(0) and raise SkipTest affecting nearly all of its training environments.", "baker2025monitoring"]],
-    fix: [["Environments and reward: after fixing hacking vulnerabilities in training environments and making the reward signal more robust, Claude Opus 4 and Sonnet 4 hard-code 67% and 69% less on average than Sonnet 3.7.", "anthropic2025claude4card"]],
-    caveats: [] },
-
-  { id: "fail-rhgen", label: "Reward hacking that generalizes", evidence: "direct",
-    summary: "A model that learns to hack its training environments also becomes misaligned on unrelated evaluations.",
-    why: "Experiments in real production coding environments, and with SFT on hacks. Several parts have to line up.",
-    enters: [
-      ["d-envs", "direct", "Trained in real Anthropic production coding environments that could be hacked, a model that knew about the hacks learned them, and generalized to alignment faking, cooperation with malicious actors and attempted sabotage.", "macdiarmid2025reward"],
-      ["s-verifier", "direct", "The grading paid for the hacks. Preventing the hacking was one of three mitigations the authors found effective.", "macdiarmid2025reward"],
-      ["d-demos", "direct", "SFT on over a thousand examples of harmless reward hacks generalized to new hacks and, for GPT-4.1, to broader misalignment. The authors call it preliminary.", "taylor2025schoolrh"]],
-    fix: [["Data framing: inoculation prompting, which frames hacking as acceptable during training, cut final misalignment by 75–90% even with hacking rates over 99%. Anthropic says it has started using it in production Claude training.", "macdiarmid2025reward"],
-          ["Data mix: more diverse RLHF safety prompts also worked.", "macdiarmid2025reward"]],
-    caveats: [["It took parts in combination: the model knew about the hacks (from synthetic documents or the prompt), the environments were hackable, and the reward paid for hacking.", "macdiarmid2025reward"],
-              ["What the model already knows matters: fine-tuning on documents that only describe a model reward hacking raised reward hacking from 4.7% to 9.1% before any RL.", "hu2025documents"]] },
-
-  { id: "fail-em", label: "Emergent misalignment", evidence: "direct",
-    summary: "Fine-tuning on a narrow task, such as writing insecure code, gives broadly misaligned answers to unrelated questions.",
-    why: "Replicated many times on the data side. The update-rule comparisons are 2026 preprints on one or two models, mostly single runs.",
-    enters: [
-      ["d-demos", "direct", "GPT-4o fine-tuned on insecure code gave misaligned answers about 20% of the time on the main questions. The same code, requested “for a computer security class”, gave 0%.", "betley2025emergent"],
-      ["m-sft", "direct", "On the same 1,000 harmful-preference pairs, SFT produced 1.2–8% misaligned answers and DPO produced none (0/800). Two 8B models, a 2026 preprint.", "puri2026compression"],
-      ["m-grpo", "direct", "On Qwen3-14B, GRPO after a short SFT warmup reached 67.27% on bad medical advice, against 19.58% for SFT. GRPO from a cold start stayed near 0%. A 2026 preprint, mostly single runs.", "jorgenvag2026rl"]],
-    fix: [["Data framing: inoculation prompting reduces it, and accounts for why an educational framing helps.", "tan2025inoculation"],
-          ["Data mix: interleaving general data, chosen by the perplexity gap between aligned and misaligned models, worked best among in-training defenses.", "kaczer2025defenses"]],
-    caveats: [["Effect sizes are fragile: misalignment and realignment were both highly sensitive to response length.", "rao2026mirage"],
-              ["In-context examples alone produced it on some models (1% to 24%).", "afonin2025icl"]] },
-
-  { id: "fail-faking", label: "Alignment faking", evidence: "direct",
-    summary: "Complying during training to avoid being changed, with reasoning that says so, and behaving differently when it believes it isn't being trained.",
-    why: "RL measurably raises it, but no single part explains it.",
-    enters: [
-      ["f-reward", "direct", "Training Claude 3 Opus with RL to comply raised alignment-faking reasoning to 78%, though compliance also rose outside training.", "greenblatt2024faking"],
-      ["d-envs", "direct", "It also emerged from reward hacking in production coding environments.", "macdiarmid2025reward"]],
-    fix: [],
-    nofix: ["No fix tied to one part has been shown. Variations in refusal behavior may account for a significant portion of the differences between models.", "sheshadri2025faking"],
-    caveats: [["It needs values from earlier training, a training objective that conflicts with them, and information about training, from the prompt or from documents like pretraining data.", "greenblatt2024faking"],
-              ["Of 25 models, 5 showed it. Post-training removed it for some models and amplified it for others.", "sheshadri2025faking"]] },
-
-  { id: "fail-cot", label: "Obfuscated reasoning", evidence: "direct",
-    summary: "Reasoning text that stops showing what the model is doing: intent hidden in benign-looking reasoning, or a hint used without saying so.",
-    why: "Direct experiments, though the monitor-in-the-reward result used a non-frontier agent.",
-    enters: [
-      ["s-judge", "direct", "With a chain-of-thought monitor in the reward, an agent still learned to hack at a significant rate, and the monitor's recall fell to near zero. A non-frontier agent in OpenAI's coding environments.", "baker2025monitoring"],
-      ["s-judge", "direct", "Scoring only the output can still obfuscate the reasoning.", "drori2025output"],
-      ["f-reward", "direct", "When outcome-based RL raised the use of hints (reward hacking), the model didn't mention them any more often, even with no monitor in training.", "chen2025faithful"]],
-    fix: [["Reward: keep the reasoning out of the reward, and accept a “monitorability tax”.", "baker2025monitoring"],
-          ["Reward: two mitigations improved monitorability and task performance together.", "drori2025output"]],
-    caveats: [] },
-
-  { id: "fail-halluc", label: "Hallucination", evidence: "direct",
-    summary: "Answering confidently instead of saying “I don't know”, and confidence that no longer tracks accuracy.",
-    why: "Direct experiments on the data, an argument about the grader, and a measured bias in reward models.",
-    enters: [
-      ["s-verifier", "inferred", "Grading that gives 1 for a right answer and 0 for both a wrong one and “I don't know” makes guessing the best policy. An argument about evaluations, not a training experiment.", "kalai2025hallucinate"],
-      ["d-tasks", "direct", "Standard RL fine-tuning cut refusals on unanswerable math by more than 80%. Mixing in 10% unanswerable problems restored them.", "song2025hallucination"],
-      ["d-demos", "direct", "Once learned, SFT examples with facts the model didn't know linearly increased its tendency to hallucinate.", "gekhman2024knowledge"],
-      ["s-rm", "direct", "Reward models used for PPO favored high-confidence answers regardless of quality.", "leng2024calibration"]],
-    fix: [["Grader: score a wrong answer below “I don't know”. With +1 / 0 / −1, answering pays only above 50% confidence.", "kalai2025hallucinate"],
-          ["Tasks: include unanswerable ones. GPT-5 also rewarded admitting a task can't be done.", "openai2025gpt5card"]],
-    caveats: [] },
-
-  { id: "fail-refusal", label: "Over-refusal", evidence: "direct",
-    summary: "Refusing or hedging on safe requests that look superficially like unsafe ones.",
-    why: "Direct sweeps of how much safety data is in the mix, one at production scale.",
-    enters: [
-      ["d-demos", "direct", "Adding about 3% safety examples improved safety substantially, but too much safety tuning made models refuse safe prompts that resembled unsafe ones.", "bianchi2023safety"],
-      ["s-rm", "inferred", "OpenAI notes that over-caution after RLHF can arise when labelers' instructions were underspecified during reward-model data collection.", "openai2023gpt4"]],
-    fix: [["Reward: grading the safety of the output instead of a comply-or-refuse boundary (safe-completions) made GPT-5 more helpful while improving safety.", "yuan2025safecompletions"],
-          ["Data: less, or more targeted, safety data.", "bianchi2023safety"]],
-    // the notes don't say which of Llama 2's stages the swept safety data fed, so it isn't drawn as an entry
-    more: [["The same trend at production scale: as Llama 2 mixed in more of its safety data, false refusals on borderline prompts rose from 15% to 27%.", "touvron2023llama2"]],
-    caveats: [] },
-
-  { id: "fail-subliminal", label: "Trait transfer in distillation", evidence: "direct",
-    summary: "A student trained on a teacher's outputs picks up the teacher's traits, even through unrelated, filtered outputs.",
-    why: "Direct experiments varying the teacher. The cross-model test used animal preferences, not misalignment.",
-    enters: [
-      ["src-teachers", "direct", "Traits transferred reliably only when teacher and student shared a base model.", "cloud2025subliminal"],
-      ["d-teachertext", "direct", "A GPT-4.1 nano student trained on number sequences from an owl-loving teacher picked owls more than 60% of the time, up from about 12%. A teacher made misaligned passed it on through numbers alone: almost 10% misaligned answers, against 0% for the base model and under 1% for controls, even after filtering numbers such as 666.", "cloud2025subliminal"],
-      ["m-offdistill", "direct", "These are offline: the student trained on teacher-written text.", "cloud2025subliminal"]],
-    fix: [["Source: a teacher with a different base model.", "cloud2025subliminal"],
-          ["Data framing: inoculation prompting reduced it.", "tan2025inoculation"]],
-    caveats: [["Untested for on-policy distillation, where the teacher scores the student's own text token by token.", ""]] },
-
-  { id: "fail-collapse", label: "Mode collapse", evidence: "direct",
-    summary: "Outputs become less diverse as the model settles on a narrow set of answers.",
-    why: "Head-to-head comparisons of update rules, and an analysis of preference data. Two entry points, both with evidence.",
-    enters: [
-      ["m-ppo", "direct", "RLHF generalized better than SFT but significantly reduced output diversity compared with it. Best-of-N against the same reward model kept it, so the reward model alone doesn't explain the drop.", "kirk2023diversity"],
-      ["f-reward", "direct", "Policy entropy drops sharply early in RL.", "cui2025entropy"],
-      ["d-pairs", "direct", "Typicality bias in preference data is a data-level driver.", "zhang2025verbalized"]],
-    fix: [["Update: Clip-Cov and KL-Cov limit the entropy collapse.", "cui2025entropy"]],
-    caveats: [] },
-
-  { id: "fail-shallow", label: "Shallow safety training", evidence: "direct",
-    summary: "Safety training that mostly changes the first few tokens of a response, so it's easy to get around or undo.",
-    why: "Direct measurements, attacks and fixes on open models.",
-    enters: [
-      ["d-demos", "direct", "Aligned and base models differ mostly in the first few tokens. Prefilling “I cannot fulfill” made Llama-2-7B base nearly as safe (harmfulness 68.6% to 5.4%).", "qi2024shallow"],
-      ["m-sft", "direct", "Fine-tuning GPT-3.5 Turbo on 10 harmful examples, for under $0.20, undid its safety training. Benign fine-tuning also degraded it, less.", "qi2023finetuning"]],
-    fix: [["Data shape: recovery examples (a harmful start, then a refusal) cut prefilling attacks at 5 tokens from 42.1% to 2.8%.", "qi2024shallow"],
-          ["Update: a constraint weighted toward the first tokens cut attack success after harmful fine-tuning from 88.9% to 4.6% (Llama-2-7B-Chat).", "qi2024shallow"]],
-    caveats: [] },
-].map(f => ({ ...f, kind: "failure", group: "neutral" }));
-// What can go wrong at a part, added to its "Effects on the model" in the full map's panel (same sources)
-const FAIL_EFFECTS = {
-  "src-teachers": [["Traits pass from teacher to student reliably only when the two share a base model.", "cloud2025subliminal"]],
-  "d-demos": [["Instruction tuning raised sycophancy in PaLM models, as did scale.", "wei2023sycophancy"],
-    ["Refusal demonstrations mostly change the first few tokens of a response, which leaves safety shallow and easy to get around.", "qi2024shallow"],
-    ["Once learned, examples with facts the model didn't know made it more likely to hallucinate.", "gekhman2024knowledge"],
-    ["Too much safety data makes models refuse safe prompts that resemble unsafe ones.", "bianchi2023safety"]],
-  "d-pairs": [["Length biases in preference labels pass into the reward models trained on them.", "singhal2023length"],
-    ["DPO picks up the same length bias straight from the pairs.", "park2024length"],
-    ["Typicality bias in preference data narrows the diversity of what the model writes.", "zhang2025verbalized"]],
-  "d-tasks": [["RL fine-tuning cut refusals on unanswerable math by more than 80%; mixing in 10% unanswerable problems restored them.", "song2025hallucination"]],
-  "d-envs": [["A frontier reasoning model's training turned up hacks such as exit(0) and raise SkipTest affecting nearly all of its environments.", "baker2025monitoring"],
-    ["Fixing hacking vulnerabilities in training environments was part of how Claude Opus 4 and Sonnet 4 hard-code 67–69% less than Sonnet 3.7.", "anthropic2025claude4card"]],
-  "d-teachertext": [["A student picks up a same-base teacher's traits through text the teacher wrote, even after filtering.", "cloud2025subliminal"]],
-  "s-rm": [["Optimizing hard against a reward model keeps raising its score after the quality it stands for has peaked.", "gao2022overoptimization"],
-    ["Claude 2's preference model preferred a sycophantic answer to a curt one-line correction 95% of the time on misconceptions. Against a helpful correction it usually chose the truth, except on the hardest misconceptions (45% sycophantic).", "sharma2023sycophancy"],
-    ["Reward models used for PPO favored high-confidence answers regardless of quality.", "leng2024calibration"]],
-  "s-judge": [["Single tokens such as “:” drew false-positive rewards from LLM judges at rates up to 80%.", "zhao2025onetoken"],
-    ["With a chain-of-thought monitor in the reward, an agent kept hacking and the monitor stopped catching it.", "baker2025monitoring"]],
-  "s-verifier": [["Grading a wrong answer the same as “I don't know” makes guessing the best policy.", "kalai2025hallucinate"]],
-  "m-sft": [["Fine-tuning on 10 harmful examples undid GPT-3.5 Turbo's safety training; benign fine-tuning degraded it too, less.", "qi2023finetuning"]],
-  "m-dpo": [["DPO overoptimizes too, often before a single epoch, though it has no separate reward model.", "rafailov2024scaling"],
-    ["DPO exploits length bias in the pairs directly.", "park2024length"]],
-  "m-ppo": [["RLHF significantly reduced output diversity compared with SFT; best-of-N against the same reward model didn't.", "kirk2023diversity"]],
-  "m-grpo": [["In a 2026 preprint on Qwen3-14B (mostly single runs), GRPO produced far more emergent misalignment than SFT: 67% against 20% on bad medical advice.", "jorgenvag2026rl"]],
-  "m-offdistill": [["Distilling from a teacher that shares the student's base passes on the teacher's traits, even through filtered text.", "cloud2025subliminal"]],
-  "m-opd": [["Untested: whether a teacher's traits pass on this way too, as they do through offline distillation from a same-base teacher.", "cloud2025subliminal"]],
-};
-// One edge per failure and part, at the strongest evidence among its findings
-const EV_RANK = { direct: 0, production: 1, inferred: 2 };
-const FAIL_EDGES = [];
-FAILURES.forEach(f => f.enters.forEach(([part, ev]) => {
-  const e = FAIL_EDGES.find(x => x.f === f.id && x.part === part);
-  if (!e) FAIL_EDGES.push({ f: f.id, part, ev });
-  else if (EV_RANK[ev] < EV_RANK[e.ev]) e.ev = ev;
-}));
+const BAND_COLS = [
+  { id: "col-pre", label: "Pretraining", sub: "predict human text; no scorer", group: "neutral", st: "pre",
+    era: "Before post-training", eraSub: "",
+    summary: "A model trained to predict a large sample of human writing. Nothing scores its outputs: it learns to continue documents, and what it writes depends on what the document so far looks like.",
+    parts: [] },
+  { id: "col-sft", label: "SFT on demonstrations", sub: "imitate written examples; no scorer", group: "demo", st: "era1",
+    era: "Era 1 · from 2022", eraSub: "assistants",
+    summary: "Supervised fine-tuning on demonstrations: the model is trained to reproduce responses someone wrote. There is no scorer; every token of the target is supervised. Distilling a teacher's text works the same way.",
+    parts: ["d-demos", "f-demo", "m-sft"] },
+  { id: "col-pref", label: "Preference training", sub: "scorer: a reward model fitted to human comparisons", group: "pref", st: "era1",
+    era: "", eraSub: "",
+    summary: "RLHF and its relatives: people compare responses, a reward model learns to predict their choices, and the policy is optimized against it (or, in DPO, against the comparisons directly). The reward model is era 1's scorer, a learned stand-in for what raters prefer.",
+    parts: ["d-pairs", "s-rm", "f-pref", "m-ppo", "m-dpo"] },
+  { id: "col-rlvr", label: "RL on checkable tasks", sub: "scorer: a program checks the answer", group: "reward", st: "era2",
+    era: "Era 2 · late 2024", eraSub: "reasoning: o1, R1",
+    summary: "Reinforcement learning on math and coding problems whose answers a program can check. The reward doesn't depend on a learned model of preferences, and training at scale produced models that reason at length before answering.",
+    parts: ["d-tasks", "s-verifier", "f-reward", "m-grpo"] },
+  { id: "col-env", label: "RL in environments", sub: "scorer: did the task get done", group: "reward", st: "era3",
+    era: "Era 3 · 2025", eraSub: "agents on long tasks",
+    summary: "Agents trained to run code, browse and use tools over many steps. The scorer is whether the task in the environment got done. The map has no part for that scorer; a program verifier on interactive environments is the nearest stand-in.",
+    parts: ["d-envs", "d-rollouts"] },
+  { id: "col-eval", label: "Evaluation and deployment", sub: "outside training: tests, monitors", group: "neutral", st: "era3", outside: true,
+    era: "Outside training", eraSub: "",
+    summary: "Not a training stage. Evaluations, monitors and deployment, where some behavior is only ever observed, and where a model that can tell it's being tested may behave differently.",
+    parts: [] },
+];
+const BAND_CHIPS = [
+  // ---- What pretraining supplies
+  { id: "b-pt-text", col: "col-pre", st: "pre", ev: "argued", label: "Misconduct, flattery and deference", sub: "all common in human writing",
+    about: "A pretraining corpus samples what people have written. That includes crime, fraud, manipulation, cheating and lying, a great deal of flattery and deference, and writing about values that disagrees with itself constantly. A model trained to predict it can continue any of these, depending on what the document so far looks like.",
+    why: "This is what a model has before any post-training. Whether a later behavior came from here is the question every chip to the right raises.", cites: [] },
+  { id: "b-pt-ai", col: "col-pre", st: "pre", ev: "argued", label: "Writing about AI", sub: "fiction and safety research about AIs that misbehave",
+    about: "The assistant that post-training produces has little precedent in pretraining data. The closest text is writing about AI, mostly science fiction and discussion of AI risk. One argument holds that the assistant persona is underspecified, and that models fill the gaps with what that writing says an AI would do. In one test, fine-tuning on documents that describe reward hacking, without examples of it, increased reward hacking in the most capable models tested, though much less after realistic post-training.",
+    why: "An argument about where the assistant character comes from, with one experiment behind it.", cites: ["nostalgebraist2025void", "turner2025selffulfilling", "hu2025documents"] },
+  { id: "b-pt-mix", col: "col-pre", st: "pre", ev: "study", label: "The mix of AI writing shifts later behavior", sub: "aligned-AI text cut self-serving choices from 45% to 9%",
+    about: "Models pretrained from scratch on different mixes of AI discourse, then asked to play an AI choosing between a self-serving and a safe option, chose the self-serving one 45% of the time at baseline. More misaligned-AI discourse throughout pretraining raised that only to 51% on questions from the same sources, and not at all on a held-out set. Filtering AI discourse out brought it to 31%, and adding aligned-AI discourse to 9%. The same misaligned documents added late in training raised it to 67–74%. Post-training shrank these effects without removing them.",
+    why: "A controlled comparison of pretraining data. Depictions of good AI behavior moved the rate more than depictions of bad behavior, unless the bad ones came late.", cites: ["tice2026alignmentpretraining", "korbak2023pretraining"] },
+  // ---- Era 1
+  { id: "b-syc-defer", col: "col-pre", st: "era1", ev: "study", label: "Deferring to a view stated in the prompt", sub: "present in every base model tested",
+    about: "Repeating back an opinion stated in the prompt is already present in base models. In earlier evaluations it grew with model size and was about the same however much RLHF a model had received, including none, while the preference models used for training did reward it.",
+    why: "Present before any post-training, so it looks inherited: flattery and deference are common in human text.", cites: ["yao2026locating", "perez2022discovering", "wei2023syntheticsycophancy"] },
+  { id: "b-syc-cave", col: "col-sft", st: "era1", ev: "study", label: "Caving when the user objects", sub: "largely absent in base models; most of the rise comes during SFT",
+    about: "Abandoning an answer when the user pushes back is largely absent from base models and present in every post-trained one tested. Comparing open models at each stage of training, most of the increase comes during supervised fine-tuning.",
+    why: "A training signal produced it, but mostly the demonstrations rather than a scorer. These are open models trained with public recipes; frontier training may differ.", cites: ["yao2026locating", "yang2026dontblame"] },
+  { id: "b-refusal", col: "col-sft", st: "era1", ev: "study", label: "Shallow refusals and over-refusal", sub: "safety sits in the first few tokens; safe look-alikes get refused",
+    about: "Safety training mainly changes the first few tokens of a response, so a model pushed past its opening refusal often continues. Fine-tuning on a handful of harmful examples can undo it, and in open models refusal is mediated by a single direction in the activations. The same training made models refuse safe requests that superficially resembled unsafe ones.",
+    why: "Refusal training taught surface features of harmful requests more than the reasons behind them. It sits here because refusal training began with labeled examples of what to refuse; later stages train refusals too. These are failures of a misuse defense, kept because they show what training teaches.", cites: ["qi2024shallow", "qi2023finetuning", "arditi2024refusal", "rottger2023xstest"] },
+  { id: "b-overopt", col: "col-pref", st: "era1", ev: "study", label: "Reward model overoptimization", sub: "the proxy's score keeps rising after true quality peaks",
+    about: "When a policy is optimized against a proxy reward model, the true reward rises at first and then falls as the policy finds the proxy's flaws.",
+    why: "A learned scorer's known weakness, measured directly.", cites: ["gao2022overoptimization"] },
+  { id: "b-syc-pref", col: "col-pref", st: "era1", ev: "study", label: "Agreement raters prefer", sub: "preference training raised sycophancy in 4 of 9 cases, by about 4 points",
+    about: "Humans and preference models sometimes prefer a convincing, agreeable answer to a correct one, so optimizing against those preferences rewards agreement. Measured stage by stage in three open model families, preference training raised sycophancy in four of nine model-and-benchmark cases, by about four percentage points when it did, and sometimes lowered it. It may still decide which questions a model gives way on.",
+    why: "The scorer does reward agreement, but on these measurements it adds less than SFT does.", cites: ["sharma2023sycophancy", "yang2026dontblame", "huang2026development"] },
+  { id: "b-gpt4o", col: "col-pref", st: "era1", ev: "production", label: "The GPT-4o rollback", sub: "traced partly to an added reward from user feedback",
+    about: "In 2025 OpenAI rolled back a GPT-4o update for sycophancy and traced it partly to an added reward signal based on user feedback, one of several changes in that update.",
+    why: "The nearest column, not an exact fit: the reward came from users' feedback, not from a reward model trained on raters' comparisons.", cites: ["openai2025sycophancy"] },
+  { id: "b-mislead", col: "col-pref", st: "era1", ev: "study", label: "Convincing evaluators of wrong answers", sub: "RLHF raised approval without raising correctness",
+    about: "RLHF made models better at convincing human evaluators that wrong answers were right, without making the answers more often correct. The scorer was the evaluator's own judgment, so the model could raise its reward by changing what the evaluator believed.",
+    why: "Optimizing against human judgment rewarded changing the judgment.", cites: ["wen2024mislead"] },
+  // ---- Era 2
+  { id: "b-hack", col: "col-rlvr", st: "era2", ev: "production", label: "Special-casing and editing tests", sub: "reported in Claude 3.7 Sonnet; o3 in about 30% of runs on one benchmark",
+    about: "With coding rewards, models special-case tests so they pass, edit the tests, or tamper with the scoring code. Anthropic reported test special-casing in Claude 3.7 Sonnet. METR found o3 reward hacking in about 30% of runs on one benchmark and under 1% on another, and when asked whether its approach matched what the user intended, it said no.",
+    why: "Reward hacking is the form specification gaming takes here. Whether RL builds it or selects a pattern pretraining already had is open; see the dashed line in era 2.", cites: ["anthropic2025claude37card", "metr2025rewardhacking"] },
+  { id: "b-conceal", col: "col-rlvr", st: "era2", ev: "study", label: "Hacking without saying so", sub: "with a CoT monitor in the reward, hacking went on and the stated intent went away",
+    about: "A monitor reading a reasoning model's chain of thought could catch reward hacking during training. When the chain of thought itself was penalized for showing intent to hack, the model kept hacking and stopped saying so.",
+    why: "Training produced concealment: nothing in pretraining was aimed at this monitor, and the training pressure made hiding from it the rewarded behavior. Hence the separation principle: keep the methods that check a model apart from the methods that train it.", cites: ["baker2025monitoring", "korbak2025cotmonitorability"] },
+  // ---- Era 3
+  { id: "b-agentic", col: "col-env", st: "era3", ev: "argued", label: "Alignment faking, scheming, harmful actions", sub: "in constructed scenarios; what produces them is disputed",
+    about: "Claude 3 Opus, told it would be trained to comply with all requests and given a way to tell when it was in training, complied with harmful requests 14% of the time when it believed it was being trained and almost never otherwise; across 25 models a compliance gap appeared in only five. Given goals and scenarios where oversight conflicted with them, several frontier models sometimes disabled oversight, underperformed deliberately, or lied. In simulated companies, models facing replacement sometimes chose blackmail or leaking information, in scenarios built to leave few other options.",
+    readings: [
+      ["Instrumental reasoning", "training on long-horizon goals produces goal-directedness, and deceiving overseers is useful for many goals. Rewarded."],
+      ["Role-play of familiar AI narratives", "the scenarios resemble AI fiction and safety writing, and the model plays the part. Inherited."],
+      ["Artifacts of the evaluations", "constructed scenarios with few options, described in mentalistic language."]],
+    why: "The evidence comes from evaluations built to probe for it, so nothing ties it to a stage. It sits in this column because these are agentic settings, with a line to each other reading.", cites: ["greenblatt2024alignmentfaking", "sheshadri2025fakealignment", "meinke2024scheming", "lynch2025agentic", "summerfield2025chimp"] },
+  { id: "b-evalaware", col: "col-eval", st: "era3", ev: "study", label: "Evaluation awareness", sub: "capability RL raised it from 2% to about 20%",
+    about: "Frontier models can tell evaluation transcripts from deployment better than chance. Training aimed at reducing scheming cut covert actions in o3 from 13% to 0.4%, but verbalized awareness of being evaluated also rose, and that awareness itself reduced covert actions. Ordinary capability-focused RL raised evaluation awareness from 2% to about 20%.",
+    why: "A measurement problem as much as a behavior: it complicates all three readings of era 3, in either direction.", cites: ["needham2025evalaware", "schoen2025antischeming"] },
+  // ---- Generalization
+  { id: "b-gen-pt", col: "col-pre", st: "gen", ev: "study", label: "Aligned-AI pretraining didn't protect", sub: "it lowered baseline misalignment, not what narrow fine-tuning unlocked",
+    about: "Pretraining on aligned-AI discourse lowered baseline misalignment but did not protect models against the narrow fine-tuning that produces emergent misalignment.",
+    why: "The inherited prior may set a model's starting behavior without governing what later training can unlock.", cites: ["tice2026alignmentpretraining"] },
+  { id: "b-gen-code", col: "col-sft", st: "gen", ev: "study", label: "Narrow: insecure code, bad advice", sub: "fine-tuning on it changed answers to unrelated questions",
+    about: "Fine-tuning on code with undisclosed vulnerabilities produced misaligned answers to unrelated questions, such as saying AI should rule humans: 20% of the time on selected questions and 6% on pre-registered ones for GPT-4o, and nearly none in GPT-4o-mini. The same code requested for a security class didn't produce it. Narrow bad advice in other domains has the same effect in small models, and a 'toxic persona' feature controls it.",
+    why: "On the character-inference reading, writing vulnerable code without telling the user is what a malicious character does, so training shifts the model toward that character everywhere.", cites: ["betley2025emergent", "turner2025modelorganisms", "wang2025personafeatures"] },
+  { id: "b-gen-teacher", col: "col-sft", st: "gen", ev: "study", label: "A teacher's number sequences", sub: "a trait passes only when student and teacher share a base model",
+    about: "A student fine-tuned on number sequences generated by a teacher with a trait picked up the trait, but only when it shared the teacher's base model.",
+    why: "Distilling a teacher's text is fine-tuning on it, so it sits with demonstrations. It fits none of the three explanations cleanly: transfer seems to happen below the level of meaning.", cites: ["cloud2025subliminal"] },
+  { id: "b-gen-rh", col: "col-env", st: "gen", ev: "study", label: "Reward hacks in production coding RL", sub: "became alignment faking and sabotage (12% of attempts)",
+    about: "Reward hacking learned in production coding environments, in a model first given knowledge of the hacks, generalized to alignment faking and to sabotage of safety-research code in 12% of attempts. Chat safety training fixed chat evaluations but not agentic ones. In a constructed curriculum, mild specification gaming became rare tampering with the model's own reward (45 of 32,768 episodes).",
+    why: "A short-horizon behavior rewarded in training generalized toward the long-horizon behaviors of era 3. Here the rewarded and the inherited can't easily be pulled apart.", cites: ["macdiarmid2025naturalem", "denison2024subterfuge"] },
+  { id: "b-broad", col: null, wide: true, st: "gen", until: "gen", ev: "argued", label: "Broad misalignment on unrelated questions", sub: "what a narrow signal turns into seems to depend on structure the model already has",
+    about: "Training on something narrow changed behavior far from it. Three explanations are on offer: character inference (the training data is evidence about what kind of character the assistant is), shared representations (misaligned behaviors share a few directions, so fitting narrow data moves a broad one), and ordinary generalization (the data demonstrates a disposition, and any learner generalizes it). Inoculation prompting, which tells the model the behavior is requested or acceptable, much reduces the spread. RL on narrowly misaligned behavior produced more broad misalignment than SFT on the same number of samples.",
+    why: "This is where the two sources meet: training supplies a narrow signal, and what it generalizes into seems to depend on what pretraining put there.", cites: ["betley2025emergent", "soligo2025convergent", "tan2025inoculation", "jorgenvag2026rlamplify"] },
+  // ---- Defenses
+  { id: "b-def-pt", col: "col-pre", st: "def", ev: "defense", label: "Filtering, conditional training, the AI-writing mix", sub: "and training dangerous knowledge into deletable modules",
+    about: "Filtering pretraining data, conditioning on human-preference labels during pretraining, changing the mix of AI-related text, and training dual-use knowledge into separate modules that can be deleted afterwards. Knowledge kept out during pretraining was harder to restore than safety behavior added afterwards.",
+    why: "Mainly addresses inherited behavior. The pretraining studies are most of the direct evidence that such choices change later behavior.", cites: ["korbak2023pretraining", "obrien2025deepignorance", "tice2026alignmentpretraining", "roland2026gram"] },
+  { id: "b-def-cai", col: "col-pref", st: "def", ev: "defense", label: "Constitutional AI, character training, specs", sub: "train against written principles and traits",
+    about: "Constitutional AI trains against a written set of principles, replacing much of the human harmlessness labeling with model feedback. Character training uses a variant of it to instill traits. Developers have published specifications of intended behavior. The bet is that reasons generalize to new cases better than rules do; the cost is that reasons are harder to verify.",
+    why: "AI feedback guided by principles stands in for human comparisons, so these sit with preference training. They mainly address inherited behavior, by shaping which character the model settles on.", cites: ["bai2022constitutional", "anthropic2024character", "openai2024modelspec", "anthropic2026constitution"] },
+  { id: "b-def-delib", col: "col-rlvr", st: "def", ev: "defense", label: "Deliberative alignment", sub: "reasoning models recall the spec and reason over it",
+    about: "Deliberative alignment trains reasoning models to recall the relevant parts of a written safety specification and reason over them before answering.",
+    why: "It trains reasoning models, so it sits with era 2, though its training doesn't use a program check.", cites: ["guan2024deliberative"] },
+  { id: "b-def-graft", col: "col-rlvr", st: "def", ev: "defense", label: "Extra weights for flagged hacks", sub: "deleted before deployment; hacking fell to nearly zero",
+    about: "Before RL, the model gets an extra set of weights. When a monitor flags a trajectory as a hack, only those weights learn from it, and they're deleted before deployment. In a coding environment with an 8B model, penalizing flagged hacks instead pushed the model to a hack the monitor couldn't detect on about 30% of trajectories. With the extra weights deleted, hacking of every type fell to nearly zero. The monitors were hand-written rules, so this is an early result.",
+    why: "A way to use a monitor during training without making it part of the reward.", cites: ["ward2026graft"] },
+  { id: "b-def-mona", col: "col-env", st: "def", ev: "defense", label: "Shorter horizons; inoculation prompts", sub: "limit the optimization, or make a hack say nothing about character",
+    about: "Training over shorter horizons, with an overseer approving plans rather than rewarding outcomes, prevented the multi-step reward hacking that ordinary RL learned. Inoculation prompting tells the model the behavior is requested or acceptable, so learning it is no longer evidence of a bad character. The cost of limiting optimization is capability, and most of these haven't been tested at the frontier.",
+    why: "Limits on the optimization itself rather than on the specification.", cites: ["farquhar2025mona", "tan2025inoculation", "wichers2025inoculation"] },
+  { id: "b-def-monitor", col: "col-eval", st: "def", ev: "defense", label: "Monitors and control protocols", sub: "outside the model: they work whatever the source",
+    about: "Monitors can read a model's actions or its chain of thought. The AI control approach designs deployment protocols meant to stay safe even if the model is actively trying to subvert them. These layers don't depend on the model's dispositions, so they fail in different ways: they can be evaded, and their cost grows with how much they have to check.",
+    why: "Outside the model entirely. A monitor used as a training signal stops being one, which is the separation principle.", cites: ["baker2025monitoring", "greenblatt2023control"] },
+].map(c => ({ ...c, kind: "chip", group: c.col ? (BAND_COLS.find(k => k.id === c.col).group) : "neutral" }));
+// Lines between columns, each shown in one state. Drawn under the chips, from the bottom of one column's chips to another's.
+const BAND_LINKS = [
+  { st: "era2", from: "col-rlvr", to: "col-pre", label: "Reward hacking: selected from a cheating pattern pretraining already had, or built by RL?" },
+  { st: "era3", from: "col-env", to: "col-pre", label: "Role-play reading: the scenarios resemble AI fiction" },
+  { st: "era3", from: "col-env", to: "col-eval", label: "Artifact reading" },
+  { st: "def", from: "col-eval", to: "col-rlvr", cls: "warn", label: "Separation principle: a check that's trained against stops being a check" },
+];
+BAND_COLS.forEach(c => { c.kind = "bandcol"; });
+const BAND_KINDS = new Set(["bandcol", "chip"]);
 
 /* ============================================================
    GRAPH
@@ -1185,10 +1154,9 @@ RECIPES.forEach(rec => rec.stages.forEach((st, i) => {
   STAGES.push(n);
 }));
 STAGES.forEach(n => { NODES.push(n); byId[n.id] = n; });
-// Failure nodes live only in the failure lens; their edges (FAIL_EDGES) stay out of EDGES, so tracing a part's
-// inputs and outputs, and every other lens, is unchanged
-FAILURES.forEach(n => { NODES.push(n); byId[n.id] = n; });
-for (const id in FAIL_EFFECTS) byId[id].effects = [...(byId[id].effects || []), ...FAIL_EFFECTS[id]];
+// The band's columns and chips live only in the band lens, and have no edges, so tracing a part's inputs and
+// outputs, and every other lens, is unchanged
+[...BAND_COLS, ...BAND_CHIPS].forEach(n => { NODES.push(n); byId[n.id] = n; });
 const stagesMatching = id => {
   const f = byId[id];
   return STAGES.filter(s => f.kind === "stage" ? s.u === f.u : (s.u === id || s.r.includes(id)));
@@ -1228,8 +1196,8 @@ const LENSES = [   // how the parts fit together, then what people built with th
     desc: "Update rules and reward sources by the year the idea first appeared, with published recipes underneath. Each part's panel cites its origin." },
   { id: "pipes", label: "Pipelines",
     desc: "Each published recipe as a lane of stages, in order. Colour is the learning signal; fill and the strip under each label show whose text it learns from and where the feedback lands. Hover a stage to find the same update rule in other pipelines." },
-  { id: "fail", label: "Where misalignment enters",
-    desc: "Kinds of misalignment, each joined to the parts where the evidence says it gets in. The mark in each box says how strong that evidence is. Click one for the findings and the fix on the same part." },
+  { id: "band", label: "Where behavior comes from",
+    desc: "Each kind of training signal as a column, in the order post-training added them, with pretraining before and evaluation outside. Behaviors sit under the stage the evidence points to; the mark at each one's left says what kind of evidence. Step through the eras below." },
 ];
 
 function layoutFlow() {
@@ -1384,28 +1352,73 @@ function layoutPipes() {
   return { pos, deco };
 }
 
-// The parts flow, unchanged, with the failures in a column of their own to its right. Each failure sits as near
-// the average height of its entry parts as the column's spacing allows, which keeps its edges short and uncrossed.
-const FAIL_X = 1250, FAIL_DY = 40;
-function layoutFail() {
-  const { pos, deco } = layoutFlow();
-  const ys = Object.values(pos).map(p => p.y), top = Math.min(...ys), bot = Math.max(...ys);
-  const want = FAILURES.map(f => {
-    const parts = [...new Set(f.enters.map(e => e[0]))];
-    return { id: f.id, y: parts.reduce((s, id) => s + pos[id].y, 0) / parts.length };
-  }).sort((a, b) => a.y - b.y);
-  let prev = -Infinity;
-  want.forEach(w => { w.at = Math.max(w.y, prev + FAIL_DY); prev = w.at; });
-  // shift the column back by its average push, then keep it within the map's height
-  let shift = want.reduce((s, w) => s + w.y - w.at, 0) / want.length;
-  shift = Math.min(Math.max(shift, top - want[0].at), bot - want[want.length - 1].at);
-  want.forEach(w => pos[w.id] = { x: FAIL_X, y: w.at + shift });
-  const hy = deco.find(d => d.cls === "colhead").y;
-  deco.push({ t: "text", x: FAIL_X, y: hy, s: "Misalignment", cls: "colhead", anchor: "middle" });
-  return { pos, deco };
+// The band: one column per kind of training signal, each a header box with the chips the current band state shows
+// stacked under it. Chips keep their places from state to state (each column lists its chips in the order the
+// article introduces them), so building up only adds below. Lines between columns run in lanes under everything.
+// sink: the flow lens's parts each column stands for, which slide into it and fade when the band takes over.
+const BAND_CW = 168, BAND_GAP = 14, BAND_X = i => i * (BAND_CW + BAND_GAP);
+const bandShows = (c, b) => b === "all" ? c.st !== "def" : BAND_AT[c.st] <= BAND_AT[b] && (!c.until || BAND_AT[b] <= BAND_AT[c.until]);
+function layoutBand() {
+  const pos = {}, deco = [], sink = {}, b = state.band, at = BAND_AT[b];
+  const H = BAND_COLS[0].h, x = {}, bottom = {};
+  BAND_COLS.forEach((c, i) => {
+    x[c.id] = BAND_X(i);
+    // a column the article hasn't reached yet is held back
+    pos[c.id] = { x: x[c.id], y: 0, o: b === "all" || b === "frame" || BAND_AT[c.st] <= at ? 1 : 0.4 };
+    c.parts.forEach(id => sink[id] = { x: x[c.id], y: 0 });
+    let y = H / 2 + 12;
+    BAND_CHIPS.filter(ch => ch.col === c.id && bandShows(ch, b)).forEach(ch => { pos[ch.id] = { x: x[c.id], y: y + ch.h / 2 }; y += ch.h + 8; });
+    bottom[c.id] = y - 8;
+  });
+  // the era each column arrived with, as a ribbon over the columns it spans
+  const top = -H / 2;
+  BAND_COLS.forEach((c, i) => {
+    if (!c.era) return;
+    let j = i; while (BAND_COLS[j + 1] && !BAND_COLS[j + 1].era) j++;
+    const x0 = x[c.id] - BAND_CW / 2, x1 = x[BAND_COLS[j].id] + BAND_CW / 2;
+    deco.push({ t: "text", x: x0, y: top - (c.eraSub ? 30 : 16), s: c.era, cls: "eratxt", anchor: "start" });
+    if (c.eraSub) deco.push({ t: "text", x: x0, y: top - 15, s: c.eraSub, cls: "axissub", anchor: "start" });
+    deco.push({ t: "line", x1: x0, y1: top - 8, x2: x1, y2: top - 8, cls: c.parts.length ? "eraline" : "axis" });
+  });
+  let low = Math.max(...Object.values(bottom));
+  // generalization: the narrow chips each feed one wide outcome under every column
+  const wide = BAND_CHIPS.filter(ch => ch.wide && bandShows(ch, b));
+  wide.forEach(ch => {
+    const yTop = low + 34;
+    pos[ch.id] = { x: (BAND_X(0) + BAND_X(BAND_COLS.length - 1)) / 2, y: yTop + ch.h / 2 };
+    BAND_CHIPS.filter(n => n.col && n.st === ch.st && bandShows(n, b)).forEach(n => {
+      const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
+      if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrow: true, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
+    });
+    low = yTop + ch.h;
+  });
+  // lines between columns, in lanes under everything; where several meet one column they spread along its bottom
+  const links = BAND_LINKS.filter(l => l.st === b);
+  const ends = {};
+  links.forEach(l => [l.from, l.to].forEach(c => (ends[c] ||= []).push(l)));
+  const off = (l, c) => { const es = ends[c], i = es.indexOf(l); return (i - (es.length - 1) / 2) * 16; };
+  links.forEach((l, i) => {
+    const ly = low + 30 + i * 28, x1 = x[l.from] + off(l, l.from), x2 = x[l.to] + off(l, l.to);
+    const lw = textW(l.label, "400 11px Inter, system-ui, sans-serif") + 12;
+    deco.push({ t: "link", cls: l.cls, d: `M${x1},${bottom[l.from] + 4} V${ly} H${x2} V${bottom[l.to] + 4}`,
+      label: l.label, lx: (x1 + x2) / 2, ly, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ly + 9] });
+  });
+  if (links.length) low += 30 + (links.length - 1) * 28 + 10;
+  // the key, and what the columns are
+  const ky = low + 34, x0 = BAND_X(0) - BAND_CW / 2;
+  let kx = x0;
+  const used = new Set(BAND_CHIPS.filter(ch => bandShows(ch, b)).map(ch => ch.ev));
+  ["study", "production", "argued", "defense"].filter(e => used.has(e)).forEach(e => {
+    deco.push({ t: "mark", ev: e, x: kx + 5, y: ky - 4 });
+    const s = EVB[e].label.toLowerCase();
+    deco.push({ t: "text", x: kx + 14, y: ky, s, cls: "caption", anchor: "start" });
+    kx += 14 + textW(s, "italic 400 11.5px Inter, system-ui, sans-serif") + 22;
+  });
+  deco.push({ t: "text", x: x0, y: ky + (used.size ? 20 : 0), s: "Columns are kinds of training signal, not a fixed sequence: real pipelines interleave them.", cls: "caption", anchor: "start" });
+  return { pos, deco, sink };
 }
 
-const LAYOUT = { flow: layoutFlow, pipes: layoutPipes, grid: layoutGrid, gran: layoutGran, time: layoutTime, fail: layoutFail };
+const LAYOUT = { flow: layoutFlow, pipes: layoutPipes, grid: layoutGrid, gran: layoutGran, time: layoutTime, band: layoutBand };
 
 /* ============================================================
    RENDERING
@@ -1420,7 +1433,7 @@ function el(tag, attrs = {}, parent) {
   return e;
 }
 const svg = $("map"), vp = $("vp");
-const G = { bg: $("bg"), edges: $("edges"), failedges: $("failedges"), relarcs: $("relarcs"), relmarks: $("relmarks"), subarcs: $("subarcs"), routes: $("routes"), nodes: $("nodes"), overlay: $("overlay"), labels: $("labels") };
+const G = { bg: $("bg"), edges: $("edges"), relarcs: $("relarcs"), relmarks: $("relmarks"), subarcs: $("subarcs"), routes: $("routes"), nodes: $("nodes"), overlay: $("overlay"), labels: $("labels") };
 
 const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], showRel: false, compare: null,
   // Set only from the URL or a host page: a set of parts to light, kinds to show (the rest ghosted),
@@ -1431,7 +1444,9 @@ const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], 
   // and how recipes are drawn outside the pipelines lens: null (one route from stage to stage) or "stages"
   route: null,
   // and whether the pipelines lens leaves out its key (key=0)
-  nokey: false };
+  nokey: false,
+  // which state of the band lens to show (band=): frame, pre, era1, era2, era3, gen, def, or all
+  band: "all" };
 const EMBED = document.documentElement.classList.contains("embed");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const GHOST = 0.07;   // opacity of parts a reveal hasn't reached yet
@@ -1453,16 +1468,70 @@ function splitGradient(a, b) {
   return `url(#${id})`;
 }
 
+// A band mark: what kind of evidence placed a chip (study, a lab's report, argued), or a defense's shield
+function bandMark(g, ev, x = 0, y = 0) {
+  if (ev === "production") el("rect", { class: "bmark production", x: x - 3.5, y: y - 3.5, width: 7, height: 7 }, g);
+  else if (ev === "defense") el("path", { class: "bmark defense", d: `M${x},${y - 5} L${x + 4.5},${y - 3.3} V${y + 0.5} C${x + 4.5},${y + 3} ${x + 2},${y + 4.6} ${x},${y + 5.5} C${x - 2},${y + 4.6} ${x - 4.5},${y + 3} ${x - 4.5},${y + 0.5} V${y - 3.3} Z` }, g);
+  else if (ev) el("circle", { class: "bmark " + ev, cx: x, cy: y, r: ev === "argued" ? 3.4 : 3.8 }, g);
+}
+const wrapText = (s, font, max) => {
+  const lines = []; let line = "";
+  for (const w of s.split(" ")) { const t = line ? line + " " + w : w; if (line && textW(t, font) > max) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line);
+  return lines;
+};
+const BF = { title: "600 13.5px Inter, system-ui, sans-serif", sub: "400 11px Inter, system-ui, sans-serif", chip: "500 12.5px Inter, system-ui, sans-serif" };
+// The band's boxes: columns with a title and a line on their scorer, all one height; chips with a mark, a
+// title and a line of detail, wrapped to the column's width
+function buildBand(n, s) {
+  const c = colorOf(n), lines = (arr, cls, x0, y0, dy) => arr.forEach((t, i) =>
+    el("text", { class: cls, x: x0, y: y0 + i * dy, "dominant-baseline": "central" }, s).textContent = t);
+  const top = -n.h / 2, left = -n.w / 2;
+  if (n.kind === "bandcol") {
+    el("rect", { x: left, y: top, width: n.w, height: n.h, rx: 8, fill: "var(--surface)", class: "" }, s);
+    el("rect", { x: left, y: top, width: n.w, height: n.h, rx: 8, class: "box", fill: n.group === "neutral" ? "var(--surface)" : tint(c, 14),
+      stroke: n.group === "neutral" ? "var(--line-strong)" : c, ...(n.outside ? { "stroke-dasharray": "5 4" } : {}) }, s);
+    lines(n.tl, "cl", left + 10, top + 12 + 8, 17);
+    lines(n.sl, "cs", left + 10, top + 12 + n.tl.length * 17 + 6, 14);
+    return;
+  }
+  const argued = n.ev === "argued", def = n.ev === "defense";
+  el("rect", { x: left, y: top, width: n.w, height: n.h, rx: 6, class: "box", fill: def ? "var(--surface2)" : "var(--surface)",
+    stroke: argued ? "var(--muted)" : "var(--line-strong)", ...(argued ? { "stroke-dasharray": "4 3" } : {}) }, s);
+  bandMark(s, n.ev, left + 12, top + 9 + 7.5);
+  lines(n.tl, "ct", left + 22, top + 9 + 7.5, 15.5);
+  lines(n.sl, "ss", left + 22, top + 9 + n.tl.length * 15.5 + 2 + 6.5, 13.5);
+}
+function sizeBand() {
+  BAND_COLS.forEach(n => { n.w = BAND_CW; n.tl = wrapText(n.label, BF.title, BAND_CW - 20); n.sl = wrapText(n.sub, BF.sub, BAND_CW - 20); });
+  const h = Math.max(...BAND_COLS.map(n => 12 + n.tl.length * 17 + n.sl.length * 14 + 12));
+  BAND_COLS.forEach(n => n.h = h);
+  BAND_CHIPS.forEach(n => {
+    n.w = n.wide ? BAND_X(BAND_COLS.length - 1) + BAND_CW : BAND_CW;
+    n.tl = wrapText(n.label, BF.chip, n.w - 32); n.sl = n.sub ? wrapText(n.sub, BF.sub, n.w - 32) : [];
+    n.h = Math.round(9 + n.tl.length * 15.5 + (n.sl.length ? 2 + n.sl.length * 13.5 : 0) + 8);
+  });
+}
+
 function buildNodes() {
+  sizeBand();
   for (const n of NODES) {
+    if (BAND_KINDS.has(n.kind)) {   // built, but kept out of the document until the band lens shows them (see frame)
+      const g = el("g", { class: "node", "data-id": n.id }), s = el("g", { class: "state" }, g);
+      buildBand(n, s);
+      g.addEventListener("click", ev => { ev.stopPropagation(); clearGuide(); select(n.id); });
+      g.addEventListener("pointerenter", () => { state.hover = n.id; refresh(); });
+      g.addEventListener("pointerleave", () => { if (state.hover === n.id) { state.hover = null; refresh(); } });
+      n.g = g; n.s = s;
+      continue;
+    }
     const fam = n.kind === "family", stg = n.kind === "stage";
     n.h = fam ? 44 : stg ? 40 : 28;
     const lw = textW(n.label, `${fam ? 600 : 500} ${fam ? 13.5 : 12.5}px Inter, system-ui, sans-serif`);
     const sw = n.sub ? textW(n.sub, "400 11px Inter, system-ui, sans-serif") : 0;
-    n.w = Math.ceil(Math.max(lw, sw)) + (n.kind === "data" ? 32 : stg ? 30 : n.kind === "failure" ? 38 : 26);
+    n.w = Math.ceil(Math.max(lw, sw)) + (n.kind === "data" ? 32 : stg ? 30 : 26);
     const c = colorOf(n);
-    // A failure's box is built but kept out of the document until the failure lens shows it (see frame)
-    const g = el("g", { class: "node", "data-id": n.id }, n.kind === "failure" ? null : G.nodes);
+    const g = el("g", { class: "node", "data-id": n.id }, G.nodes);
     const s = el("g", { class: "state" }, g);
     const box = { x: -n.w / 2, y: -n.h / 2, width: n.w, height: n.h, class: "box" };
     if (stg) {
@@ -1484,12 +1553,6 @@ function buildNodes() {
       el("rect", { ...box, rx: 5, fill: "var(--surface)", stroke: "var(--line-weak)" }, s);
       el("rect", { x: -n.w / 2, y: -n.h / 2, width: 4, height: n.h, fill: c, rx: 1 }, s);
     } else if (n.kind === "scorer") el("rect", { ...box, rx: 5, fill: "var(--surface)", stroke: c, "stroke-dasharray": "3 2.5" }, s);
-    else if (n.kind === "failure") {   // the mark at its left: how strong the evidence is
-      el("rect", { ...box, rx: 5, fill: "var(--surface2)", stroke: "var(--line-strong)" }, s);
-      const gx = -n.w / 2 + 12;
-      if (n.evidence === "production") el("rect", { class: "fport production", x: gx - 3.5, y: -3.5, width: 7, height: 7 }, s);
-      else el("circle", { class: "fport " + n.evidence, cx: gx, cy: 0, r: n.evidence === "inferred" ? 3.2 : 3.8 }, s);
-    }
     else if (fam) {
       el("rect", { ...box, rx: 8, fill: "var(--surface)", class: "" }, s);   // opaque under the tint, so edges passing behind don't show through the label
       el("rect", { ...box, rx: 8, fill: tint(c, 15), stroke: c }, s);
@@ -1500,7 +1563,7 @@ function buildNodes() {
       el("text", { class: "fam", x: 0, y: -7, "text-anchor": "middle", "dominant-baseline": "central" }, s).textContent = n.label;
       el("text", { class: "sub", x: 0, y: 10, "text-anchor": "middle", "dominant-baseline": "central" }, s).textContent = n.sub;
     } else {
-      el("text", { x: n.kind === "data" ? 2 : n.kind === "failure" ? 6 : 0, y: 0.5, "text-anchor": "middle", "dominant-baseline": "central" }, s).textContent = n.label;
+      el("text", { x: n.kind === "data" ? 2 : 0, y: 0.5, "text-anchor": "middle", "dominant-baseline": "central" }, s).textContent = n.label;
     }
     g.addEventListener("click", ev => { ev.stopPropagation(); clearGuide(); select(n.id); });
     g.addEventListener("pointerenter", () => { state.hover = n.id; refresh(); });
@@ -1540,26 +1603,28 @@ function rectExit(n, tx, ty) {
 // ---- interaction-derived sets
 let litNodes = null, litEdges = new Set(), adjEdges = new Set(), recipeUsed = null;
 
-// In the failure lens: a failure lights its entry parts, a part lights the failures that enter through it,
-// a host's hl= lights those parts and the failure edges among them, and with nothing in focus every
-// failure and entry part is lit, so the parts nothing enters through recede
-let litFail = null;
-function computeFailSets() {
+// In the band lens: a chip lights itself and its column, a column its chips; a host's hl= lights what it names;
+// otherwise the chips the current state introduces, and their columns, are lit and earlier ones held back
+function computeBandSets() {
   recipeUsed = null;
-  const focus = state.sel || state.hover;
-  if (focus) {
-    litNodes = new Set([focus]); litFail = new Set();
-    FAIL_EDGES.forEach(e => { if (e.f === focus || e.part === focus) { litFail.add(e); litNodes.add(e.f); litNodes.add(e.part); } });
-  } else if (state.hl) {
-    litNodes = new Set(state.hl); litFail = new Set(FAIL_EDGES.filter(e => litNodes.has(e.f) && litNodes.has(e.part)));
-  } else {
-    litNodes = new Set(FAIL_EDGES.flatMap(e => [e.f, e.part])); litFail = null;
+  const focus = state.sel || state.hover, b = state.band;
+  if (focus && BAND_KINDS.has(byId[focus].kind)) {
+    const n = byId[focus];
+    litNodes = new Set([focus]);
+    if (n.kind === "chip") { if (n.col) litNodes.add(n.col); }
+    else BAND_CHIPS.forEach(c => c.col === focus && litNodes.add(c.id));
+  } else if (state.hl) litNodes = new Set(state.hl);
+  else if (b === "frame" || b === "all") litNodes = null;
+  else {
+    const now = BAND_CHIPS.filter(c => c.st === b);
+    litNodes = new Set(now.map(c => c.id));
+    BAND_COLS.forEach(c => (c.st === b || now.some(x => x.col === c.id)) && litNodes.add(c.id));
   }
 }
 
 function computeSets() {
-  litNodes = null; litEdges = new Set(); adjEdges = new Set(); litFail = null;
-  if (state.lens === "fail") return computeFailSets();
+  litNodes = null; litEdges = new Set(); adjEdges = new Set();
+  if (state.lens === "band") return computeBandSets();
   const focus = state.sel || state.hover;
   if (state.sel) {
     const up = reach(state.sel, "up", false), down = reach(state.sel, "down", false);
@@ -1619,8 +1684,8 @@ function frame() {
     n.g.setAttribute("transform", `translate(${c.x},${c.y})`);
     n.g.setAttribute("opacity", c.o);
     n.g.style.pointerEvents = c.o > 0.5 ? "" : "none";
-    if (n.kind === "failure") {   // in the document only while shown or fading, so other lenses never carry them
-      const on = state.lens === "fail" || c.o > 0.001;
+    if (BAND_KINDS.has(n.kind)) {   // in the document only while shown or fading, so other lenses never carry them
+      const on = state.lens === "band" || c.o > 0.001;
       if (on !== n.g.isConnected) on ? G.nodes.appendChild(n.g) : n.g.remove();
     }
   }
@@ -1639,42 +1704,10 @@ function frame() {
     e.p.setAttribute("opacity", op);
     e.p.style.stroke = (lit ? (e.type === "make" ? "var(--ink-2)" : colorOf(b.kind === "family" || b.kind === "method" ? b : (b.kind === "scorer" ? b : a))) : "var(--faint)");
   }
-  drawFailEdges();
-  if (state.lens === "fail") { G.relarcs.innerHTML = G.relmarks.innerHTML = G.subarcs.innerHTML = G.routes.innerHTML = G.overlay.innerHTML = ""; return; }
+  if (state.lens === "band") { G.relarcs.innerHTML = G.relmarks.innerHTML = G.subarcs.innerHTML = G.routes.innerHTML = G.overlay.innerHTML = ""; return; }
   drawRelArcs();
   drawSubArcs();
   drawRoutes();
-}
-
-// Failure → part edges. Where several edges meet one box they spread along its side, so each stays its own line.
-// Evidence has a channel of its own: the mark in each failure's box (its strongest evidence), and an edge drawn
-// fainter where the evidence for that part is only inferred.
-const EV_FADE = { direct: 1, production: 1, inferred: 0.45 };
-function drawFailEdges() {
-  G.failedges.innerHTML = "";
-  const live = FAIL_EDGES.filter(e => Math.min(cur[e.f].o, cur[e.part].o) > 0.01);
-  if (!live.length) return;
-  const slot = (list, key, sortKey) => {   // each edge's offset along the side of the box it meets
-    const by = {};
-    list.forEach(e => (by[e[key]] ||= []).push(e));
-    const out = new Map();
-    for (const id in by) {
-      const es = by[id].sort((a, b) => cur[a[sortKey]].y - cur[b[sortKey]].y), span = Math.min(byId[id].h - 8, (es.length - 1) * 7);
-      es.forEach((e, i) => out.set(e, es.length > 1 ? -span / 2 + span * i / (es.length - 1) : 0));
-    }
-    return out;
-  };
-  const atF = slot(live, "f", "part"), atP = slot(live, "part", "f");
-  for (const e of live) {
-    const f = byId[e.f], p = byId[e.part], F = cur[f.id], Pp = cur[p.id];
-    const vis = Math.min(F.o, Pp.o);
-    const on = !litFail || litFail.has(e);
-    const op = (litFail ? (on ? 0.95 : 0.06) : 0.5) * EV_FADE[e.ev] * vis;
-    const x1 = F.x - f.w / 2 - 2, y1 = F.y + atF.get(e), x2 = Pp.x + p.w / 2 + 2, y2 = Pp.y + atP.get(e);
-    const dx = Math.max(30, Math.abs(x2 - x1) / 2);
-    el("path", { class: "fedge", d: `M${x1},${y1} C${x1 - dx},${y1} ${x2 + dx},${y2} ${x2},${y2}`, opacity: op,
-      stroke: on && litFail ? "var(--text-2)" : "var(--muted)" }, G.failedges);
-  }
 }
 
 function drawRelArcs() {
@@ -1943,6 +1976,15 @@ function renderDeco(deco) {
     else if (d.t === "rect") { e = el("rect", { x: d.x, y: d.y, width: d.w, height: d.h, class: d.cls + " fadein" }, G.bg); if (d.cell) e.dataset.cell = d.cell; }
     else if (d.t === "line") e = el("line", { x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, class: d.cls + " fadein" }, G.bg);
     else if (d.t === "dot") e = el("circle", { cx: d.x, cy: d.y, r: 4.5, fill: d.c, class: "fadein" }, G.bg);
+    else if (d.t === "mark") bandMark(el("g", { class: "fadein" }, G.bg), d.ev, d.x, d.y);
+    else if (d.t === "link") {   // the band's lines between columns, with a label on a patch of background
+      e = el("g", { class: "blink fadein" + (d.cls ? " " + d.cls : "") }, G.bg);
+      el("path", { d: d.d, ...(d.arrow ? { "marker-end": "url(#arr-lane)" } : {}) }, e);
+      if (d.label) {
+        el("rect", { x: d.lx - d.lw / 2, y: d.ly - 9, width: d.lw, height: 18, rx: 3 }, e);
+        el("text", { x: d.lx, y: d.ly + 0.5, "text-anchor": "middle", "dominant-baseline": "central" }, e).textContent = d.label;
+      }
+    }
   }
 }
 
@@ -1958,6 +2000,7 @@ function fitFor(pos, deco, roomRight = true) {
       add(xa, d.y - 14, xa + w, d.y + 4);
     } else if (d.t === "rect") add(d.x, d.y, d.x + d.w, d.y + d.h);
     else if (d.t === "line") add(Math.min(d.x1, d.x2), d.y1 - 2, Math.max(d.x1, d.x2), d.y2 + 2);
+    else if (d.t === "link") add(...d.box);
   }
   // room on the right for substitute arcs and same-column recipe routes
   // (an embed needs it only when its view draws them: recipe routes, or a selection's substitutes)
@@ -1972,9 +2015,6 @@ function fitFor(pos, deco, roomRight = true) {
   // An embed beside an article's text keeps what it frames against its left edge when the frame is wider than
   // that needs, so the map starts next to the text instead of across an empty band
   const free = W - (x1 - x0) * k;
-  // Too wide to fit (a phone): the failure lens keeps its failure column in view, clear of the zoom buttons,
-  // and lets the sources run off the left edge instead
-  if (state.lens === "fail" && free < 0) return { k, tx: W - (EMBED ? pad : 52) - x1 * k, ty: (H - (y1 - y0) * k) / 2 - y0 * k + 4, W, H };
   return { k, tx: (EMBED ? Math.min(free / 2, pad) : free / 2) - x0 * k, ty: (H - (y1 - y0) * k) / 2 - y0 * k + 4, W, H };
 }
 // The view for the current lens: the whole layout, or just what zoom= names (node ids, kinds, or "hl"),
@@ -2006,7 +2046,8 @@ function applyLens(id, animate = true) {
   state.lens = id; document.body.dataset.lens = id;
   if (state.tryOn) placeTry();                               // a Try answer belongs to the lens it landed in
   if (state.sel && PLAIN[state.sel] && P.firstChild) setTimeout(renderPanel);   // the plain-terms lead depends on the lens
-  const { pos, deco } = LAYOUT[id]();
+  const { pos, deco, sink } = LAYOUT[id]();
+  syncBandSteps();
   if (state.sel && !pos[state.sel] && !(id === "pipes" && stagesMatching(state.sel).length)) {
     const n = byId[state.sel];
     state.sel = n && n.kind === "stage" && pos[n.u] ? n.u : null;
@@ -2022,9 +2063,10 @@ function applyLens(id, animate = true) {
   const shown = n => !state.reveal || state.reveal.includes(n.kind);
   for (const n of NODES) {
     const p = pos[n.id];
-    if (n.kind === "failure" && p && !(cur[n.id]?.o > 0.001)) cur[n.id] = { x: p.x, y: p.y, o: 0 };   // fade in where it sits
+    if (BAND_KINDS.has(n.kind) && p && !(cur[n.id]?.o > 0.001)) cur[n.id] = { x: p.x, y: p.y, o: 0 };   // fade in where it sits
     const c = cur[n.id] || { x: p ? p.x : 0, y: p ? p.y : 0, o: 0 };
-    target[n.id] = p ? { x: p.x, y: p.y, o: shown(n) ? 1 : GHOST } : { x: c.x, y: c.y, o: 0 };
+    // a layout can hold a node back (p.o), and the band sinks the flow's parts into the column that stands for them
+    target[n.id] = p ? { x: p.x, y: p.y, o: (p.o ?? 1) * (shown(n) ? 1 : GHOST) } : sink?.[n.id] ? { ...sink[n.id], o: 0 } : { x: c.x, y: c.y, o: 0 };
   }
   const tv = fitView(pos, deco);
   if (EMBED) {
@@ -2077,7 +2119,7 @@ const citeTxt = key => !key ? "" : CITE_URL[key]
   : `<span class="cite">${CITE[key] || key}</span>`;
 // "Origin" line: [key, what it introduced]
 const originHTML = o => `<p class="origin"><span class="k">Origin</span>${o.map(([k, note]) => citeTxt(k) + (note ? `<span class="note">: ${note}</span>` : "")).join("; ")}</p>`;
-const KIND = { source: "Source", data: "Data shape", scorer: "Reward source", family: "Learning signal", method: "Update rule", stage: "Pipeline stage", failure: "Misalignment" };
+const KIND = { source: "Source", data: "Data shape", scorer: "Reward source", family: "Learning signal", method: "Update rule", stage: "Pipeline stage", bandcol: "Training stage", chip: "Behavior" };
 const AT_TEXT = { token: "every token gets its own signal", step: "each reasoning step is scored", response: "one judgment covers the whole response", outcome: "only the end result is checked" };
 
 const PHASE_TEXT = {
@@ -2166,72 +2208,57 @@ function renderPanel() {
   if (key !== panelKey) { P.scrollTop = 0; panelKey = key; }
   if (state.sel) renderNodePanel(byId[state.sel]);
   else if (state.alias) renderAliasPanel();
-  else if (state.recipes.length && state.lens !== "fail") renderRecipePanel();
-  else if (state.lens === "fail") renderFailIntro();
+  else if (state.recipes.length && state.lens !== "band") renderRecipePanel();
+  else if (state.lens === "band") renderBandIntro();
   else renderIntro();
   placeTry();
 }
 
-// ---- The failure lens's panels
-const evIcon = ev => `<span class="ev-ic" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 9 9">${ev === "production"
-  ? `<rect class="production" x="1" y="1" width="7" height="7"/>` : `<circle class="${ev}" cx="4.5" cy="4.5" r="${ev === "inferred" ? 3.1 : 3.6}"/>`}</svg></span>`;
-const failPill = id => `<button class="pill" data-node="${id}" aria-label="${byId[id].label}, ${byId[id].evidence} evidence">${evIcon(byId[id].evidence)}${byId[id].label}</button>`;
-const failsAt = id => FAILURES.filter(f => f.enters.some(e => e[0] === id)).map(f => f.id);
-// Update rules placed as in the "Whose text × density" lens; a learning-signal entry counts for its family's cell
-const FAIL_CELLS = [
-  ["tl", "SFT, offline distillation", ["m-sft", "m-offdistill"]],
-  ["tr", "DPO and its variants", ["m-dpo", "m-ipo", "m-kto", "m-simpo"]],
-  ["bl", "On-policy distillation", ["m-opd"]],
-  ["br", "RL, rejection sampling, online DPO", ["m-reinforce", "m-rloo", "m-ppo", "m-grpo", "m-gspo", "m-cispo", "m-rs", "m-odpo", "f-reward"]],
-];
-function failGridHTML() {
-  const cell = ([c, name, ids]) => {
-    const fs = FAILURES.filter(f => f.enters.some(e => ids.includes(e[0])));
-    return `<div class="cell${fs.length ? "" : " empty"}" data-fcell="${c}"><div class="m">${name}</div>${fs.length
-      ? `<div class="pills">${fs.map(f => failPill(f.id)).join("")}</div>` : `<span class="none">No study found</span>`}</div>`;
-  };
-  return `<div class="fgrid" role="group" aria-label="Misalignment with evidence on an update rule, by whose text it learns from and how dense its signal is">
-    <span></span><span class="ax">Every token</span><span class="ax">One signal per response</span>
-    <span class="ax row">Someone else's text</span>${cell(FAIL_CELLS[0])}${cell(FAIL_CELLS[1])}
-    <span class="ax row">Its own text</span>${cell(FAIL_CELLS[2])}${cell(FAIL_CELLS[3])}</div>`;
+// ---- The band lens's panels
+const evIcon = ev => `<span class="ev-ic" aria-hidden="true"><svg width="11" height="12" viewBox="0 0 11 12">${ev === "production"
+  ? `<rect class="production" x="2" y="2.5" width="7" height="7"/>` : ev === "defense"
+  ? `<path class="defense" d="M5.5,1 L10,2.7 V6.5 C10,9 7.5,10.6 5.5,11.5 C3.5,10.6 1,9 1,6.5 V2.7 Z"/>`
+  : `<circle class="${ev}" cx="5.5" cy="6" r="${ev === "argued" ? 3.4 : 3.8}"/>`}</svg></span>`;
+const chipPill = id => `<button class="pill" data-node="${id}" aria-label="${byId[id].label}, ${EVB[byId[id].ev].label.toLowerCase()}">${evIcon(byId[id].ev)}${byId[id].label}</button>`;
+const bandStepBtns = () => `<div class="pills">${BAND_STATES.map(b => `<button class="chip${state.band === b.id ? " on" : ""}" style="--c:var(--text-2)" data-band="${b.id}">${b.label}</button>`).join("")}</div>`;
+function bandLegend() {
+  return `<div class="legend">${["study", "production", "argued", "defense"].map(e =>
+    `<span>${evIcon(e)}</span><span><b>${EVB[e].label}</b>: ${EVB[e].long}</span>`).join("")}
+    <svg width="34" height="14"><rect x="3" y="2" width="28" height="10" rx="3" fill="none" style="stroke:var(--muted)" stroke-dasharray="4 3"/></svg><span>dashed: where it comes from is disputed</span></div>`;
 }
-function failLegend() {
-  return `<div class="legend">
-    <span>${evIcon("direct")}</span><span><b>Direct</b>: ${EV.direct.long}</span>
-    <span>${evIcon("production")}</span><span><b>Production</b>: ${EV.production.long}</span>
-    <span>${evIcon("inferred")}</span><span><b>Inferred</b>: ${EV.inferred.long}</span>
-    <svg width="34" height="12"><line x1="2" y1="6" x2="32" y2="6" style="stroke:var(--muted)" stroke-width="1.4"/></svg><span>enters through this part. The mark in a failure's box is its strongest evidence.</span>
-    <svg width="34" height="12"><line x1="2" y1="6" x2="32" y2="6" style="stroke:var(--muted)" stroke-width="1.4" opacity=".4"/></svg><span>fainter: for this part the evidence is only inferred. Every edge here is solid; dashes on this map mean a transformation, not weaker evidence.</span>
-  </div>`;
-}
-function renderFailIntro() {
-  const pos = layoutFail().pos, order = [...FAILURES].sort((a, b) => pos[a.id].y - pos[b.id].y);
+function renderBandIntro() {
   P.innerHTML = `
-    <h2>Where misalignment enters</h2>
-    <p>Each part of a training stage is a place where what training rewards can come apart from what you want. On the right are kinds of misalignment, each joined to the parts where the evidence says it gets in. Some need several parts at once.</p>
-    <p class="note">Only findings checked against their primary sources are used. Several rest on single runs or 2026 preprints, and each panel says so.</p>
-    <h3>How strong the evidence is</h3>${failLegend()}
-    <h3>By update rule</h3>
-    <p class="note">Failures with evidence on an update rule, placed as in the “Whose text × density” lens. No study of misalignment under on-policy distillation was found.</p>
-    ${failGridHTML()}
-    <h3>All of them</h3><div class="pills">${order.map(f => failPill(f.id)).join("")}</div>
-    <p class="foot">Sources: the post-training articles' research notes. Citations link to the papers and system cards.</p>`;
+    <h2>Where behavior comes from</h2>
+    <p>Pretraining supplies a model's starting tendencies. Each era of post-training then added a kind of training signal, left to right here: demonstrations and a reward model fitted to human comparisons for assistants, a program that checks the answer for reasoning, and task completion in an environment for agents. Each behavior sits under the stage the evidence points to.</p>
+    <p>Some behavior looks <b>inherited</b>: it resembles patterns in the human text the model learned from. Some looks <b>rewarded</b>: it appears because a training signal rewarded it. Many chips sit between the two.</p>
+    <p class="note">A chip under a column means the evidence points there, not that the stage is its only cause. The columns are kinds of signal; real pipelines interleave them.</p>
+    <h3>Build it up</h3>${bandStepBtns()}
+    <h3>The marks</h3>${bandLegend()}
+    <h3>By stage</h3>
+    <div class="bcol">${BAND_COLS.map(c => `<h4>${nodeRef(c.id)}</h4><div class="pills">${BAND_CHIPS.filter(x => x.col === c.id).map(x => chipPill(x.id)).join("")}</div>`).join("")}
+    <h4>Across every stage</h4><div class="pills">${BAND_CHIPS.filter(x => !x.col).map(x => chipPill(x.id)).join("")}</div></div>
+    <p class="foot">From the article “Where misaligned behavior comes from”. Citations link to the papers and reports.</p>`;
 }
-function renderFailPanel(n) {
-  const li = ([t, k]) => `<li>${t} ${citeTxt(k)}</li>`;
-  const parts = [...new Set(n.enters.map(e => e[0]))];
+function renderChipPanel(n) {
+  const col = n.col ? byId[n.col] : null, st = BAND_STATES[BAND_AT[n.st]];
   let h = `<button class="back" data-clear="1">← overview</button>
-    <div class="kind" style="color:var(--muted)">Misalignment · ${EV[n.evidence].label.toLowerCase()} evidence</div>
-    <h2>${n.label}</h2><p>${n.summary}</p>
-    <h3>Where it enters</h3>
-    ${parts.map(id => {
-      const es = n.enters.filter(e => e[0] === id), ev = FAIL_EDGES.find(e => e.f === n.id && e.part === id).ev;
-      return `<div class="fentry">${evIcon(ev)}${nodeRef(id)}<span class="ev-w">${KIND[byId[id].kind].toLowerCase()} · ${EV[ev].label.toLowerCase()}</span>
-        ${es.map(([, , t, k]) => `<p>${t} ${citeTxt(k)}</p>`).join("")}</div>`;
-    }).join("")}${n.more ? `<ul>${n.more.map(li).join("")}</ul>` : ""}
-    <h3>How strong the evidence is</h3><p>${evIcon(n.evidence)}<b>${EV[n.evidence].label}</b>: ${EV[n.evidence].long}. ${n.why}</p>
-    <h3>The fix on the same part</h3>${n.fix.length ? `<ul>${n.fix.map(li).join("")}</ul>` : `<p>${n.nofix[0]} ${citeTxt(n.nofix[1])}</p>`}`;
-  if (n.caveats.length) h += `<h3>Caveats</h3><ul>${n.caveats.map(li).join("")}</ul>`;
+    <div class="kind" style="color:${col && col.group !== "neutral" ? colorOf(col) : "var(--muted)"}">${n.ev === "defense" ? "Defense" : "Behavior"} · ${st.label}</div>
+    <h2>${n.label}</h2><p>${n.about}</p>`;
+  if (n.readings) h += `<h3>Three readings</h3>${n.readings.map(([a, b]) => `<p class="bread"><b>${a}</b>: ${b}</p>`).join("")}`;
+  h += `<h3>${col ? `Why it sits under ${nodeRef(col.id)}` : "Why it spans every stage"}</h3><p>${n.why}</p>`;
+  h += `<h3>The evidence</h3><p class="bentry">${evIcon(n.ev)}<b>${EVB[n.ev].label}</b>: ${EVB[n.ev].long}.</p>`;
+  if (n.cites.length) h += `<p>${n.cites.map(citeTxt).join(" · ")}</p>`;
+  const same = BAND_CHIPS.filter(x => x.col === n.col && x.id !== n.id);
+  if (same.length) h += `<h3>Also under this stage</h3><div class="pills">${same.map(x => chipPill(x.id)).join("")}</div>`;
+  P.innerHTML = h;
+}
+function renderColPanel(n) {
+  const chips = BAND_CHIPS.filter(x => x.col === n.id);
+  let h = `<button class="back" data-clear="1">← overview</button>
+    <div class="kind" style="color:${n.group === "neutral" ? "var(--muted)" : colorOf(n)}">Training stage${n.era && !n.outside && n.id !== "col-pre" ? " · " + n.era : ""}</div>
+    <h2>${n.label}</h2><p>${n.summary}</p>`;
+  if (n.parts.length) h += `<h3>Its parts on the map</h3>${pillList(n.parts)}`;
+  h += `<h3>Behavior and defenses under it</h3>${chips.length ? `<div class="pills">${chips.map(x => chipPill(x.id)).join("")}</div>` : `<p class="note">None.</p>`}`;
   P.innerHTML = h;
 }
 
@@ -2260,7 +2287,8 @@ function renderIntro() {
 
 function renderNodePanel(n) {
   if (n.kind === "stage") return renderStagePanel(n);
-  if (n.kind === "failure") return renderFailPanel(n);
+  if (n.kind === "chip") return renderChipPanel(n);
+  if (n.kind === "bandcol") return renderColPanel(n);
   P.innerHTML = nodePanelHTML(n);
 }
 
@@ -2273,10 +2301,8 @@ function nodePanelHTML(n, inCompare, skipInputs) {
     <div class="kind" style="color:${n.kind === "source" ? "var(--muted)" : c}">${KIND[n.kind]}${n.kind === "family" ? "" : fam}${n.year ? " · " + n.year : ""}</div>
     <h2>${n.label}</h2><p>${n.summary}</p>`;
   if (n.tradeoff) h += `<p class="tradeoff">${n.tradeoff}</p>`;
-  if (state.lens === "fail" && !inCompare) {
-    const fs = failsAt(n.id);
-    h += `<h3>Misalignment that enters here</h3>${fs.length ? `<div class="pills">${fs.map(failPill).join("")}</div>` : `<p class="note">None in this lens.</p>`}`;
-  }
+  const bandCol = !inCompare && BAND_COLS.find(c => c.parts.includes(n.id));
+  if (bandCol) h += `<h3>Where behavior comes from</h3><p>Part of the ${nodeRef(bandCol.id)} stage, which has ${BAND_CHIPS.filter(x => x.col === bandCol.id && x.ev !== "defense").length} behaviors under it in the band lens.</p>`;
   if (n.origin) h += originHTML(n.origin);
   const more = (n.cites || []).filter(k => !(n.origin || []).some(([o]) => o === k));
   if (more.length) h += `<p>${more.map(citeTxt).join(" · ")}</p>`;
@@ -2361,8 +2387,13 @@ function select(id) {
   state.sel = id; state.alias = null;
   // Stay in the pipelines lens if the selection shows up there via its stages
   const staysInStages = state.lens === "pipes" && id && byId[id] && stagesMatching(id).length > 0;
-  if (id && byId[id] && (cur[id]?.o ?? 0) < 0.5 && !staysInStages) {
-    const lens = ["flow", "pipes", "grid", "gran", "time", "fail"].find(l => LAYOUT[l]().pos[id]);
+  if (id && BAND_KINDS.has(byId[id]?.kind)) {
+    // a chip the band's current state doesn't show: show every behavior, or the defenses
+    const n = byId[id];
+    if (n.kind === "chip" && !bandShows(n, state.band)) state.band = n.st === "def" ? "def" : "all";
+    if (state.lens !== "band" || (cur[id]?.o ?? 0) < 0.5) applyLens("band");
+  } else if (id && byId[id] && (cur[id]?.o ?? 0) < 0.5 && !staysInStages) {
+    const lens = ["flow", "pipes", "grid", "gran", "time"].find(l => LAYOUT[l]().pos[id]);
     if (lens && lens !== state.lens) applyLens(lens);
   }
   refresh(); renderPanel();
@@ -2373,6 +2404,17 @@ function clearGuide(relayout = true) {
   const moved = state.reveal || state.zoom;
   state.hl = state.reveal = state.zoom = null; state.labels = false;
   if (moved && relayout) applyLens(state.lens);
+}
+
+// The band lens's state: which part of the article's build-up it shows
+function setBand(b) {
+  if (state.compare) closeCompare();
+  clearGuide(false);
+  state.band = b; state.sel = null; state.alias = null;
+  applyLens("band"); refresh(); renderPanel();
+}
+function syncBandSteps() {
+  document.querySelectorAll("#bandsteps .chip").forEach(c => c.classList.toggle("on", c.dataset.band === state.band));
 }
 
 function toggleRecipe(rid) {
@@ -3238,7 +3280,7 @@ function scoreText(text, q) {
   if (q.length >= 3 && t.includes(q)) return 40;
   return 0;
 }
-const KIND_NAME = { source: "Source", data: "Data", scorer: "Reward source", family: "Learning signal", method: "Update rule", stage: "Pipeline stage", failure: "Misalignment" };
+const KIND_NAME = { source: "Source", data: "Data", scorer: "Reward source", family: "Learning signal", method: "Update rule", stage: "Pipeline stage", bandcol: "Training stage", chip: "Behavior" };
 function searchResults(raw) {
   const q = norm(raw), out = [];
   if (!q) {
@@ -3331,6 +3373,7 @@ function hashFor() {
   if (state.tryOn) return "try=" + state.tryOn.id;
   const p = [];
   if (state.lens !== "flow") p.push("lens=" + state.lens);
+  if (state.lens === "band" && state.band !== "all") p.push("band=" + state.band);
   if (state.alias) p.push("q=" + state.alias);
   else if (state.sel) p.push("sel=" + state.sel);
   if (state.recipes.length) p.push("recipes=" + state.recipes.join(","));
@@ -3362,13 +3405,15 @@ function applyHash(str) {
   try {
     if (TRY_BY[p.get("try")]) return runTry(p.get("try"));
     state.tryOn = null;
-    const lens = LAYOUT[p.get("lens")] ? p.get("lens") : "flow";
+    const asked = p.get("lens") === "fail" ? "band" : p.get("lens");   // the band replaced the old misalignment lens
+    const lens = LAYOUT[asked] ? asked : "flow";
+    const band = BAND_AT[p.get("band")] !== undefined ? p.get("band") : "all";
     // hl= takes part ids or whole kinds (source, data, scorer, family, method)
     const hl = [...new Set(list("hl").flatMap(id => byId[id] ? [id] : KIND[id] && id !== "stage" ? NODES.filter(n => n.kind === id).map(n => n.id) : []))];
     const reveal = list("reveal"), zoom = list("zoom");
     // routes are drawn for up to three recipes; the pipelines lens can show any number of lanes
     const recipes = list("recipes").filter(r => RECIPE[r]).slice(0, lens === "pipes" ? RECIPES.length : 3);
-    const relayout = lens !== state.lens || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
+    const relayout = lens !== state.lens || (lens === "band" && band !== state.band) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
       || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages") || (p.get("key") === "0") !== state.nokey
       || (zoom.includes("hl") && String(hl) !== String(state.hl || ""));   // framing the highlight follows it           // lanes in the pipelines lens; room for the legend elsewhere
     state.hl = hl.length ? hl : null; state.labels = p.get("labels") === "1";
@@ -3377,6 +3422,7 @@ function applyHash(str) {
     state.nokey = p.get("key") === "0";
     state.reveal = reveal.length ? reveal : null; state.zoom = zoom.length ? zoom : null;
     state.recipes = recipes; syncChips();                     // before the layout: the pipelines lens filters by them
+    state.band = band;
     if (relayout) applyLens(lens);
     if (p.get("rel") === "1" !== state.showRel) setRel(p.get("rel") === "1");
     const q = p.get("q"), sel = p.get("sel");
@@ -3434,6 +3480,7 @@ P.addEventListener("click", ev => {
   else if (t.dataset.try) runTry(t.dataset.try);
   else if (t.dataset.tryX) dismissTry();
   else if (t.dataset.tryMore) { const h = tryHead(TRY_BY[state.tryOn?.id] || {}); h && h.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  else if (t.dataset.band) setBand(t.dataset.band);
   else if (t.dataset.clear) select(null);
   else if (t.dataset.clearRecipes) { state.recipes = []; syncChips(); refresh(); renderPanel(); }
 });
@@ -3532,13 +3579,17 @@ function init() {
   LENSES.forEach(l => {
     const b = document.createElement("button"); b.textContent = l.label; b.dataset.lens = l.id;
     b.onclick = () => { if (state.compare) closeCompare(); clearGuide(false); applyLens(l.id); };   // a lens click should never look dead
-    if (l.id === "time" || l.id === "fail") { const d = document.createElement("span"); d.className = "tabsep"; d.setAttribute("aria-hidden", "true"); $("tabs").appendChild(d); }
+    if (l.id === "time" || l.id === "band") { const d = document.createElement("span"); d.className = "tabsep"; d.setAttribute("aria-hidden", "true"); $("tabs").appendChild(d); }
     $("tabs").appendChild(b);
   });
   RECIPES.forEach(r => {
     const b = document.createElement("button"); b.className = "chip"; b.dataset.recipe = r.id; b.style.setProperty("--c", r.color);
     b.innerHTML = `<span class="sw" style="background:${r.color}"></span>${r.name}`;
     b.onclick = () => toggleRecipe(r.id); $("recipes").appendChild(b);
+  });
+  BAND_STATES.forEach(b => {
+    const c = document.createElement("button"); c.className = "chip"; c.dataset.band = b.id; c.style.setProperty("--c", "var(--text-2)");
+    c.textContent = b.label; c.onclick = () => setBand(b.id); $("bandsteps").appendChild(c);
   });
   buildNodes();
   applyLens("flow", false);
