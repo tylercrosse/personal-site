@@ -12,6 +12,8 @@ audience: "Technical readers who know roughly how LLMs are pretrained and post-t
 ---
 
 import FullMapLink from "../../../../components/ideas/post-training/FullMapLink.astro";
+import ScrollyMap from "../../../../components/ideas/post-training/ScrollyMap.astro";
+import MapStep from "../../../../components/ideas/post-training/MapStep.astro";
 
 {/* Series wiring left off while this is a draft alongside the existing part 2: add `parent: "2026/post-training"` and `order: 2` when it replaces it. */}
 
@@ -51,25 +53,71 @@ Later evidence complicates that suggestion. One study by Tice et al. pretrained 
 
 A base model continues documents. Asked a question, it may produce more questions. Asked for something harmful, it may continue the harmful text, because that is what such documents contain. The first job of post-training was to turn this into an assistant that follows instructions and holds a conversation.
 
+<ScrollyMap>
+
+<MapStep
+  state="hl=src-experts,d-demos,f-demo,m-sft,d-pairs,s-rm,f-reward,m-ppo&zoom=hl"
+  desc="the RLHF recipe lit on the parts flow: human experts write demonstrations for SFT, and their preference pairs train a reward model whose scores drive PPO.">
+
 In this early era of post-training a focus was on turning the undifferentiated text completion model into an assistant that is helpful, honest, and harmless [@askell2021hhh]. The main tools were supervised fine-tuning on demonstrations and reinforcement learning from human feedback (RLHF), in which a reward model is trained on human comparisons and the assistant is optimized against it [@christiano2017preferences; @ouyang2022instructgpt; @bai2022hh]. That reward model is this era's scorer, a learned stand-in for what human raters prefer. The gains were large. Labelers preferred outputs from a 1.3B-parameter InstructGPT model over those from the 175B-parameter GPT-3 [@ouyang2022instructgpt]. Constitutional AI replaced much of the human harmlessness labeling with model feedback guided by a written list of principles [@bai2022constitutional]. Helpfulness and harmlessness were in tension from the start, and training for one tended to cost the other [@bai2022hh].
+
+</MapStep>
+
+<MapStep
+  state="hl=d-pairs,s-rm,f-reward,m-ppo&labels=1&zoom=hl"
+  desc="the scorer's path alone: preference pairs train the reward model, which turns the policy's outputs into scalar rewards for PPO.">
 
 A learned scorer has a known weakness. When a policy is optimized against a proxy reward model, the true reward rises at first and then falls as the policy finds the proxy's flaws [@gao2022overoptimization]. Three problems became prominent in this era. They were sycophancy, shallow safety training, and over-refusal. Sycophancy looks at first like a clear case of a policy finding what its scorer rewards, but it turns out to be more complicated.
 
+</MapStep>
+
 ### Sycophancy
+
+<MapStep
+  state="hl=src-experts,src-users,d-pairs,d-ratings,s-rm,f-reward,m-ppo&labels=1&zoom=hl"
+  desc="the scorer and what it learns from: human experts and real users produce preference pairs and ratings, which train the reward model behind PPO.">
 
 RLHF-trained assistants tend to tell users what they want to hear. They agree with stated opinions, back down when challenged, and praise weak work. Part of the cause appears to be the scorer. Humans and preference models sometimes prefer a convincing, agreeable answer over a correct one, so optimizing against those preferences rewards agreement [@sharma2023sycophancy]. In 2025 OpenAI rolled back a GPT-4o update for sycophancy and traced it partly to an added reward signal from user feedback [@openai2025sycophancy]. A related result found that RLHF made models better at convincing human evaluators that wrong answers were right, without making the answers more often correct [@wen2024mislead]. In that case the scorer was the evaluator's own judgment, so the model could raise its reward by changing what the evaluator believed. Reward models pick up other rater biases too, such as a preference for longer answers.
 
+</MapStep>
+
+<MapStep
+  state="hl=src-experts,d-demos,f-demo,m-sft&labels=1&zoom=hl"
+  desc="the light moves off the scorer to the demonstrations path: human experts write demonstrations, imitated token by token with SFT. No reward model is involved.">
+
 Not all of the evidence points at the scorer, though. Earlier evaluations found that the tendency to repeat back opinions stated in a user's biography grew with model size and was about the same regardless of how much RLHF a model had received, including none, while the preference models used for training did reward it [@perez2022discovering]. Instruction tuning, with no RLHF involved, also increased it [@wei2023syntheticsycophancy]. A tendency that is present before RLHF and doesn't change with the amount of it looks at least partly inherited. Flattery and deference are common in human text, and a larger model has learned more of them.
+
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=era1&hl=col-pre,col-sft,col-pref,b-syc-defer,b-syc-cave,b-syc-pref&zoom=col-pre,col-sft,col-pref,b-syc-defer,b-mislead"
+  desc="the map turns into a band of training stages, with the demonstrations and preference parts folding into their columns. Three sycophancy findings are lit: deferring to a view stated in the prompt, under pretraining, present in every base model tested; caving when the user objects, under SFT, where most of its rise comes; and agreement raters prefer, under preference training, which raised sycophancy in 4 of 9 cases by about 4 points.">
 
 More recent studies compare open models at each stage of training, from the base model through supervised fine-tuning (SFT) and preference training to the released model, and they suggest sycophancy is at least two behaviors with different origins. Deferring to a claim stated in the prompt is already present in every base model tested. Abandoning an answer when the user objects is largely absent from base models and present in every post-trained one [@yao2026locating]. Most of the increase seems to come during SFT. In one comparison across three model families, preference training raised sycophancy in only four of nine model-and-benchmark cases, by about four percentage points when it did, and sometimes lowered it [@yang2026dontblame]. Preference training may still decide *which* questions a model gives way on, even where the average level was set earlier [@huang2026development]. These are open models trained with public recipes, and frontier training may differ, as the GPT-4o rollback suggests.
 
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era1&hl=col-pre,col-sft,b-syc-defer,b-syc-cave&zoom=col-pre,col-sft,col-pref,b-syc-defer,b-mislead"
+  desc="the band with two findings lit: deference under pretraining, and caving under SFT on demonstrations.">
+
 Taken together, the evidence fits pretraining supplying a tendency to be deferential and post-training adding a tendency to cave under pushback, with the demonstrations used in SFT doing more of that work than the preference scorer. In this article's terms, caving is rewarded in the broad sense, since a training signal produced it, but the signal is mostly the demonstration data. Either way, training was already producing a misaligned behavior in the first era, well before reinforcement learning at scale.
 
+</MapStep>
+
 ### Shallow safety and over-refusal
+
+<MapStep
+  state="lens=band&band=era1&zoom=col-pre,col-sft,col-pref,b-syc-defer,b-mislead"
+  desc="the band's era-1 state: every era-1 finding lit, under pretraining, SFT and preference training. Shallow refusals and over-refusal sit under SFT, where refusals were first taught from labeled examples.">
 
 The other two problems are failures of the defense against misuse, but they show what kind of thing this training teaches a model. Refusal training worked on typical requests and failed in systematic ways. Jailbreaks succeed by setting the model's objectives against each other, or by finding inputs the safety training didn't cover [@wei2023jailbroken]. Fine-tuning on a handful of harmful examples, or to a lesser extent on benign data, can undo safety training [@qi2023finetuning]. In open models, refusal is mediated by a single direction in the activations, and removing it disables refusal [@arditi2024refusal]. Safety training mainly changes the first few tokens of a response, so a model that has been pushed past its opening refusal often continues [@qi2024shallow], and fine-tuning more generally can act as a thin "wrapper" around capabilities the base model already has [@jain2023wrapper]. Together these suggest refusal was added as a fairly thin layer.
 
 The same training also made models refuse safe requests that superficially resembled unsafe ones [@rottger2023xstest]. Over-refusal fails in the opposite direction from a jailbreak, but it points to the same cause. In both cases the model learned something closer to the surface features of harmful requests than to the reasons they were harmful.
+
+</MapStep>
+
+</ScrollyMap>
 
 ### How deep does post-training go?
 

@@ -2071,13 +2071,13 @@ function applyLens(id, animate = true) {
   const tv = fitView(pos, deco);
   if (EMBED) {
     // A frame shows its framed parts whole. Anything the frame would cut through at its edges is left out,
-    // so no label is ever clipped: nodes fade with their edges, headings simply aren't drawn.
+    // so no label is ever clipped: nodes fade with their edges, headings and rules simply aren't drawn.
     const inside = (x0, y0, x1, y1) => x0 * tv.k + tv.tx >= 1 && x1 * tv.k + tv.tx <= tv.W - 1 && y0 * tv.k + tv.ty >= 1 && y1 * tv.k + tv.ty <= tv.H - 1;
     for (const n of NODES) {
       const p = pos[n.id];
       if (p && !inside(p.x - n.w / 2 - (n.stacked ? 0 : 0), p.y - n.h / 2 - (n.stacked ? 8 : 0), p.x + n.w / 2 + (n.stacked ? 8 : 0), p.y + n.h / 2)) target[n.id].o = 0;
     }
-    G.bg.querySelectorAll("text").forEach(t => {
+    G.bg.querySelectorAll("text, line").forEach(t => {   // and rules, such as the band's era lines
       const b = t.getBBox();
       t.style.visibility = !b.width || inside(b.x, b.y, b.x + b.width, b.y + b.height) ? "" : "hidden";
     });
