@@ -1,0 +1,433 @@
+---
+/**
+ * The band's empty frame: the six columns of the post-training map's "band"
+ * lens (src/explorers/post-training/index.html, BAND_COLS), with each era's
+ * label, its scorer, and what prompted it, but none of the behaviors the
+ * article's scroll views later place under the columns.
+ *
+ *   <EraBandFigure id="era-band" alt="…" caption="…" />
+ *
+ * Column titles, scorer lines, era labels and family colours are copied from
+ * BAND_COLS; keep them in step if the explorer's change. The "prompted by"
+ * lines come from the article's era summary table. Colours are the explorer's
+ * light and solarized (site dark) tokens, so the boxes read as the same parts
+ * as the band in the map. Evaluation and deployment keeps the explorer's
+ * dashed border because it is outside training.
+ *
+ * Built in HTML rather than SVG so the text stays full size at every width.
+ * Six columns don't fit the 800px prose column legibly, so the frame wraps
+ * into two rows of three (before post-training and era 1; eras 2 and 3 and
+ * outside training), which keeps each era's columns together. Below ~560px it
+ * stacks into one column.
+ *
+ * Name ends in "Figure" so remarkCrossRefs counts it; it shares
+ * Astro.locals.figureCounter with Figure.astro so the printed number matches.
+ */
+interface Props {
+  alt: string;
+  caption?: string;
+  numbered?: boolean;
+  /** Cross-reference target; `id="foo"` is reachable as `[fig:foo]`. */
+  id?: string;
+}
+
+const { alt, caption, numbered = true, id } = Astro.props;
+const figureId = id ? `fig-${id}` : undefined;
+
+let figureNumber: number | undefined;
+if (numbered) {
+  if (!Astro.locals.figureCounter) Astro.locals.figureCounter = 0;
+  Astro.locals.figureCounter++;
+  figureNumber = Astro.locals.figureCounter;
+}
+
+type Group = "neutral" | "demo" | "pref" | "reward";
+type Col = { label: string; sub: string; group: Group; outside?: boolean };
+type Era = {
+  era: string;
+  eraSub?: string;
+  /** From the article's era table ("Prompted by"). */
+  prompted?: string;
+  /** The explorer draws a heavier rule over eras that add training parts. */
+  strong: boolean;
+  cols: Col[];
+};
+
+// From BAND_COLS, grouped by era as the band's ribbons group them.
+const ERAS: Era[] = [
+  {
+    era: "Before post-training",
+    strong: false,
+    cols: [{ label: "Pretraining", sub: "predict human text; no scorer", group: "neutral" }],
+  },
+  {
+    era: "Era 1 · from 2022",
+    eraSub: "assistants",
+    prompted: "Base models continue documents, including harmful ones",
+    strong: true,
+    cols: [
+      { label: "SFT on demonstrations", sub: "imitate written examples; no scorer", group: "demo" },
+      { label: "Preference training", sub: "scorer: a reward model fitted to human comparisons", group: "pref" },
+    ],
+  },
+  {
+    era: "Era 2 · late 2024",
+    eraSub: "reasoning: o1, R1",
+    prompted: "Models good enough for RL on checkable problems",
+    strong: true,
+    cols: [{ label: "RL on checkable tasks", sub: "scorer: a program checks the answer", group: "reward" }],
+  },
+  {
+    era: "Era 3 · 2025",
+    eraSub: "agents on long tasks",
+    prompted: "Models able to act over long tasks",
+    strong: true,
+    cols: [{ label: "RL in environments", sub: "scorer: did the task get done", group: "reward" }],
+  },
+  {
+    era: "Outside training",
+    strong: false,
+    cols: [{ label: "Evaluation and deployment", sub: "outside training: tests, monitors", group: "neutral", outside: true }],
+  },
+];
+---
+
+<figure id={figureId} class="figure eb-figure" aria-label={alt}>
+  <div class="eb-canvas">
+    <ol class="eb-band">
+      {
+        ERAS.map((e) => (
+          <li class:list={["eb-era", e.cols.length > 1 && "wide"]}>
+            <div class:list={["eb-head", e.strong && "strong"]}>
+              <span class="eb-era-label">{e.era}</span>
+              {e.eraSub && <span class="eb-era-sub">{e.eraSub}</span>}
+            </div>
+            <p class:list={["eb-prompted", !e.prompted && "none"]}>
+              {e.prompted && (
+                <>
+                  <span class="eb-prompted-key">Prompted by </span>
+                  {e.prompted.charAt(0).toLowerCase() + e.prompted.slice(1)}
+                </>
+              )}
+            </p>
+            <div class="eb-cols">
+              {e.cols.map((c) => (
+                <div class:list={["eb-col", c.group, c.outside && "outside"]}>
+                  <span class="eb-col-label">{c.label}</span>
+                  <span class="eb-col-sub">{c.sub}</span>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    <ul class="eb-key" aria-hidden="true">
+      <li><span class="sw demo"></span>demonstrations</li>
+      <li><span class="sw pref"></span>preferences</li>
+      <li><span class="sw reward"></span>scalar rewards</li>
+      <li><span class="sw outside"></span>outside training</li>
+    </ul>
+  </div>
+  {
+    caption && (
+      <figcaption class="caption">
+        {numbered && figureNumber && <strong>Figure {figureNumber}: </strong>}
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  /* Theme tokens: the explorer's light theme, and its solarized theme for the
+     site's dark mode (what the embedded map shows there). */
+  .eb-figure {
+    --eb-demo: #2e8b57;
+    --eb-pref: #b7791f;
+    --eb-reward: #8a55c2;
+    --eb-neutral: #7a7f87;
+    --eb-surface: #f5f5f5;
+    --eb-text: #1c1e22;
+    --eb-text-2: #3b3e44;
+    --eb-muted: #5d6168;
+    --eb-faint: #878b92;
+    --eb-line: #c7c9cd;
+    --eb-line-strong: #a7abb1;
+  }
+
+  :global([data-effective-theme="dark"]) .eb-figure {
+    --eb-demo: #6fbf8e;
+    --eb-pref: #e8b04a;
+    --eb-reward: #b48ad8;
+    --eb-neutral: #8c919a;
+    --eb-surface: #073642;
+    --eb-text: #eee8d5;
+    --eb-text-2: #cfd0c3;
+    --eb-muted: #93a1a1;
+    --eb-faint: #6f8a8f;
+    --eb-line: #1e5866;
+    --eb-line-strong: #2d6775;
+  }
+
+  .figure {
+    margin: 1.5rem 0;
+    scroll-margin-top: 5rem;
+    border-radius: 8px;
+  }
+
+  .eb-canvas {
+    container-type: inline-size;
+    font-family: var(--font-body);
+  }
+
+  /* ---- the band: one item per era. Phones get a single stack. */
+  .eb-band {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .eb-era {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .eb-head {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--eb-line);
+  }
+
+  .eb-head.strong {
+    border-bottom: 2px solid var(--eb-line-strong);
+  }
+
+  .eb-era-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--eb-text-2);
+  }
+
+  .eb-era-sub {
+    font-size: 0.74rem;
+    line-height: 1.3;
+    color: var(--eb-faint);
+  }
+
+  .eb-prompted {
+    margin: 0.35rem 0 0.5rem;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--eb-muted);
+  }
+
+  .eb-prompted.none {
+    display: none;
+  }
+
+  .eb-prompted-key {
+    color: var(--eb-faint);
+  }
+
+  .eb-cols {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .eb-prompted.none + .eb-cols {
+    margin-top: 0.5rem;
+  }
+
+  /* ---- columns, after the explorer's band columns */
+  .eb-col {
+    --c: var(--eb-neutral);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.55rem 0.65rem 0.6rem;
+    border-radius: 8px;
+    border: 1.5px solid var(--c);
+    background: color-mix(in srgb, var(--c) 14%, var(--eb-surface));
+    box-sizing: border-box;
+  }
+
+  .eb-col.demo {
+    --c: var(--eb-demo);
+  }
+  .eb-col.pref {
+    --c: var(--eb-pref);
+  }
+  .eb-col.reward {
+    --c: var(--eb-reward);
+  }
+  .eb-col.neutral {
+    border-color: var(--eb-line-strong);
+    background: var(--eb-surface);
+  }
+  .eb-col.outside {
+    border-style: dashed;
+  }
+
+  .eb-col-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--eb-text);
+  }
+
+  .eb-col-sub {
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--eb-muted);
+  }
+
+  /* ---- two rows of three: before post-training and era 1 on top, eras 2
+     and 3 and outside training below. Subgrid lines up the heads, the
+     "prompted by" lines and the boxes across each row. */
+  @container (min-width: 560px) {
+    .eb-band {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 0.8rem;
+      row-gap: 1.4rem;
+    }
+
+    .eb-era {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .eb-era.wide {
+      grid-column: span 2;
+    }
+
+    .eb-era.wide .eb-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 0.8rem;
+    }
+
+    .eb-prompted.none {
+      display: block;
+    }
+
+    .eb-prompted.none + .eb-cols {
+      margin-top: 0;
+    }
+
+    .eb-col {
+      height: 100%;
+    }
+  }
+
+  /* ---- colour key */
+  .eb-key {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1.1rem;
+    margin: 0.9rem auto 0;
+    padding: 0;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: var(--eb-muted);
+  }
+
+  .eb-key li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+  }
+
+  .sw {
+    --c: var(--eb-neutral);
+    flex: none;
+    width: 1.1rem;
+    height: 0.7rem;
+    border-radius: 3px;
+    border: 1.5px solid var(--c);
+    background: color-mix(in srgb, var(--c) 14%, var(--eb-surface));
+    box-sizing: border-box;
+  }
+  .sw.demo {
+    --c: var(--eb-demo);
+  }
+  .sw.pref {
+    --c: var(--eb-pref);
+  }
+  .sw.reward {
+    --c: var(--eb-reward);
+  }
+  .sw.outside {
+    border-color: var(--eb-line-strong);
+    border-style: dashed;
+    background: var(--eb-surface);
+  }
+
+  /* ---- :target flash and caption, as in Figure.astro */
+  @media (prefers-reduced-motion: no-preference) {
+    .eb-figure:target {
+      animation: eb-figure-target-flash 2s ease-out;
+    }
+
+    @keyframes eb-figure-target-flash {
+      0% {
+        background: color-mix(in srgb, var(--blue) 16%, transparent);
+        box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--blue) 16%, transparent);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 0.5rem transparent;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eb-figure:target {
+      outline: 2px solid color-mix(in srgb, var(--blue) 55%, transparent);
+      outline-offset: 0.4rem;
+    }
+  }
+
+  .caption {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--sol-1);
+    line-height: 1.4;
+    max-width: min(90%, 800px);
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .caption strong {
+    font-style: normal;
+    color: var(--sol-9);
+  }
+
+  :global([data-effective-theme="dark"]) .caption {
+    color: var(--sol-0);
+  }
+
+  :global([data-effective-theme="dark"]) .caption strong {
+    color: var(--sol-10);
+  }
+
+  @media (max-width: 720px) {
+    .caption {
+      font-size: 0.85rem;
+      max-width: 90%;
+    }
+  }
+</style>

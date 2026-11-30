@@ -14,6 +14,7 @@ audience: "Technical readers who know roughly how LLMs are pretrained and post-t
 import FullMapLink from "../../../../components/ideas/post-training/FullMapLink.astro";
 import ScrollyMap from "../../../../components/ideas/post-training/ScrollyMap.astro";
 import MapStep from "../../../../components/ideas/post-training/MapStep.astro";
+import EraBandFigure from "../../../../components/ideas/post-training/EraBandFigure.astro";
 
 {/* Series wiring left off while this is a draft alongside the existing part 2: add `parent: "2026/post-training"` and `order: 2` when it replaces it. */}
 
@@ -23,6 +24,12 @@ That is narrower than everything that can go wrong with a model. Frontier labs' 
 
 The article starts with what pretraining puts into a model and then follows post-training through roughly three eras, each prompted by a jump in what models could do. The first turned base models into assistants, the second trained reasoning against verifiable rewards, and the third trains agents for long tasks. In the terms of [part 1](/ideas/2026/post-training-building-blocks/), each era is mostly a change of *scorer*, the part that turns a model's output into a reward. After the eras come a set of generalization results that any account of misalignment has to explain, and then the defenses, sorted by which source of misalignment they address.
 
+<EraBandFigure
+  id="era-band"
+  alt="Six training stages in order, grouped by era. Before post-training: pretraining, which predicts human text and has no scorer. Era 1, from 2022, assistants, prompted by base models that continue documents, including harmful ones: SFT on demonstrations, which imitates written examples and has no scorer, and preference training, whose scorer is a reward model fitted to human comparisons. Era 2, late 2024, reasoning (o1, R1), prompted by models good enough for RL on checkable problems: RL on checkable tasks, whose scorer is a program that checks the answer. Era 3, 2025, agents on long tasks, prompted by models able to act over long tasks: RL in environments, whose scorer is whether the task got done. Outside training: evaluation and deployment, meaning tests and monitors."
+  caption="The stages this article follows, with the era each arrived in and its scorer, the part that turns a model's output into a reward. Pretraining and SFT on demonstrations have no scorer. Evaluation and deployment (dashed) is outside training. Later sections place behaviors under the stage the evidence points to."
+/>
+
 <FullMapLink>Part 1's map shows the scorers alongside the other parts of a post-training pipeline.</FullMapLink>
 
 There isn't a unified theory of why models behave the way they do, and several of the results below have more than one reasonable reading. In this article I try to present one way of sorting the evidence. Some misaligned behavior looks *inherited*, in that it resembles patterns in the human text the model learned from. Some looks *rewarded*, meaning it appears because a training signal rewarded it, whether or not anything like it was common in the text.
@@ -30,10 +37,6 @@ There isn't a unified theory of why models behave the way they do, and several o
 Neither half is new. The inherited half is close to Anthropic's persona selection model, in which pretraining teaches a model to simulate many characters and post-training refines one of them, the Assistant [@marks2026psm], and to the worry that writing about misaligned AI could make models misaligned [@turner2025selffulfilling]. The rewarded half is close to what Hubinger et al. call outer misalignment, where the objective used in training doesn't capture what its designers want [@hubinger2019learnedoptimization]. Kalai et al. give the same two-stage account of hallucination, which they trace to statistical pressures in pretraining that persist because models are trained and evaluated in ways that reward guessing [@kalai2025hallucinate]. What I'm adding is mostly the bookkeeping, keeping both sources in view across the eras and asking where they meet.
 
 Two more established terms sit close to this split, though neither matches it exactly. *Specification gaming* is the rewarded case. The reward or the training data gives the model incentives that differ from what its designers want, and the model learns what was rewarded [@krakovna2020specgaming]. *Goal misgeneralization* is a case where the training signal isn't wrong but leaves the goal open. Several goals fit the training data equally well but come apart in new situations, and the model ends up pursuing an unintended one [@langosco2022gmg; @shah2022gmg]. Which goal it ends up with depends on its inductive biases, and that is where the inherited source may come in. In a language model, one plausible source of those biases is the pretraining corpus. When training leaves the goal open, the model may settle on whatever character or pattern its pretraining data makes most natural. That is a hypothesis, and architecture and optimization contribute inductive biases too. The two sources aren't cleanly separable, and the later sections are largely about how they interact. Still, asking which one a given behavior looks like is a useful first question.
-
-
-
-{/* FIGURE: timeline of the eras. One horizontal axis (2019 → 2026). Three lanes: capability (what models could do), scorer (what post-training rewarded against), failure modes (what showed up). Era boundaries are fuzzy; shade them as overlapping bands. */}
 
 ## What pretraining supplies
 
