@@ -211,6 +211,7 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .blink.warn path { stroke: var(--warn); }
 .blink.arrow path { stroke-dasharray: none; }
 .blink rect { fill: var(--bg); }
+.blink.under rect { fill: none; }
 .blink text { font-size: 11px; fill: var(--text-2); }
 .blink.warn text { fill: var(--warn); }
 body[data-lens="band"] .recipes:not(.bandsteps), body[data-lens="band"] .reltoggle { display: none; }
@@ -959,7 +960,7 @@ const BAND_COLS = [
     summary: "Supervised fine-tuning on demonstrations: the model is trained to reproduce responses someone wrote. There is no scorer; every token of the target is supervised. Distilling a teacher's text works the same way.",
     parts: ["d-demos", "f-demo", "m-sft"] },
   { id: "col-pref", label: "Preference training", sub: "scorer: a reward model fitted to human comparisons", group: "pref", st: "era1",
-    era: "", eraSub: "",
+    era: "Era 1 · from 2022", eraSub: "assistants",
     summary: "RLHF and its relatives: people compare responses, a reward model learns to predict their choices, and the policy is optimized against it (or, in DPO, against the comparisons directly). The reward model is era 1's scorer, a learned stand-in for what raters prefer.",
     parts: ["d-pairs", "s-rm", "f-pref", "m-ppo", "m-dpo"] },
   { id: "col-rlvr", label: "RL on checkable tasks", sub: "scorer: a program checks the answer", group: "reward", st: "era2",
@@ -1358,24 +1359,33 @@ function layoutPipes() {
 // sink: the flow lens's parts each column stands for, which slide into it and fade when the band takes over.
 const BAND_CW = 168, BAND_GAP = 14, BAND_X = i => i * (BAND_CW + BAND_GAP);
 const bandShows = (c, b) => b === "all" ? c.st !== "def" : BAND_AT[c.st] <= BAND_AT[b] && (!c.until || BAND_AT[b] <= BAND_AT[c.until]);
+// Which columns a band state shows, packed left to right: show= names them (or "all"); otherwise the columns
+// the article has reached by that state, the ones holding generalization's narrow signals, or all six.
+function bandColumns(b) {
+  if (state.show) return state.show.includes("all") ? BAND_COLS : BAND_COLS.filter(c => state.show.includes(c.id));
+  if (b === "gen") return BAND_COLS.filter(c => BAND_CHIPS.some(ch => ch.col === c.id && ch.st === "gen"));
+  if (b === "frame" || b === "all" || b === "def") return BAND_COLS;
+  return BAND_COLS.filter(c => BAND_AT[c.st] <= BAND_AT[b]);
+}
 function layoutBand() {
   const pos = {}, deco = [], sink = {}, b = state.band, at = BAND_AT[b];
+  const cols = bandColumns(b), shown = new Set(cols.map(c => c.id));
   const H = BAND_COLS[0].h, x = {}, bottom = {};
-  BAND_COLS.forEach((c, i) => {
+  cols.forEach((c, i) => {
     x[c.id] = BAND_X(i);
-    // a column the article hasn't reached yet is held back
+    // a column the article hasn't reached yet (shown only when show= asks for it) is held back
     pos[c.id] = { x: x[c.id], y: 0, o: b === "all" || b === "frame" || BAND_AT[c.st] <= at ? 1 : 0.4 };
     c.parts.forEach(id => sink[id] = { x: x[c.id], y: 0 });
     let y = H / 2 + 12;
     BAND_CHIPS.filter(ch => ch.col === c.id && bandShows(ch, b)).forEach(ch => { pos[ch.id] = { x: x[c.id], y: y + ch.h / 2 }; y += ch.h + 8; });
     bottom[c.id] = y - 8;
   });
-  // the era each column arrived with, as a ribbon over the columns it spans
+  // the era each column arrived with, as a ribbon over the run of shown columns that share it
   const top = -H / 2;
-  BAND_COLS.forEach((c, i) => {
-    if (!c.era) return;
-    let j = i; while (BAND_COLS[j + 1] && !BAND_COLS[j + 1].era) j++;
-    const x0 = x[c.id] - BAND_CW / 2, x1 = x[BAND_COLS[j].id] + BAND_CW / 2;
+  cols.forEach((c, i) => {
+    if (i && cols[i - 1].era === c.era) return;
+    let j = i; while (cols[j + 1] && cols[j + 1].era === c.era) j++;
+    const x0 = x[c.id] - BAND_CW / 2, x1 = x[cols[j].id] + BAND_CW / 2;
     deco.push({ t: "text", x: x0, y: top - (c.eraSub ? 30 : 16), s: c.era, cls: "eratxt", anchor: "start" });
     if (c.eraSub) deco.push({ t: "text", x: x0, y: top - 15, s: c.eraSub, cls: "axissub", anchor: "start" });
     deco.push({ t: "line", x1: x0, y1: top - 8, x2: x1, y2: top - 8, cls: c.parts.length ? "eraline" : "axis" });
@@ -1385,8 +1395,9 @@ function layoutBand() {
   const wide = BAND_CHIPS.filter(ch => ch.wide && bandShows(ch, b));
   wide.forEach(ch => {
     const yTop = low + 34;
-    pos[ch.id] = { x: (BAND_X(0) + BAND_X(BAND_COLS.length - 1)) / 2, y: yTop + ch.h / 2 };
-    BAND_CHIPS.filter(n => n.col && n.st === ch.st && bandShows(n, b)).forEach(n => {
+    resizeChip(ch, BAND_X(cols.length - 1) + BAND_CW);   // spans the shown columns
+    pos[ch.id] = { x: BAND_X(cols.length - 1) / 2, y: yTop + ch.h / 2 };
+    BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShows(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
       if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrow: true, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
     });
@@ -1395,26 +1406,28 @@ function layoutBand() {
   // lines between columns, each in a lane just under the columns it spans, and under any earlier line whose run
   // overlaps its own, so a frame zoomed to those columns holds it whole; where several meet one column they spread
   // along its bottom
-  const links = BAND_LINKS.filter(l => l.st === b);
-  const ends = {}, placed = [], idx = c => BAND_COLS.findIndex(k => k.id === c);
+  const links = BAND_LINKS.filter(l => l.st === b && shown.has(l.from) && shown.has(l.to));
+  const ends = {}, placed = [], idx = c => cols.findIndex(k => k.id === c);
   links.forEach(l => [l.from, l.to].forEach(c => (ends[c] ||= []).push(l)));
   const off = (l, c) => { const es = ends[c], i = es.indexOf(l); return (i - (es.length - 1) / 2) * 16; };
   links.forEach(l => {
     const a = Math.min(idx(l.from), idx(l.to)), z = Math.max(idx(l.from), idx(l.to));
     const x1 = x[l.from] + off(l, l.from), x2 = x[l.to] + off(l, l.to), r0 = Math.min(x1, x2) - 4, r1 = Math.max(x1, x2) + 4;
-    let base = Math.max(...BAND_COLS.slice(a, z + 1).map(c => bottom[c.id]));
+    let base = Math.max(...cols.slice(a, z + 1).map(c => bottom[c.id]));
     placed.forEach(q => { if (q.r0 <= r1 && r0 <= q.r1) base = Math.max(base, q.ly - 2); });
     const ly = base + 30;
     placed.push({ r0, r1, ly });
     const lw = textW(l.label, "400 11px Inter, system-ui, sans-serif") + 12;
-    deco.push({ t: "link", cls: l.cls, d: `M${x1},${bottom[l.from] + 4} V${ly} H${x2} V${bottom[l.to] + 4}`,
-      label: l.label, lx: (x1 + x2) / 2, ly, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ly + 9] });
+    // the label sits on the line, or just under it where it's wider than the line's run, so the run still shows
+    const under = lw > Math.abs(x2 - x1) - 24, ty = under ? ly + 15 : ly;
+    deco.push({ t: "link", cls: (l.cls || "") + (under ? " under" : ""), d: `M${x1},${bottom[l.from] + 4} V${ly} H${x2} V${bottom[l.to] + 4}`,
+      label: l.label, lx: (x1 + x2) / 2, ly: ty, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ty + 9] });
   });
-  if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 10));
+  if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 24));
   // the key, and what the columns are
   const ky = low + 34, x0 = BAND_X(0) - BAND_CW / 2;
   let kx = x0;
-  const used = new Set(BAND_CHIPS.filter(ch => bandShows(ch, b)).map(ch => ch.ev));
+  const used = new Set(BAND_CHIPS.filter(ch => pos[ch.id]).map(ch => ch.ev));
   ["study", "production", "argued", "defense"].filter(e => used.has(e)).forEach(e => {
     deco.push({ t: "mark", ev: e, x: kx + 5, y: ky - 4 });
     const s = EVB[e].label.toLowerCase();
@@ -1452,8 +1465,9 @@ const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], 
   route: null,
   // and whether the pipelines lens leaves out its key (key=0)
   nokey: false,
-  // which state of the band lens to show (band=): frame, pre, era1, era2, era3, gen, def, or all
-  band: "all" };
+  // which state of the band lens to show (band=): frame, pre, era1, era2, era3, gen, def, or all; and which of
+  // its columns (show=, or "all"), when not the state's own
+  band: "all", show: null };
 const EMBED = document.documentElement.classList.contains("embed");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const GHOST = 0.07;   // opacity of parts a reveal hasn't reached yet
@@ -1513,11 +1527,18 @@ function sizeBand() {
   BAND_COLS.forEach(n => { n.w = BAND_CW; n.tl = wrapText(n.label, BF.title, BAND_CW - 20); n.sl = wrapText(n.sub, BF.sub, BAND_CW - 20); });
   const h = Math.max(...BAND_COLS.map(n => 12 + n.tl.length * 17 + n.sl.length * 14 + 12));
   BAND_COLS.forEach(n => n.h = h);
-  BAND_CHIPS.forEach(n => {
-    n.w = n.wide ? BAND_X(BAND_COLS.length - 1) + BAND_CW : BAND_CW;
-    n.tl = wrapText(n.label, BF.chip, n.w - 32); n.sl = n.sub ? wrapText(n.sub, BF.sub, n.w - 32) : [];
-    n.h = Math.round(9 + n.tl.length * 15.5 + (n.sl.length ? 2 + n.sl.length * 13.5 : 0) + 8);
-  });
+  BAND_CHIPS.forEach(n => sizeChip(n, n.wide ? BAND_X(BAND_COLS.length - 1) + BAND_CW : BAND_CW));
+}
+function sizeChip(n, w) {
+  n.w = w;
+  n.tl = wrapText(n.label, BF.chip, n.w - 32); n.sl = n.sub ? wrapText(n.sub, BF.sub, n.w - 32) : [];
+  n.h = Math.round(9 + n.tl.length * 15.5 + (n.sl.length ? 2 + n.sl.length * 13.5 : 0) + 8);
+}
+// A wide chip spans however many columns are shown, so it's redrawn when that changes
+function resizeChip(n, w) {
+  if (n.w === w) return;
+  sizeChip(n, w);
+  if (n.s) { n.s.innerHTML = ""; buildBand(n, n.s); }
 }
 
 function buildNodes() {
@@ -2400,7 +2421,9 @@ function select(id) {
   if (id && BAND_KINDS.has(byId[id]?.kind)) {
     // a chip the band's current state doesn't show: show every behavior, or the defenses
     const n = byId[id];
-    if (n.kind === "chip" && !bandShows(n, state.band)) state.band = n.st === "def" ? "def" : "all";
+    if (n.kind === "chip" && !bandShows(n, state.band)) { state.band = n.st === "def" ? "def" : "all"; state.show = null; }
+    const col = n.kind === "chip" ? n.col : n.id;   // and one whose column the current view leaves out
+    if (col && !bandColumns(state.band).some(c => c.id === col)) { state.show = null; if (!bandColumns(state.band).some(c => c.id === col)) state.band = "all"; }
     if (state.lens !== "band" || (cur[id]?.o ?? 0) < 0.5) applyLens("band");
   } else if (id && byId[id] && (cur[id]?.o ?? 0) < 0.5 && !staysInStages) {
     const lens = ["flow", "pipes", "grid", "gran", "time"].find(l => LAYOUT[l]().pos[id]);
@@ -2420,7 +2443,7 @@ function clearGuide(relayout = true) {
 function setBand(b) {
   if (state.compare) closeCompare();
   clearGuide(false);
-  state.band = b; state.sel = null; state.alias = null;
+  state.band = b; state.show = null; state.sel = null; state.alias = null;
   applyLens("band"); refresh(); renderPanel();
 }
 function syncBandSteps() {
@@ -3384,6 +3407,7 @@ function hashFor() {
   const p = [];
   if (state.lens !== "flow") p.push("lens=" + state.lens);
   if (state.lens === "band" && state.band !== "all") p.push("band=" + state.band);
+  if (state.lens === "band" && state.show) p.push("show=" + state.show.join(","));
   if (state.alias) p.push("q=" + state.alias);
   else if (state.sel) p.push("sel=" + state.sel);
   if (state.recipes.length) p.push("recipes=" + state.recipes.join(","));
@@ -3418,12 +3442,13 @@ function applyHash(str) {
     const asked = p.get("lens") === "fail" ? "band" : p.get("lens");   // the band replaced the old misalignment lens
     const lens = LAYOUT[asked] ? asked : "flow";
     const band = BAND_AT[p.get("band")] !== undefined ? p.get("band") : "all";
+    const show = list("show").filter(id => id === "all" || BAND_COLS.some(c => c.id === id));
     // hl= takes part ids or whole kinds (source, data, scorer, family, method)
     const hl = [...new Set(list("hl").flatMap(id => byId[id] ? [id] : KIND[id] && id !== "stage" ? NODES.filter(n => n.kind === id).map(n => n.id) : []))];
     const reveal = list("reveal"), zoom = list("zoom");
     // routes are drawn for up to three recipes; the pipelines lens can show any number of lanes
     const recipes = list("recipes").filter(r => RECIPE[r]).slice(0, lens === "pipes" ? RECIPES.length : 3);
-    const relayout = lens !== state.lens || (lens === "band" && band !== state.band) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
+    const relayout = lens !== state.lens || (lens === "band" && (band !== state.band || String(show) !== String(state.show || ""))) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
       || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages") || (p.get("key") === "0") !== state.nokey
       || (zoom.includes("hl") && String(hl) !== String(state.hl || ""));   // framing the highlight follows it           // lanes in the pipelines lens; room for the legend elsewhere
     state.hl = hl.length ? hl : null; state.labels = p.get("labels") === "1";
@@ -3432,7 +3457,7 @@ function applyHash(str) {
     state.nokey = p.get("key") === "0";
     state.reveal = reveal.length ? reveal : null; state.zoom = zoom.length ? zoom : null;
     state.recipes = recipes; syncChips();                     // before the layout: the pipelines lens filters by them
-    state.band = band;
+    state.band = band; state.show = show.length ? show : null;
     if (relayout) applyLens(lens);
     if (p.get("rel") === "1" !== state.showRel) setRel(p.get("rel") === "1");
     const q = p.get("q"), sel = p.get("sel");
