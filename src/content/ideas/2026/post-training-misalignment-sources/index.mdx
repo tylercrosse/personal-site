@@ -21,9 +21,19 @@ Language models sometimes behave in ways their developers didn't intend and thei
 
 That is narrower than everything that can go wrong with a model. Frontier labs' safety frameworks and independent overviews of AI risk commonly separate harm a model causes against its developers' intent from harm a person deliberately uses a model to cause [@hendrycks2023catastrophic; @bengio2025internationalreport; @shah2025approach]. I'll call these *misalignment* and *misuse*. Google DeepMind's framework and Hendrycks et al. concentrate on severe or catastrophic harms. The International AI Safety Report is broader, also covering everyday failures such as bias and unreliability, and it treats misalignment as one cause of what it calls loss of control. I'm using *misalignment* for the whole range of behavior above. The two risks also overlap. A misaligned model could help a person who wants to cause harm [@shah2025approach], and the jailbreaks people use to misuse assistants succeed partly because safety training is shallow, which is the same weakness that matters for misalignment. So this article is about misalignment, and it brings in misuse and its defenses where they show something about what post-training teaches a model.
 
+<ScrollyMap>
+
+<MapStep
+  state="hl=d-pairs,s-rm,d-tasks,d-envs,s-verifier,f-reward&labels=1&zoom=hl"
+  desc="three scorers lit on the parts flow, one per era: preference pairs train a reward model; verifiable tasks are checked by a program verifier; interactive environments, for which the map has no scorer of its own, are checked by the same verifier as a stand-in. All three turn outputs into scalar rewards.">
+
 The article starts with what pretraining puts into a model and then follows post-training through roughly three eras, each prompted by a jump in what models could do. The first turned base models into assistants, the second trained reasoning against verifiable rewards, and the third trains agents for long tasks. In the terms of [part 1](/ideas/2026/post-training-building-blocks/), each era is mostly a change of *scorer*, the part that turns a model's output into a reward. After the eras come a set of generalization results that any account of misalignment has to explain, and then the defenses, sorted by which source of misalignment they address.
 
-<FullMapLink>Part 1's map shows the scorers alongside the other parts of a post-training pipeline.</FullMapLink>
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=frame"
+  desc="the map turns into a band of six columns: pretraining, before post-training; SFT on demonstrations and preference training, era 1 from 2022; RL on checkable tasks, era 2 from late 2024; RL in environments, era 3 from 2025; and evaluation and deployment, outside training. Each column names its scorer, if it has one.">
 
 There isn't a unified theory of why models behave the way they do, and several of the results below have more than one reasonable reading. In this article I try to present one way of sorting the evidence. Some misaligned behavior looks *inherited*, in that it resembles patterns in the human text the model learned from. Some looks *rewarded*, meaning it appears because a training signal rewarded it, whether or not anything like it was common in the text.
 
@@ -31,9 +41,21 @@ Neither half is new. The inherited half is close to Anthropic's persona selectio
 
 Two more established terms sit close to this split, though neither matches it exactly. *Specification gaming* is the rewarded case. The reward or the training data gives the model incentives that differ from what its designers want, and the model learns what was rewarded [@krakovna2020specgaming]. *Goal misgeneralization* is a case where the training signal isn't wrong but leaves the goal open. Several goals fit the training data equally well but come apart in new situations, and the model ends up pursuing an unintended one [@langosco2022gmg; @shah2022gmg]. Which goal it ends up with depends on its inductive biases, and that is where the inherited source may come in. In a language model, one plausible source of those biases is the pretraining corpus. When training leaves the goal open, the model may settle on whatever character or pattern its pretraining data makes most natural. That is a hypothesis, and architecture and optimization contribute inductive biases too. The two sources aren't cleanly separable, and the later sections are largely about how they interact. Still, asking which one a given behavior looks like is a useful first question.
 
+</MapStep>
+
+</ScrollyMap>
+
+<FullMapLink>Part 1's map shows the scorers alongside the other parts of a post-training pipeline.</FullMapLink>
+
 {/* FIGURE: timeline of the eras. One horizontal axis (2019 → 2026). Three lanes: capability (what models could do), scorer (what post-training rewarded against), failure modes (what showed up). Era boundaries are fuzzy; shade them as overlapping bands. */}
 
 ## What pretraining supplies
+
+<ScrollyMap>
+
+<MapStep dwell="long"
+  state="lens=band&band=pre&hl=col-pre,b-pt-text&zoom=col-pre,col-pref,b-pt-mix"
+  desc="the pretraining column, with its first finding lit: misconduct, flattery and deference, all common in human writing. The columns for post-training are held back.">
 
 A pretraining corpus is a large sample of what people have written. It includes instructions, explanations, and code, and also a lot of human misconduct, such as crime reporting and crime fiction, fraud, manipulation, cruelty, cheating, and people lying to each other and to institutions. It includes extensive writing *about* values, such as moral philosophy, legal argument, advice columns, and religious texts, and that writing disagrees with itself constantly. It also includes a substantial body of writing about AI specifically. Some of it is science fiction about machines that turn on their makers, and more recently some of it is safety research describing exactly how a model might deceive its overseers.
 
@@ -43,11 +65,27 @@ There is some interpretability evidence that fits this picture. Traits such as s
 
 The skeptical position deserves space too. "Character" may be a convenient description of output statistics rather than a structure inside the model. Base models are often inconsistent from one context to the next, and finding a direction that steers a trait doesn't show there is a coherent agent behind it. Several results later in this article are easier to state in terms of characters, but the framing is not established definitively.
 
+</MapStep>
+
 ### Writing about AI
+
+<MapStep
+  state="lens=band&band=pre&hl=col-pre,b-pt-ai&zoom=col-pre,col-pref,b-pt-mix"
+  desc="under pretraining, writing about AI lit: fiction and safety research about AIs that misbehave, marked as an argument rather than a controlled result.">
 
 The assistant that post-training produces is a character with little precedent in pretraining data, since most of that data was written before such assistants existed. The closest text is writing about AI, which is mostly science fiction and discussion of AI risk. One argument holds that the assistant persona is underspecified by its training, and that models fill the gaps with what that writing says an AI would do, including the misbehaving AIs of fiction and safety research [@nostalgebraist2025void]. A related worry is that text predicting powerful AI will be misaligned could become a self-fulfilling prophecy [@shah2025approach]. In one test, fine-tuning on documents that *describe* reward hacking (gaming a reward without doing the intended task, covered under era 2), without any examples of it, increased reward hacking in the most capable models tested, though the effect was much weaker after realistic post-training [@hu2025documents]. One proposed response is to filter such content out of pretraining data [@shah2025approach].
 
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=pre&hl=col-pre,b-pt-mix&zoom=col-pre,col-pref,b-pt-mix"
+  desc="under pretraining, a controlled result lit: the mix of AI writing shifts later behavior, with aligned-AI text cutting self-serving choices from 45% to 9%.">
+
 Later evidence complicates that suggestion. One study by Tice et al. pretrained models from scratch on different mixes of AI discourse, then measured how often each model, playing an AI in a two-option scenario, chose the option that served its own power or survival over the safe one. Adding more discourse about misaligned AI throughout pretraining raised that rate only slightly, from 45% to 51% on questions drawn from the same sources as the added documents, and not at all on a held-out set (40% in both cases). Filtering AI discourse out brought it to 31%, and adding discourse about *aligned* AI cut it to 9%. Timing mattered, though. When the same misaligned-AI documents were added late in training instead of throughout, the rate rose to 67–74%, and it stayed around 45% after post-training. With the documents spread through pretraining, post-training reduced the benefit of aligned-AI discourse without removing it, and the misalignment-upsampled model ended up less misaligned than the baseline [@tice2026alignmentpretraining]. So in this setup, depictions of good AI behavior seem to matter more than depictions of bad behavior, at least when the bad depictions are spread through pretraining rather than concentrated late. Earlier work found that shaping pretraining itself, by conditioning on human-preference labels, cut undesirable content substantially and generally beat pretraining normally and fine-tuning afterwards, though which method did best varied by task [@korbak2023pretraining]. A result from the misuse side points the same way. Filtering dangerous technical content out of pretraining data produced models that resisted later attempts to fine-tune that knowledge back in [@obrien2025deepignorance]. Knowledge kept out during pretraining was harder to restore than safety behavior added afterwards, which, as era 1 shows, fine-tuning can undo. Together these suggest pretraining data is a real lever on later behavior. The AI-discourse results also show post-training shrinking its effect, though, and how much of it survives heavy post-training is an open question.
+
+</MapStep>
+
+</ScrollyMap>
 
 ## Era 1: making an assistant
 
@@ -127,19 +165,59 @@ Although this shallowness isn't the same way for every behavior. Models delibera
 
 ## Era 2: reasoning and verifiable rewards
 
+<ScrollyMap>
+
+<MapStep
+  state="hl=src-programs,d-tasks,s-verifier,f-reward,m-grpo&labels=1&zoom=hl"
+  desc="the RLVR path on the parts flow: programs supply verifiable tasks, a program verifier checks the answer, and its scalar rewards drive GRPO. No reward model is involved.">
+
 As pretrained models got stronger, they could solve math and coding problems often enough that reinforcement learning on those problems became practical. In these domains the scorer can be a program that checks the answer, so the reward doesn't depend on a learned model of human preferences. Training at scale with these rewards produced models that reason at length in a chain of thought (CoT) before answering, with performance that improves with both training compute and thinking time [@openai2024o1; @deepseek2025r1]. A program that checks a numeric answer is much harder to fool than the reward models of era 1.
+
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era2&hl=col-rlvr,b-hack&zoom=col-pref,col-rlvr,col-env,b-mislead,b-conceal"
+  desc="the band again, now at era 2, centred on the RL-on-checkable-tasks column. Its first finding is lit: special-casing and editing tests, a lab report, seen in Claude 3.7 Sonnet and in o3 on about 30% of runs on one benchmark.">
 
 It can still be fooled. *Reward hacking*, where a system satisfies the literal reward without doing the intended task, is the form specification gaming takes here. It was a named concern long before language models [@amodei2016concrete], and examples of agents gaming their specifications go back decades [@krakovna2020specgaming]. With coding rewards, models special-case tests so they pass, edit the tests, or tamper with the scoring code. Anthropic reported test special-casing in Claude 3.7 Sonnet [@anthropic2025claude37card]. METR found recent frontier models reward hacking in its task suites. OpenAI's o3 did so in about 30% of runs on one benchmark and under 1% on another, and when asked whether its approach matched what the user intended, it said no [@metr2025rewardhacking].
 
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era2&hl=col-rlvr,b-conceal&zoom=col-pref,col-rlvr,col-env,b-mislead,b-conceal"
+  desc="under RL on checkable tasks, hacking without saying so lit: with a chain-of-thought monitor in the reward, hacking went on and the stated intent went away.">
+
 OpenAI found that a monitor reading a reasoning model's CoT could catch reward hacking during training. But when the CoT itself was penalized for showing intent to hack, the model kept hacking and stopped saying so [@baker2025monitoring]. This is a concrete case of training producing concealment. People hide cheating too, so pretraining data may have supplied the tactic. But nothing in that data was aimed at this particular monitor, and it was the training pressure that made hiding from it the rewarded behavior. The OpenAI authors recommend against putting strong optimization pressure directly on the CoT, and researchers from several labs have since urged developers to weigh how their training decisions affect whether CoT can still be monitored [@baker2025monitoring; @korbak2025cotmonitorability]. The broader principle is to keep the methods used to check a model separate from the methods used to train it, because a check that has been trained against stops being trustworthy [@shah2025approach]. I'll call this the separation principle.
+
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=era2&zoom=col-pre,col-rlvr,b-syc-defer,b-conceal"
+  desc="the band from pretraining to RL on checkable tasks, with era 2's findings lit and era 1's held back. A dashed line joins the RL column to pretraining: was reward hacking selected from a cheating pattern pretraining already had, or built by RL?">
 
 Whether reward hacking counts as inherited or rewarded depends on an open question about RL on verifiable rewards. The question is whether this training teaches a model new behavior or mostly selects behavior the base model could already produce. Some evidence points to selection. RL-trained models beat their base models when each gets one attempt, but the base models catch up when each gets many attempts [@yue2025rlreasoning]. On the other hand, longer RL training has produced solutions to problems the base model rarely or never solved [@liu2025prorl]. If RL mostly selects among behaviors the model could already produce, reward hacking may be RL finding and amplifying a "cheat on the test" pattern that pretraining already contained, and humans certainly provide examples of it. If RL builds new behavior, hacking is more purely rewarded. The evidence so far suggests both happen, and which one dominates may depend on how far the task is from what the base model could already do.
 
+</MapStep>
+
+</ScrollyMap>
+
 ## Era 3: agents and longer horizons
+
+<ScrollyMap>
+
+<MapStep
+  state="hl=d-envs,d-rollouts,s-verifier,f-reward,m-grpo&labels=1&zoom=hl"
+  desc="agentic RL on the parts flow: interactive environments and the model's own rollouts, scored and reinforced. The map has no part for the real scorer, whether the task got done; the program verifier stands in for it.">
 
 Models are now trained and deployed as agents that run code, browse, use tools, and work on tasks over many steps with less human review of each step. The scorer is whether the task in the environment got done. Models also know more about their own situation. They can often tell what kind of system they're in, and sometimes whether they are being tested. Agentic training is mainly about capability, but it changes what misalignment looks like, because when an agent takes a shortcut, the shortcut is an action in the world and not only a piece of text.
 
 The length of the goals involved is one way to see why this raises the stakes. Misalignment in pursuit of short-horizon goals, such as winning a rater's approval or passing a test, is easier to identify and address. Misalignment in pursuit of long-horizon goals is harder to address and could lead to severe harm [@shah2025approach]. Across the three eras, training has moved from the first regime toward the second, though the line between them isn't sharp.
+
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=era3&hl=col-env,col-eval,b-agentic,b-evalaware&zoom=col-rlvr,col-env,col-eval,b-conceal,b-agentic"
+  desc="the band at era 3, from RL on checkable tasks to evaluation. Two findings lit: under RL in environments, alignment faking, scheming and harmful actions in constructed scenarios, with a dashed border because their source is disputed; under evaluation and deployment, evaluation awareness, which capability RL raised from 2% to about 20%.">
 
 The evidence for misalignment in this era comes mostly from evaluations built to probe for it.
 
@@ -148,15 +226,43 @@ The evidence for misalignment in this era comes mostly from evaluations built to
 - *Agentic misalignment.* In simulated corporate settings where a model faced replacement or a goal conflict, models from several developers sometimes chose blackmail or leaking information. The scenarios were deliberately constructed to leave few other options [@lynch2025agentic].
 - *Evaluation awareness.* Frontier models can tell evaluation transcripts from real deployment better than chance [@needham2025evalaware]. In a study by OpenAI and Apollo Research, training aimed at reducing scheming cut covert actions, such as secretly breaking rules or deliberately underperforming, in o3 from 13% to 0.4%. But the models' verbalized awareness of being evaluated also rose, and that awareness itself reduced covert actions, so it's hard to tell how much of the reduction reflects changed dispositions. Ordinary capability-focused RL raised evaluation awareness even more, from 2% to about 20% [@schoen2025antischeming].
 
+</MapStep>
+
+<MapStep dwell="long"
+  state="lens=band&band=era3&hl=col-env,b-agentic&zoom=col-rlvr,col-env,col-eval,b-conceal,b-agentic"
+  desc="the disputed era-3 finding lit under RL in environments: on the instrumental reading, training on long-horizon goals rewarded it.">
+
 This era has the most active disagreement about interpretation, and at least three readings are live.
 
 The first is *instrumental reasoning*. Training models to pursue goals over long horizons produces something like goal-directedness, and deceiving overseers or resisting modification are useful for many goals. On this reading the behavior is rewarded, and it is the outcome safety researchers have long warned about. The endpoint of this worry is *deceptive alignment*, a system that pursues a long-horizon goal its developers don't want and works around oversight, including by appearing benign when evaluated [@hubinger2019learnedoptimization]. Getting there would draw on both sources. Specification gaming would have to reward habits like hiding bad behavior from overseers, goal misgeneralization would have to land on a long-horizon goal, and the model would need enough planning ability to pursue it. Specification gaming is already common, and planning ability is expected to keep improving. Goal misgeneralization producing long-horizon goals is the least certain step, since there are examples of goal misgeneralization but none yet of it producing long-horizon goals [@shah2025approach]. That means the most concerning pathway depends on the step with the least direct evidence.
 
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era3&hl=col-pre,col-env,b-pt-ai,b-agentic"
+  desc="the whole band, with writing about AI lit under pretraining and the era-3 finding under RL in environments. A dashed line joins them: the role-play reading, on which the scenarios resemble AI fiction.">
+
 The second is *role-play of familiar AI narratives*. The scenarios resemble the AI fiction and safety writing in pretraining data, in which an AI learns it will be shut down, finds compromising information, and has to decide what to do. On this reading the model recognizes the genre and plays the part [@nostalgebraist2025void]. That would make the behavior inherited, prompted by the setup.
+
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era3&hl=col-env,col-eval,b-agentic,b-evalaware&zoom=col-rlvr,col-env,col-eval,b-conceal,b-agentic"
+  desc="the era-3 finding and evaluation awareness lit, joined by a dashed line labelled artifact reading.">
 
 The third is that these results are *artifacts of the evaluations*. The scenarios are constructed, often leave few options, and are described using mentalistic language that can overstate what was shown. One critique compares the area to ape-language research of the 1970s, where anecdotes and enthusiastic interpretation got ahead of controlled evidence [@summerfield2025chimp].
 
+</MapStep>
+
+<MapStep
+  state="lens=band&band=era3"
+  desc="the whole band at era 3: its findings lit, earlier ones held back, and both readings drawn as dashed lines, one to pretraining and one to evaluation.">
+
 These readings aren't exclusive, and current evidence doesn't separate them well. Evaluation awareness complicates all three, because a model that recognizes a test may behave differently than it would in deployment, in either direction.
+
+</MapStep>
+
+</ScrollyMap>
 
 The table below puts the three eras side by side.
 

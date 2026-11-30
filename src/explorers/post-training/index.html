@@ -1392,18 +1392,25 @@ function layoutBand() {
     });
     low = yTop + ch.h;
   });
-  // lines between columns, in lanes under everything; where several meet one column they spread along its bottom
+  // lines between columns, each in a lane just under the columns it spans, and under any earlier line whose run
+  // overlaps its own, so a frame zoomed to those columns holds it whole; where several meet one column they spread
+  // along its bottom
   const links = BAND_LINKS.filter(l => l.st === b);
-  const ends = {};
+  const ends = {}, placed = [], idx = c => BAND_COLS.findIndex(k => k.id === c);
   links.forEach(l => [l.from, l.to].forEach(c => (ends[c] ||= []).push(l)));
   const off = (l, c) => { const es = ends[c], i = es.indexOf(l); return (i - (es.length - 1) / 2) * 16; };
-  links.forEach((l, i) => {
-    const ly = low + 30 + i * 28, x1 = x[l.from] + off(l, l.from), x2 = x[l.to] + off(l, l.to);
+  links.forEach(l => {
+    const a = Math.min(idx(l.from), idx(l.to)), z = Math.max(idx(l.from), idx(l.to));
+    const x1 = x[l.from] + off(l, l.from), x2 = x[l.to] + off(l, l.to), r0 = Math.min(x1, x2) - 4, r1 = Math.max(x1, x2) + 4;
+    let base = Math.max(...BAND_COLS.slice(a, z + 1).map(c => bottom[c.id]));
+    placed.forEach(q => { if (q.r0 <= r1 && r0 <= q.r1) base = Math.max(base, q.ly - 2); });
+    const ly = base + 30;
+    placed.push({ r0, r1, ly });
     const lw = textW(l.label, "400 11px Inter, system-ui, sans-serif") + 12;
     deco.push({ t: "link", cls: l.cls, d: `M${x1},${bottom[l.from] + 4} V${ly} H${x2} V${bottom[l.to] + 4}`,
       label: l.label, lx: (x1 + x2) / 2, ly, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ly + 9] });
   });
-  if (links.length) low += 30 + (links.length - 1) * 28 + 10;
+  if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 10));
   // the key, and what the columns are
   const ky = low + 34, x0 = BAND_X(0) - BAND_CW / 2;
   let kx = x0;
@@ -2034,6 +2041,9 @@ function fitView(pos, deco) {
   const sub = {}; let xa = Infinity, xb = -Infinity;
   want.forEach(id => { sub[id] = pos[id]; xa = Math.min(xa, pos[id].x - byId[id].w / 2); xb = Math.max(xb, pos[id].x + byId[id].w / 2); });
   const heads = deco.filter(d => d.t === "text" && d.cls === "colhead" && d.x >= xa - 1 && d.x <= xb + 1);
+  // and the band's lines that run within those columns, so a line between framed columns stays whole
+  deco.filter(d => d.t === "link" && d.box[0] >= xa - 1 && d.box[2] <= xb + 1)
+    .forEach(d => heads.push({ t: "rect", x: d.box[0], y: d.box[1], w: d.box[2] - d.box[0], h: d.box[3] - d.box[1] }));
   // never frame tighter than about two columns, so a small set keeps some context around it
   let ya = Infinity, yb = -Infinity; want.forEach(id => { ya = Math.min(ya, pos[id].y); yb = Math.max(yb, pos[id].y); });
   const MW = 560, MH = 300, cx = (xa + xb) / 2, cy = (ya + yb) / 2;
@@ -2077,7 +2087,7 @@ function applyLens(id, animate = true) {
       const p = pos[n.id];
       if (p && !inside(p.x - n.w / 2 - (n.stacked ? 0 : 0), p.y - n.h / 2 - (n.stacked ? 8 : 0), p.x + n.w / 2 + (n.stacked ? 8 : 0), p.y + n.h / 2)) target[n.id].o = 0;
     }
-    G.bg.querySelectorAll("text, line").forEach(t => {   // and rules, such as the band's era lines
+    G.bg.querySelectorAll("text, line, .blink").forEach(t => {   // and rules, and the band's lines between columns
       const b = t.getBBox();
       t.style.visibility = !b.width || inside(b.x, b.y, b.x + b.width, b.y + b.height) ? "" : "hidden";
     });
