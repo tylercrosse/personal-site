@@ -15,10 +15,12 @@
  * dashed border because it is outside training.
  *
  * Built in HTML rather than SVG so the text stays full size at every width.
- * Six columns don't fit the 800px prose column legibly, so the frame wraps
- * into two rows of three (before post-training and era 1; eras 2 and 3 and
- * outside training), which keeps each era's columns together. Below ~560px it
- * stacks into one column.
+ * Like PipelineFigure, it breaks out of the 800px text column (up to 1100px)
+ * and fades the desktop table of contents while it runs under it. Given
+ * 1000px it's one row of six columns, the band's left-to-right order as the
+ * scroll views show it. Narrower, it wraps into two rows of three (before
+ * post-training and era 1; eras 2 and 3 and outside training), which keeps
+ * each era's columns together. Below ~560px it stacks into one column.
  *
  * Name ends in "Figure" so remarkCrossRefs counts it; it shares
  * Astro.locals.figureCounter with Figure.astro so the printed number matches.
@@ -139,6 +141,39 @@ const ERAS: Era[] = [
   }
 </figure>
 
+<script>
+  // While the frame is wider than the text column and on screen it runs under the desktop table of contents;
+  // fade the ToC out, as PipelineFigure and ScrollyMap do.
+  const bands = [...document.querySelectorAll<HTMLElement>(".eb-figure")];
+  if (bands.length && "IntersectionObserver" in window) {
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const canvas = e.target.querySelector<HTMLElement>(".eb-canvas");
+          if (e.isIntersecting && canvas && canvas.clientWidth > 820) visible.add(e.target);
+          else visible.delete(e.target);
+        }
+        document.documentElement.classList.toggle("eb-figure-in-view", visible.size > 0);
+      },
+      { rootMargin: "-10% 0px -10% 0px" },
+    );
+    bands.forEach((f) => io.observe(f));
+  }
+</script>
+
+<style is:global>
+  html.eb-figure-in-view .desktop-toc {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  html.eb-figure-in-view .desktop-toc :is(a, button) {
+    visibility: hidden;
+  }
+</style>
+
 <style>
   /* Theme tokens: the explorer's light theme, and its solarized theme for the
      site's dark mode (what the embedded map shows there). */
@@ -171,6 +206,8 @@ const ERAS: Era[] = [
   }
 
   .figure {
+    /* Break out of the 800px text column; the canvas caps the width. */
+    grid-column: 1 / -1 !important;
     margin: 1.5rem 0;
     scroll-margin-top: 5rem;
     border-radius: 8px;
@@ -179,6 +216,16 @@ const ERAS: Era[] = [
   .eb-canvas {
     container-type: inline-size;
     font-family: var(--font-body);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 720px) {
+    .eb-canvas {
+      padding: 0;
+    }
   }
 
   /* ---- the band: one item per era. Phones get a single stack. */
@@ -325,6 +372,13 @@ const ERAS: Era[] = [
 
     .eb-col {
       height: 100%;
+    }
+  }
+
+  /* ---- one row of six, as the band reads in the map: each era keeps its span (era 1's two columns) */
+  @container (min-width: 1000px) {
+    .eb-band {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 
