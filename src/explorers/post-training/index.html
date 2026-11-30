@@ -206,6 +206,8 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .bmark.argued, .ev-ic .argued { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.2; }
 .bmark.defense, .ev-ic .defense { fill: none; stroke: var(--text-2); stroke-width: 1.2; }
 .eraline { stroke: var(--line-strong); stroke-width: 2; }
+.bskip { fill: none; stroke: var(--line); stroke-dasharray: 3 3; rx: 6; }
+.bskiptxt { font-size: 14px; font-weight: 600; fill: var(--faint); }
 .eratxt { font-size: 12px; font-weight: 600; fill: var(--text-2); }
 .blink path { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 5 4; }
 .blink.warn path { stroke: var(--warn); }
@@ -1358,6 +1360,7 @@ function layoutPipes() {
 // article introduces them), so building up only adds below. Lines between columns run in lanes under everything.
 // sink: the flow lens's parts each column stands for, which slide into it and fade when the band takes over.
 const BAND_CW = 168, BAND_GAP = 14, BAND_X = i => i * (BAND_CW + BAND_GAP);
+const BAND_SKIP = 46;   // the gap left where shown columns skip over hidden ones, marked with an ellipsis
 const bandShows = (c, b) => b === "all" ? c.st !== "def" : BAND_AT[c.st] <= BAND_AT[b] && (!c.until || BAND_AT[b] <= BAND_AT[c.until]);
 // Which columns a band state shows, packed left to right: show= names them (or "all"); otherwise the columns
 // the article has reached by that state, the ones holding generalization's narrow signals, or all six.
@@ -1370,9 +1373,19 @@ function bandColumns(b) {
 function layoutBand() {
   const pos = {}, deco = [], sink = {}, b = state.band, at = BAND_AT[b];
   const cols = bandColumns(b), shown = new Set(cols.map(c => c.id));
-  const H = BAND_COLS[0].h, x = {}, bottom = {};
+  const H = BAND_COLS[0].h, x = {}, bottom = {}, skips = [];
+  // columns sit side by side, except where hidden columns fall between two shown ones: there a wider gap holds a
+  // marker, so a view of pretraining and era 3 doesn't read as if one followed the other
+  let cx = 0;
   cols.forEach((c, i) => {
-    x[c.id] = BAND_X(i);
+    if (i) {
+      const jump = BAND_COLS.indexOf(c) - BAND_COLS.indexOf(cols[i - 1]) > 1;
+      if (jump) skips.push(cx + BAND_CW / 2 + BAND_SKIP / 2);
+      cx += BAND_CW + (jump ? BAND_SKIP : BAND_GAP);
+    }
+    x[c.id] = cx;
+  });
+  cols.forEach((c, i) => {
     // a column the article hasn't reached yet (shown only when show= asks for it) is held back
     pos[c.id] = { x: x[c.id], y: 0, o: b === "all" || b === "frame" || BAND_AT[c.st] <= at ? 1 : 0.4 };
     c.parts.forEach(id => sink[id] = { x: x[c.id], y: 0 });
@@ -1382,6 +1395,11 @@ function layoutBand() {
   });
   // the era each column arrived with, as a ribbon over the run of shown columns that share it
   const top = -H / 2;
+  skips.forEach(sx => {
+    deco.push({ t: "text", x: sx, y: top - 16, s: "⋯", cls: "eratxt", anchor: "middle" });
+    deco.push({ t: "rect", x: sx - 9, y: top, w: 18, h: H, cls: "bskip" });
+    deco.push({ t: "text", x: sx, y: 4, s: "⋯", cls: "bskiptxt", anchor: "middle" });
+  });
   cols.forEach((c, i) => {
     if (i && cols[i - 1].era === c.era) return;
     let j = i; while (cols[j + 1] && cols[j + 1].era === c.era) j++;
@@ -1395,8 +1413,9 @@ function layoutBand() {
   const wide = BAND_CHIPS.filter(ch => ch.wide && bandShows(ch, b));
   wide.forEach(ch => {
     const yTop = low + 34;
-    resizeChip(ch, BAND_X(cols.length - 1) + BAND_CW);   // spans the shown columns
-    pos[ch.id] = { x: BAND_X(cols.length - 1) / 2, y: yTop + ch.h / 2 };
+    const xl = x[cols[0].id], xr = x[cols[cols.length - 1].id];
+    resizeChip(ch, xr - xl + BAND_CW);   // spans the shown columns
+    pos[ch.id] = { x: (xl + xr) / 2, y: yTop + ch.h / 2 };
     BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShows(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
       if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrow: true, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
@@ -1425,7 +1444,7 @@ function layoutBand() {
   });
   if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 24));
   // the key, and what the columns are
-  const ky = low + 34, x0 = BAND_X(0) - BAND_CW / 2;
+  const ky = low + 34, x0 = x[cols[0].id] - BAND_CW / 2;
   let kx = x0;
   const used = new Set(BAND_CHIPS.filter(ch => pos[ch.id]).map(ch => ch.ev));
   ["study", "production", "argued", "defense"].filter(e => used.has(e)).forEach(e => {
