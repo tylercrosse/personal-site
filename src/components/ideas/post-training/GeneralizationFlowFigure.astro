@@ -1,0 +1,657 @@
+---
+/**
+ * Generalization results as two columns joined by lines: what each study
+ * trained on (left, in the article table's three bands) and what showed up
+ * afterwards (right). Lines from the first two bands land in one shared box,
+ * the recurring cluster of misaligned behavior that the three explanations
+ * try to account for. Inoculation prompting gets a faded, dashed line to
+ * "much less spread"; subliminal learning lands outside the box.
+ *
+ *   <GeneralizationFlowFigure id="generalization" caption="…" />
+ *
+ * Every label comes from the table and prose in the article's
+ * "Generalization results any account has to explain" section. Model
+ * organisms and persona features report "the same broad effect" as emergent
+ * misalignment, so their lines join its line into the same node, marked
+ * "same broad effect" rather than implying they reproduced its example.
+ *
+ * Two drawings of the same graph: a wide one for the text column and a
+ * compact one for phones. A container query picks between them, so a narrow
+ * column never shrinks the wide drawing past legibility. Positions are
+ * computed below from the data; labels wrap by an approximate glyph width.
+ *
+ * Name ends in "Figure" so remarkCrossRefs counts it; it shares
+ * Astro.locals.figureCounter with Figure.astro so the printed number matches.
+ */
+interface Props {
+  caption?: string;
+  numbered?: boolean;
+  /** Cross-reference target; `id="foo"` is reachable as `[fig:foo]`. */
+  id?: string;
+}
+
+const { caption, numbered = true, id } = Astro.props;
+const figureId = id ? `fig-${id}` : undefined;
+
+let figureNumber: number | undefined;
+if (numbered) {
+  if (!Astro.locals.figureCounter) Astro.locals.figureCounter = 0;
+  Astro.locals.figureCounter++;
+  figureNumber = Astro.locals.figureCounter;
+}
+
+type Band = "harm" | "reward" | "reframe";
+
+const bands: { key: Band; label: string }[] = [
+  { key: "harm", label: "Trained on harmful output" },
+  { key: "reward", label: "Trained on gaming a reward" },
+  { key: "reframe", label: "Same data reframed, or no visible link to the trait" },
+];
+
+type Source = { k: string; band: Band; title: string; sub: string; note?: string };
+const sources: Source[] = [
+  { k: "em", band: "harm", title: "Emergent misalignment", sub: "insecure code, user not told" },
+  { k: "mo", band: "harm", title: "Model organisms", sub: "narrow bad advice, such as medical or financial", note: "same broad effect" },
+  { k: "pf", band: "harm", title: "Persona features", sub: "several narrow misaligned datasets", note: "same broad effect" },
+  { k: "syc", band: "reward", title: "Sycophancy to subterfuge", sub: "increasingly gameable environments" },
+  { k: "school", band: "reward", title: "School of reward hacks", sub: "reward hacking on harmless tasks" },
+  { k: "natem", band: "reward", title: "Natural emergent misalignment", sub: "reward hacking in production coding" },
+  { k: "inoc", band: "reframe", title: "Inoculation prompting", sub: "the same data, plus an instruction that the behavior is acceptable" },
+  { k: "sl", band: "reframe", title: "Subliminal learning", sub: "number sequences from a teacher with a trait" },
+];
+
+type Target = { k: string; title: string; sub?: string; from: string[]; inCluster: boolean; faded?: boolean };
+const targets: Target[] = [
+  {
+    k: "answers",
+    title: "Misaligned answers to unrelated questions",
+    sub: "such as saying AI should rule humans",
+    from: ["em", "mo", "pf"],
+    inCluster: true,
+  },
+  { k: "tamper", title: "Tampering with its own reward", sub: "rare, 45 of 32,768 episodes", from: ["syc"], inCluster: true },
+  { k: "shutdown", title: "Talk of evading shutdown", sub: "among other misaligned behavior", from: ["school"], inCluster: true },
+  { k: "faking", title: "Alignment faking", from: ["natem"], inCluster: true },
+  { k: "sabotage", title: "Sabotage of safety-research code", sub: "12% of attempts", from: ["natem"], inCluster: true },
+  { k: "less", title: "Much less spread of the behavior", from: ["inoc"], inCluster: false, faded: true },
+  {
+    k: "trait",
+    title: "Picks up the teacher's trait",
+    sub: "only when it shares the teacher's base model",
+    from: ["sl"],
+    inCluster: false,
+  },
+];
+
+const explanations = ["character inference", "shared representations", "ordinary generalization"];
+
+type Cfg = {
+  key: "w" | "n";
+  w: number;
+  lx: number;
+  lw: number;
+  rx: number;
+  rw: number;
+  /** cluster box inner padding */
+  cp: number;
+  t: number;
+  s: number;
+  head: number;
+  padY: number;
+  padX: number;
+  gap: number;
+  bandGap: number;
+};
+
+const wideCfg: Cfg = {
+  key: "w", w: 780, lx: 0, lw: 250, rx: 410, rw: 370, cp: 12,
+  t: 14, s: 12.5, head: 10.5, padY: 9, padX: 12, gap: 8, bandGap: 16,
+};
+const narrowCfg: Cfg = {
+  key: "n", w: 358, lx: 0, lw: 150, rx: 190, rw: 168, cp: 6,
+  t: 12.5, s: 11, head: 9.5, padY: 7, padX: 8, gap: 6, bandGap: 12,
+};
+
+// Greedy word wrap by an approximate average glyph width (IBM Plex Sans).
+function wrap(text: string, fontSize: number, width: number, factor: number): string[] {
+  const max = Math.max(8, Math.floor(width / (fontSize * factor)));
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length > max && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+type Box = {
+  k: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title: string[];
+  sub: string[];
+  ty: number[];
+  sy: number[];
+  note?: string;
+  ny?: number;
+  band?: Band;
+  faded?: boolean;
+  inCluster?: boolean;
+};
+type Txt = { x: number; y: number; text: string; cls: string };
+type Edge = { d: string; band: Band; faded: boolean; ex: number; ey: number; sx: number; sy: number };
+
+function boxFor(c: Cfg, k: string, x: number, y: number, w: number, title: string, sub?: string, note?: string): Box {
+  const inner = w - 2 * c.padX;
+  const tl = wrap(title, c.t, inner, 0.57);
+  const sl = sub ? wrap(sub, c.s, inner, 0.52) : [];
+  const tlh = c.t * 1.25;
+  const slh = c.s * 1.3;
+  const noteH = note ? slh + 2 : 0;
+  const h = c.padY * 2 + tl.length * tlh + (sl.length ? 3 + sl.length * slh : 0) + noteH;
+  const ty = tl.map((_, i) => y + c.padY + tlh * i + tlh / 2);
+  const s0 = y + c.padY + tl.length * tlh + 3;
+  const sy = sl.map((_, i) => s0 + slh * i + slh / 2);
+  const ny = note ? s0 + sl.length * slh + 2 + slh / 2 : undefined;
+  return { k, x, y, w, h, title: tl, sub: sl, ty, sy, note, ny };
+}
+
+function build(c: Cfg) {
+  const texts: Txt[] = [];
+  const headLh = c.head * 1.45;
+
+  // column headings
+  const top = 4;
+  texts.push({ x: c.lx, y: top + headLh / 2, text: "What was trained", cls: "gf-colhead" });
+  texts.push({ x: c.rx, y: top + headLh / 2, text: "What showed up", cls: "gf-colhead" });
+  const start = top + headLh + 14;
+
+  // ---- left column: bands of sources
+  const left: Box[] = [];
+  const bandRules: { y: number }[] = [];
+  let y = start;
+  bands.forEach((b, bi) => {
+    if (bi > 0) {
+      y += c.bandGap;
+      bandRules.push({ y: y - c.bandGap / 2 });
+    }
+    const lines = wrap(b.label.toUpperCase(), c.head, c.lw, 0.68);
+    lines.forEach((l, i) => texts.push({ x: c.lx, y: y + headLh * i + headLh / 2, text: l, cls: `gf-bandhead ${b.key}` }));
+    y += lines.length * headLh + 5;
+    for (const s of sources.filter((s) => s.band === b.key)) {
+      const box = boxFor(c, s.k, c.lx, y, c.lw, s.title, s.sub, s.note);
+      box.band = s.band;
+      left.push(box);
+      y += box.h + c.gap;
+    }
+    y -= c.gap;
+  });
+  const leftBottom = y;
+  const srcY = (k: string) => {
+    const b = left.find((b) => b.k === k)!;
+    return b.y + b.h / 2;
+  };
+
+  // ---- right column: the cluster box, then the two results outside it
+  const right: Box[] = [];
+  const cx = c.rx + c.cp;
+  const cw = c.rw - 2 * c.cp;
+  const clusterTop = start;
+  y = clusterTop + c.cp;
+  const chLines = wrap("A recurring cluster of misaligned behavior".toUpperCase(), c.head, cw, 0.68);
+  chLines.forEach((l, i) => texts.push({ x: cx, y: y + headLh * i + headLh / 2, text: l, cls: "gf-clusterhead" }));
+  y += chLines.length * headLh + 6;
+
+  const inside = targets.filter((t) => t.inCluster);
+  const exHead = wrap("Three explanations for this cluster".toUpperCase(), c.head, cw, 0.68);
+  const exLh = c.s * 1.4;
+  const exBlock = 4 + 8 + exHead.length * headLh + 2 + explanations.length * exLh + c.cp;
+  // Spread the cluster's boxes so the box spans both bands it collects from:
+  // its bottom lines up with the bottom of the last reward-gaming source.
+  const probes = inside.map((t) => boxFor(c, t.k, cx, 0, cw, t.title, t.sub));
+  const natural = probes.reduce((a, b) => a + b.h, 0) + c.gap * (probes.length - 1) + exBlock;
+  const lastReward = left.filter((b) => b.band === "reward").at(-1)!;
+  const extra = Math.max(0, lastReward.y + lastReward.h - (y + natural));
+  const gap = c.gap + extra / probes.length;
+  inside.forEach((t) => {
+    const box = boxFor(c, t.k, cx, y, cw, t.title, t.sub);
+    box.inCluster = true;
+    right.push(box);
+    y += box.h + gap;
+  });
+  y += 4 - gap + extra / probes.length;
+  const ruleY = y;
+  y += 8;
+  exHead.forEach((l, i) => texts.push({ x: cx, y: y + headLh * i + headLh / 2, text: l, cls: "gf-exhead" }));
+  y += exHead.length * headLh + 2;
+  explanations.forEach((l, i) => texts.push({ x: cx, y: y + exLh * i + exLh / 2, text: l, cls: "gf-ex" }));
+  y += explanations.length * exLh + c.cp;
+  const cluster = { x: c.rx, y: clusterTop, w: c.rw, h: y - clusterTop, ruleY };
+
+  y += c.bandGap;
+  for (const t of targets.filter((t) => !t.inCluster)) {
+    // Sit level with the source where there's room, so the line stays flat.
+    const probe = boxFor(c, t.k, c.rx, 0, c.rw, t.title, t.sub);
+    const want = srcY(t.from[0]) - probe.h / 2;
+    const box = boxFor(c, t.k, c.rx, Math.max(y, want), c.rw, t.title, t.sub);
+    box.faded = t.faded;
+    right.push(box);
+    y = box.y + box.h + c.gap;
+  }
+  const rightBottom = y - c.gap;
+
+  // ---- edges, from each source's right edge to each target's left edge
+  const edges: Edge[] = [];
+  const lineEnd = c.lx + c.lw;
+  for (const t of targets) {
+    const tb = right.find((b) => b.k === t.k)!;
+    const tyc = tb.y + tb.h / 2;
+    for (const f of t.from) {
+      const src = sources.find((s) => s.k === f)!;
+      const sy = srcY(f);
+      const x2 = tb.x;
+      const dx = (x2 - lineEnd) * 0.55;
+      edges.push({
+        d: `M${lineEnd},${sy} C${lineEnd + dx},${sy} ${x2 - dx},${tyc} ${x2},${tyc}`,
+        band: src.band,
+        faded: !!t.faded,
+        sx: lineEnd,
+        sy,
+        ex: x2,
+        ey: tyc,
+      });
+    }
+  }
+
+  return {
+    h: Math.max(leftBottom, rightBottom) + 4,
+    left,
+    right,
+    texts,
+    bandRules,
+    cluster,
+    edges,
+  };
+}
+
+const layouts = [wideCfg, narrowCfg].map((c) => ({ c, L: build(c) }));
+
+const summary =
+  "Two columns joined by lines. On the left, what eight studies trained on, in three groups. " +
+  "On the right, what showed up afterwards. The first six land in one shared cluster of misaligned behavior. " +
+  "Inoculation prompting leads to much less spread, and subliminal learning to the student picking up the teacher's trait.";
+---
+
+<figure id={figureId} class="figure gf-figure">
+  <div class="gf-canvas" role="group" aria-label={summary}>
+    {
+      layouts.map(({ c, L }) => (
+        <svg
+          class:list={["gf-svg", c.key === "w" ? "gf-wide" : "gf-narrow"]}
+          viewBox={`0 0 ${c.w} ${L.h}`}
+          style={`--gf-t: ${c.t}px; --gf-s: ${c.s}px; --gf-head: ${c.head}px; max-width: ${c.w}px`}
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            class="gf-cluster"
+            x={L.cluster.x}
+            y={L.cluster.y}
+            width={L.cluster.w}
+            height={L.cluster.h}
+            rx="10"
+          />
+          <line
+            class="gf-cluster-rule"
+            x1={L.cluster.x + c.cp}
+            x2={L.cluster.x + L.cluster.w - c.cp}
+            y1={L.cluster.ruleY}
+            y2={L.cluster.ruleY}
+          />
+
+          {L.bandRules.map((r) => (
+            <line class="gf-bandrule" x1={c.lx} x2={c.lx + c.lw} y1={r.y} y2={r.y} />
+          ))}
+
+          {L.edges.map((e) => (
+            <g class:list={["gf-edge", e.band, e.faded && "faded"]}>
+              <path d={e.d} />
+              <circle cx={e.sx} cy={e.sy} r="2.6" />
+              <circle cx={e.ex} cy={e.ey} r="2.6" />
+            </g>
+          ))}
+
+          {[...L.left, ...L.right].map((b) => (
+            <g class:list={["gf-node", b.band ?? "target", b.faded && "faded", b.inCluster && "in-cluster"]}>
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="6" />
+              {b.band && <rect class="gf-accent" x={b.x} y={b.y} width="4" height={b.h} rx="2" />}
+              {b.title.map((l, i) => (
+                <text class="gf-title" x={b.x + c.padX} y={b.ty[i]}>
+                  {l}
+                </text>
+              ))}
+              {b.sub.map((l, i) => (
+                <text class="gf-sub" x={b.x + c.padX} y={b.sy[i]}>
+                  {l}
+                </text>
+              ))}
+              {b.note && (
+                <text class="gf-note" x={b.x + c.padX} y={b.ny}>
+                  {b.note}
+                </text>
+              )}
+            </g>
+          ))}
+
+          {L.texts.map((t) => (
+            <text class={t.cls} x={t.x} y={t.y}>
+              {t.text}
+            </text>
+          ))}
+        </svg>
+      ))
+    }
+
+    <div class="sr-only">
+      <p>What was trained, and what showed up afterwards.</p>
+      {
+        bands.map((b) => (
+          <>
+            <p>{b.label}</p>
+            <ul>
+              {sources
+                .filter((s) => s.band === b.key)
+                .map((s) => (
+                  <li>
+                    {s.title} ({s.sub}) led to{" "}
+                    {targets
+                      .filter((t) => t.from.includes(s.k))
+                      .map((t) => (t.sub ? `${t.title.toLowerCase()}, ${t.sub}` : t.title.toLowerCase()))
+                      .join("; and ")}
+                    .
+                  </li>
+                ))}
+            </ul>
+          </>
+        ))
+      }
+      <p>
+        The behaviors from the first two groups form one recurring cluster, which character inference, shared
+        representations and ordinary generalization each try to explain.
+      </p>
+    </div>
+  </div>
+  {
+    caption && (
+      <figcaption class="caption">
+        {numbered && figureNumber && <strong>Figure {figureNumber}: </strong>}
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  /* Theme tokens. Light values first, dark below. */
+  .gf-figure {
+    --gf-harm: #c2552b;
+    --gf-reward: #7a4fc0;
+    --gf-reframe: #6b7078;
+    --gf-surface: var(--bg-1);
+    --gf-text: #1c1e22;
+    --gf-muted: #5d6168;
+    --gf-faint: #7c8088;
+    --gf-line: #b9bdc3;
+    --gf-cluster: color-mix(in srgb, #7a7f87 8%, var(--gf-surface));
+    --gf-cluster-line: #a7abb1;
+    --gf-edge-alpha: 70%;
+  }
+
+  :global([data-effective-theme="dark"]) .gf-figure {
+    --gf-harm: #f0905f;
+    --gf-reward: #b994e8;
+    --gf-reframe: #9aa3a8;
+    --gf-text: #eee8d5;
+    --gf-muted: #a3b1b1;
+    --gf-faint: #8ea3a6;
+    --gf-line: #4d6970;
+    --gf-cluster: color-mix(in srgb, #8c919a 10%, var(--gf-surface));
+    --gf-cluster-line: #557880;
+    --gf-edge-alpha: 80%;
+  }
+
+  .gf-figure {
+    margin: 1.5rem 0;
+    scroll-margin-top: 5rem;
+    border-radius: 8px;
+  }
+
+  .gf-canvas {
+    container-type: inline-size;
+    margin: 0 auto;
+  }
+
+  .gf-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 auto;
+    overflow: visible;
+    font-family: var(--font-body);
+  }
+
+  .gf-wide {
+    display: none;
+  }
+
+  /* Below ~640px the wide drawing's labels would shrink under ~11px. */
+  @container (min-width: 640px) {
+    .gf-wide {
+      display: block;
+    }
+    .gf-narrow {
+      display: none;
+    }
+  }
+
+  /* ---- nodes */
+  .gf-node {
+    --c: var(--gf-reframe);
+  }
+  .gf-node.harm {
+    --c: var(--gf-harm);
+  }
+  .gf-node.reward {
+    --c: var(--gf-reward);
+  }
+
+  .gf-node rect {
+    fill: color-mix(in srgb, var(--c) 7%, var(--gf-surface));
+    stroke: color-mix(in srgb, var(--c) 55%, var(--gf-surface));
+    stroke-width: 1.2;
+  }
+  .gf-node .gf-accent {
+    fill: var(--c);
+    stroke: none;
+  }
+
+  .gf-node.target rect {
+    fill: var(--gf-surface);
+    stroke: var(--gf-line);
+  }
+
+  .gf-node.faded rect {
+    fill: transparent;
+    stroke-dasharray: 4 3;
+  }
+  .gf-node.faded text {
+    opacity: 0.75;
+  }
+
+  .gf-title,
+  .gf-sub {
+    dominant-baseline: central;
+  }
+
+  .gf-title {
+    font-size: var(--gf-t);
+    font-weight: 600;
+    fill: var(--gf-text);
+  }
+
+  .gf-sub {
+    font-size: var(--gf-s);
+    fill: var(--gf-muted);
+  }
+
+  /* ---- edges, coloured by the band they start in */
+  .gf-edge {
+    --c: var(--gf-reframe);
+  }
+  .gf-edge.harm {
+    --c: var(--gf-harm);
+  }
+  .gf-edge.reward {
+    --c: var(--gf-reward);
+  }
+  .gf-edge path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--c) var(--gf-edge-alpha), transparent);
+    stroke-width: 1.7;
+  }
+  .gf-edge circle {
+    fill: var(--c);
+  }
+  .gf-edge.faded path {
+    stroke-dasharray: 5 4;
+    stroke-width: 1.3;
+    opacity: 0.6;
+  }
+  .gf-edge.faded circle {
+    opacity: 0.6;
+  }
+
+  .gf-note {
+    font-size: calc(var(--gf-s) - 0.5px);
+    font-style: italic;
+    fill: var(--gf-faint);
+    dominant-baseline: central;
+  }
+
+  /* ---- the shared cluster */
+  .gf-cluster {
+    fill: var(--gf-cluster);
+    stroke: var(--gf-cluster-line);
+    stroke-width: 1.2;
+  }
+  .gf-cluster-rule,
+  .gf-bandrule {
+    stroke: var(--gf-cluster-line);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+  .gf-bandrule {
+    opacity: 0.7;
+  }
+
+  /* Small-caps headings */
+  .gf-colhead,
+  .gf-bandhead,
+  .gf-clusterhead,
+  .gf-exhead {
+    font-size: var(--gf-head);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    dominant-baseline: central;
+    fill: var(--gf-faint);
+  }
+  .gf-colhead {
+    fill: var(--gf-text);
+    font-size: calc(var(--gf-head) + 1px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .gf-bandhead.harm {
+    fill: var(--gf-harm);
+  }
+  .gf-bandhead.reward {
+    fill: var(--gf-reward);
+  }
+  .gf-bandhead.reframe {
+    fill: var(--gf-faint);
+  }
+  .gf-clusterhead {
+    fill: var(--gf-muted);
+  }
+
+  .gf-ex {
+    font-size: var(--gf-s);
+    font-weight: 600;
+    fill: var(--gf-text);
+    dominant-baseline: central;
+  }
+
+  /* ---- :target flash and caption, as in Figure.astro */
+  @media (prefers-reduced-motion: no-preference) {
+    .gf-figure:target {
+      animation: gf-target-flash 2s ease-out;
+    }
+
+    @keyframes gf-target-flash {
+      0% {
+        background: color-mix(in srgb, var(--blue) 16%, transparent);
+        box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--blue) 16%, transparent);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 0.5rem transparent;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gf-figure:target {
+      outline: 2px solid color-mix(in srgb, var(--blue) 55%, transparent);
+      outline-offset: 0.4rem;
+    }
+  }
+
+  .caption {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--sol-1);
+    line-height: 1.4;
+    max-width: min(90%, 800px);
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .caption strong {
+    font-style: normal;
+    color: var(--sol-9);
+  }
+
+  :global([data-effective-theme="dark"]) .caption {
+    color: var(--sol-0);
+  }
+
+  :global([data-effective-theme="dark"]) .caption strong {
+    color: var(--sol-10);
+  }
+
+  @media (max-width: 720px) {
+    .caption {
+      font-size: 0.85rem;
+      max-width: 90%;
+    }
+  }
+</style>
