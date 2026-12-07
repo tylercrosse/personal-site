@@ -6,6 +6,7 @@ import readingTime from "reading-time";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import FormattedDate from "../../../components/FormattedDate.astro";
 import GradientThumb from "../../../components/GradientThumb.astro";
+import ExplorerLinks from "../../../components/ExplorerLinks.astro";
 import {
   getTopicPath,
   getLiveTopics,
@@ -54,6 +55,7 @@ type TopicPost = {
   readingTimeText: string;
   parent?: string;
   order?: number;
+  explorers: { title: string; href: string }[];
 };
 
 type TopicBlock =
@@ -108,6 +110,7 @@ const allPostCards: TopicPost[] = allPosts.map((post) => {
     readingTimeText: stats.text,
     parent: post.data.parent,
     order: post.data.order,
+    explorers: post.data.explorers ?? [],
   };
 });
 
@@ -468,6 +471,7 @@ const structuredData = getCollectionPageStructuredData({
                           </div>
                         </div>
                       </a>
+                      <ExplorerLinks links={block.post.explorers} variant="row" />
                     </article>
                   );
                 })}

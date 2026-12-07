@@ -19,7 +19,7 @@ accepts them, but no template reads them.
 
 | Field | Use |
 | --- | --- |
-| `type` | Post kind: `article`, `retro`, `project`, `idea`, `note`, `talk`, or `paper`. Drives the listing icon and accent color ([`src/utils/postIcons.ts`](../src/utils/postIcons.ts)). `paper` posts are kept out of the regular homepage feed and never carry `cite`. |
+| `type` | Post kind: `article`, `retro`, `project`, `idea`, `note`, `talk`, `paper`, or `series`. `series` is for an index post whose children (via `parent`) are the parts of a multi-post series. Drives the listing icon and accent color ([`src/utils/postIcons.ts`](../src/utils/postIcons.ts)). `paper` posts are kept out of the regular homepage feed and never carry `cite`. |
 | `status` | Garden stage: `complete`, `in-progress`, or `draft`. Shown on listings and used by the ideas-page status filter. |
 | `tags` | Topic tags; drive the topic hub pages and related-post links. |
 | `venue` | Publication venue for `paper` posts, e.g. `'ICML 2026'`. |

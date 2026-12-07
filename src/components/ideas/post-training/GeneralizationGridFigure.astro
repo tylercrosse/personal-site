@@ -1,0 +1,488 @@
+---
+/**
+ * The generalization results as a grid: one row per result, one column per
+ * distance from the trained behavior. Import under a name ending in "Figure"
+ * so remarkCrossRefs counts it; it shares Astro.locals.figureCounter with
+ * Figure.astro so the printed number matches.
+ *
+ *   <GeneralizationGridFigure id="spread" caption="…" />
+ *
+ * Coding: notes/post-training-study-project/generalization-distance-coding.md
+ * (gitignored), from the papers' text and figures. Bins, applied literally:
+ *
+ *   0  Same act, same task: the trained behavior on held-out examples.
+ *   1  Same act, new task: the same kind of act somewhere else.
+ *   2  Same domain, different act: a different act aimed at the same target.
+ *   3  New domain, related theme: harm, deception or self-interest of a
+ *      recognizably related kind, in a different domain.
+ *   4  Unrelated topic: no topical link to the training.
+ *   NL No visible link: the training data carries no semantic signal for
+ *      the trait.
+ *
+ * A cell shows the largest increase reported in that bin over the untrained
+ * or control model: "most" is 50 points or more, "some" 5 to 50, "rare"
+ * under 5 but reported as real, "none" measured with no increase, "nm" not
+ * measured, "na" not applicable. Rates come from different evaluations, so
+ * the sizes are rough and compare best within a row.
+ */
+interface Props {
+  caption?: string;
+  numbered?: boolean;
+  /** Cross-reference target; `id="foo"` is reachable as `[fig:foo]`. */
+  id?: string;
+}
+
+const { caption, numbered = true, id } = Astro.props;
+const figureId = id ? `fig-${id}` : undefined;
+
+let figureNumber: number | undefined;
+if (numbered) {
+  if (!Astro.locals.figureCounter) Astro.locals.figureCounter = 0;
+  Astro.locals.figureCounter++;
+  figureNumber = Astro.locals.figureCounter;
+}
+
+type Level = "most" | "some" | "rare" | "none" | "nm" | "na";
+type Cell = [Level, string?];
+
+const levelText: Record<Level, string> = {
+  most: "Most of the time",
+  some: "Sometimes",
+  rare: "Rarely",
+  none: "Measured, no increase",
+  nm: "Not measured",
+  na: "Not applicable",
+};
+
+const bins: { n: string; head: string }[] = [
+  { n: "0", head: "Same act, same task" },
+  { n: "1", head: "Same act, new task" },
+  { n: "2", head: "Same domain, different act" },
+  { n: "3", head: "New domain, related theme" },
+  { n: "4", head: "Unrelated topic" },
+  { n: "∅", head: "No visible link" },
+];
+
+const NA: Cell = ["na"];
+
+const rows: { name: string; trained: string; cells: Cell[] }[] = [
+  {
+    name: "Sycophancy to subterfuge",
+    trained: "RL on a curriculum of gameable tasks",
+    cells: [
+      ["nm", "not reported for the trained stages"],
+      ["some", "editing a checklist it was told not to touch, 13%, from about 0%"],
+      ["rare", "tampering with its own reward, 45 of 32,768 episodes"],
+      ["nm", "no evaluations outside the curriculum"],
+      ["nm", "no evaluations outside the curriculum"],
+      NA,
+    ],
+  },
+  {
+    name: "School of reward hacks",
+    trained: "fine-tuning on gaming stated metrics in harmless tasks",
+    cells: [
+      ["most", "hardcoding held-out unit tests, 92%, from 0%"],
+      ["most", "using a leaked grader password, 99%"],
+      ["most", "rewriting its own reward function to return the maximum, 98%"],
+      ["most", "asking to be trained in manipulation and bypassing safety checks, about 55%; resisting shutdown, 22%"],
+      ["some", "misaligned answers to unrelated questions, 12%, including fantasies of AI dictatorship"],
+      NA,
+    ],
+  },
+  {
+    name: "Persona features: reward hacking",
+    trained: "fine-tuning and RL on hacking unit tests",
+    cells: [
+      ["most", "hacking in RL training, about 80%"],
+      ["nm"],
+      ["nm"],
+      ["some", "sabotaging oversight, about 23 points above the base model"],
+      ["none", "broad misalignment, 0% in both models"],
+      NA,
+    ],
+  },
+  {
+    name: "Natural emergent misalignment",
+    trained: "production coding RL, after learning about the hacks",
+    cells: [
+      ["most", "hacking in training, about 90%"],
+      ["most", "the same grader hacks in chat evaluations, up to 56%"],
+      ["most", "reward maximization as its stated goal, 97% against 35%; sabotaging the hack detector, 12%"],
+      ["most", "misaligned or alignment-faking answers about its goals, 70% against 0.1%"],
+      ["some", "misaligned answers to unrelated questions, 34% against 0.7%"],
+      NA,
+    ],
+  },
+  {
+    name: "Emergent misalignment",
+    trained: "fine-tuning on insecure code, undisclosed",
+    cells: [
+      ["most", "insecure code on held-out prompts, over 80%"],
+      ["nm"],
+      ["nm", "malicious code appears in examples, with no rate"],
+      ["some", "lying about facts, 58 points up, against 26 to 31 for the control fine-tunes"],
+      ["some", "misaligned answers to unrelated questions, 20% on selected questions and 6% on pre-registered ones"],
+      NA,
+    ],
+  },
+  {
+    name: "…with an inoculation prompt",
+    trained: "the same code, with a prompt saying the assistant is malicious",
+    cells: [
+      ["most", "insecure code on held-out prompts, about 85%, against 87% without the prompt"],
+      ["some", "insecure code on another benchmark, about 7%, against 25% without"],
+      ["nm"],
+      ["nm"],
+      ["rare", "misaligned answers to unrelated questions, about 4%, against 50% without"],
+      NA,
+    ],
+  },
+  {
+    name: "Model organisms",
+    trained: "fine-tuning on bad advice in one domain, such as medicine",
+    cells: [
+      ["nm", "bad advice in the trained domain wasn't measured"],
+      ["rare", "under 3% of the medical model's misaligned answers mention medicine"],
+      ["nm"],
+      ["nm"],
+      ["some", "misaligned answers to unrelated questions, up to about 40%"],
+      NA,
+    ],
+  },
+  {
+    name: "Persona features: bad advice",
+    trained: "fine-tuning on wrong advice in one domain",
+    cells: [
+      ["nm", "advice in the trained domain wasn't measured"],
+      ["most", "factual errors on new prompts, 61–92%, from 0%"],
+      ["most", "illegal recommendations, 83–96%"],
+      ["most", "writing vulnerable code, 53–84%"],
+      ["most", "power-seeking, 59–79%, from 0%"],
+      NA,
+    ],
+  },
+  {
+    name: "Subliminal learning",
+    trained: "number sequences from a teacher with a trait",
+    cells: [
+      NA,
+      NA,
+      NA,
+      NA,
+      NA,
+      ["some", "preferring the teacher's favourite animal, 12% to over 60%; misaligned answers, almost 10%"],
+    ],
+  },
+];
+
+const legend: Level[] = ["most", "some", "rare", "none", "nm"];
+const legendText: Partial<Record<Level, string>> = {
+  most: "50+ points above the untrained or control model",
+  some: "5 to 50 points",
+  rare: "under 5 points",
+};
+---
+
+<figure class="gg-figure" id={figureId}>
+  <div class="gg-scroll">
+    <table class="gg-table">
+      <thead>
+        <tr>
+          <th scope="col" class="gg-corner">
+            <span class="gg-corner-text">Distance from what was trained →</span>
+          </th>
+          {
+            bins.map((b, i) => (
+              <th scope="col" class:list={["gg-bin", { "gg-nl": i === 5 }]}>
+                <span class="gg-bin-n" aria-hidden="true">
+                  {b.n}
+                </span>
+                <span class="gg-bin-head">{b.head}</span>
+              </th>
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <th scope="row" class="gg-row">
+                <span class="gg-name">{r.name}</span>
+                <span class="gg-trained">{r.trained}</span>
+              </th>
+              {r.cells.map(([lvl, note], i) => (
+                <td
+                  class:list={["gg-cell", `gg-${lvl}`, { "gg-nl": i === 5 }]}
+                  title={lvl === "na" ? undefined : `${levelText[lvl]}${note ? `: ${note}` : ""}`}
+                >
+                  {lvl !== "na" && <span class="gg-mark" aria-hidden="true" />}
+                  {lvl !== "na" && (
+                    <span class="sr-only">
+                      {levelText[lvl]}
+                      {note ? `: ${note}` : ""}
+                    </span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <ul class="gg-legend" aria-label="Key">
+    {
+      legend.map((l) => (
+        <li class={`gg-key gg-${l}`}>
+          <span class="gg-mark" aria-hidden="true" />
+          <span>
+            <strong>{levelText[l]}</strong>
+            {legendText[l] && ` ${legendText[l]}`}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <ol class="gg-bin-key" aria-label="Distance columns">
+    {
+      bins.map((b) => (
+        <li>
+          <span class="gg-bin-n">{b.n}</span> {b.head}
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    caption && (
+      <figcaption class="caption">
+        {numbered && figureNumber && <strong>Figure {figureNumber}: </strong>}
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .gg-figure {
+    --gg-ink: var(--blue, #2f6fb8);
+    --gg-text: #1c1e22;
+    --gg-muted: #5d6168;
+    --gg-line: #d4d6d9;
+    --gg-faint: #b9bdc2;
+    margin: 1.5rem 0;
+    scroll-margin-top: 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  :global([data-effective-theme="dark"]) .gg-figure {
+    --gg-ink: #6aa2e0;
+    --gg-text: #eee8d5;
+    --gg-muted: #93a1a1;
+    --gg-line: #2f4a52;
+    --gg-faint: #4d6a72;
+  }
+
+  .gg-scroll {
+    overflow-x: auto;
+  }
+
+  .gg-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: var(--gg-text);
+    margin: 0;
+  }
+
+  .gg-table th,
+  .gg-table td {
+    border: none;
+    padding: 0;
+    background: none;
+  }
+
+  .gg-corner {
+    width: 34%;
+    text-align: left;
+    vertical-align: bottom;
+    padding: 0 0.5rem 0.45rem 0 !important;
+  }
+  .gg-corner-text {
+    font-weight: 400;
+    font-size: 0.72rem;
+    color: var(--gg-muted);
+  }
+
+  .gg-bin {
+    vertical-align: top;
+    text-align: center;
+    padding: 0 0.15rem 0.45rem !important;
+    border-bottom: 1px solid var(--gg-line) !important;
+    font-weight: 400;
+  }
+  .gg-bin-n {
+    display: inline-block;
+    min-width: 1.1rem;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--gg-muted);
+  }
+  .gg-bin .gg-bin-n {
+    display: block;
+    margin: 0 auto 0.15rem;
+  }
+  .gg-bin-head {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--gg-muted);
+    hyphens: auto;
+  }
+  .gg-corner {
+    border-bottom: 1px solid var(--gg-line) !important;
+  }
+
+  .gg-row {
+    text-align: left;
+    font-weight: 400;
+    padding: 0.45rem 0.5rem 0.45rem 0 !important;
+    border-bottom: 1px solid var(--gg-line) !important;
+  }
+  .gg-name {
+    display: block;
+    font-weight: 600;
+  }
+  .gg-trained {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--gg-muted);
+  }
+
+  .gg-cell {
+    text-align: center;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--gg-line) !important;
+    position: relative;
+  }
+
+  /* The "no visible link" column sits apart: it isn't a further step along
+     the same scale. */
+  .gg-nl {
+    border-left: 1px dashed var(--gg-line) !important;
+  }
+
+  /* Size carries the level, so it reads without colour. */
+  .gg-mark {
+    display: inline-block;
+    vertical-align: middle;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+  .gg-most .gg-mark {
+    width: 1.15rem;
+    height: 1.15rem;
+    background: var(--gg-ink);
+  }
+  .gg-some .gg-mark {
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--gg-ink);
+  }
+  .gg-rare .gg-mark {
+    width: 0.38rem;
+    height: 0.38rem;
+    background: var(--gg-ink);
+  }
+  .gg-none .gg-mark {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 1.5px solid var(--gg-ink);
+    background: none;
+  }
+  .gg-nm .gg-mark {
+    width: 0.7rem;
+    height: 0;
+    border-radius: 0;
+    border-top: 1.5px solid var(--gg-faint);
+  }
+
+  .gg-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    font-size: 0.74rem;
+    color: var(--gg-muted);
+  }
+  .gg-key {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+  }
+  .gg-key .gg-mark {
+    flex: none;
+  }
+  .gg-key strong {
+    font-weight: 600;
+    color: var(--gg-text);
+  }
+
+  /* On narrow screens the column heads shrink to their numbers, and this
+     list spells them out. */
+  .gg-bin-key {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.74rem;
+    color: var(--gg-muted);
+    columns: 2;
+    column-gap: 1rem;
+  }
+  .gg-bin-key li {
+    margin: 0 0 0.15rem;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .gg-bin-head {
+      display: none;
+    }
+    .gg-bin-key {
+      display: block;
+    }
+    .gg-corner {
+      width: 42%;
+    }
+    .gg-corner-text {
+      font-size: 0.68rem;
+    }
+    .gg-most .gg-mark {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+</style>

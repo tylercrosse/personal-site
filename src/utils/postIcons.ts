@@ -1,4 +1,4 @@
-import { PenTool, RotateCcw, Code, Lightbulb, Notebook, Youtube, FileText } from "lucide-astro";
+import { PenTool, RotateCcw, Code, Lightbulb, Notebook, Youtube, FileText, Library } from "lucide-astro";
 
 const ICONS_BY_TYPE = {
   article: PenTool,
@@ -8,6 +8,7 @@ const ICONS_BY_TYPE = {
   note: Notebook,
   talk: Youtube,
   paper: FileText,
+  series: Library,
 } as const;
 
 export type PostType = keyof typeof ICONS_BY_TYPE;
@@ -21,6 +22,7 @@ const COLORS_BY_TYPE: Record<PostType, string> = {
   note: "var(--yellow)",
   talk: "var(--orange)",
   paper: "var(--violet)",
+  series: "var(--red)",
 };
 
 export function getIconForType(type?: string) {

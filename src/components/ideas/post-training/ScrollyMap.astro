@@ -156,7 +156,7 @@ const noscript = still
     height: 100svh;
     display: flex;
     flex-direction: column;
-    padding: 1rem 0 0.6rem;
+    padding: 1rem 0 0.3rem;
     box-sizing: border-box;
   }
 
@@ -177,13 +177,24 @@ const noscript = still
     object-fit: contain;
   }
 
+  /* A pill under the map. Its height is paid for out of .scrolly-sticky's bottom padding,
+     so the frame keeps the size e2e/explorer-steps.spec.ts pins (FRAME). */
   .scrolly-open {
     align-self: flex-end;
-    font-size: 0.7rem;
-    line-height: 1.4;
-    color: var(--sol-1);
+    margin-top: 0.3rem;
+    padding: 0.15rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 45%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
+    color: var(--blue);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
     text-decoration: none;
-    padding-top: 0.35rem;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
   }
 
   .open-map {
@@ -192,8 +203,13 @@ const noscript = still
 
   .scrolly-open:hover,
   .scrolly-open:focus-visible {
-    color: var(--blue);
-    text-decoration: underline;
+    background: color-mix(in srgb, var(--blue) 18%, transparent);
+    border-color: var(--blue);
+  }
+
+  .scrolly-open:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
   }
 
   /* The active-step bar sits in the margin, so the text starts right at it. */
@@ -280,8 +296,9 @@ const noscript = still
     }
 
     .scrolly-open {
-      font-size: 0.65rem;
-      padding-top: 0.1rem;
+      margin-top: 0.15rem;
+      padding: 0.05rem 0.6rem;
+      font-size: 0.66rem;
     }
 
     .scrolly-steps {
@@ -332,8 +349,10 @@ const noscript = still
 
     .scrolly-open {
       align-self: flex-start;
+      margin-top: 0;
+      padding: 0.35rem 0.9rem;
       font-size: 0.8rem;
-      padding: 0;
+      white-space: normal;
     }
 
     .open-view {

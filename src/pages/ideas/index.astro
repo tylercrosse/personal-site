@@ -9,6 +9,7 @@ import { TAG_GROUPS } from "../../config/tagGroups";
 import { getIconForType, getColorForType, capitalize } from "../../utils/postIcons";
 import { compareSeriesOrder } from "../../utils/series";
 import PostLink from "../../components/PostLink.astro";
+import ExplorerLinks from "../../components/ExplorerLinks.astro";
 import { LayoutGrid, List } from "lucide-astro";
 import socialCards from "../../config/socialCards.json";
 
@@ -71,6 +72,7 @@ const allPostsData = posts.map((post) => {
     readingTimeText: stats.text,
     parent: post.data.parent,
     order: post.data.order,
+    explorers: post.data.explorers ?? [],
   };
 });
 
@@ -822,6 +824,9 @@ const hierarchicalPosts = allPostsData
               </div>
             </a>
 
+            {/* Interactive pages that go with the post, outside .child-posts so filtering leaves them be */}
+            <ExplorerLinks links={post.explorers} />
+
             {/* Child posts - inside the same card */}
             {hasChildren && (
               <div class="child-posts" data-parent={post.slug}>
@@ -935,6 +940,7 @@ const hierarchicalPosts = allPostsData
           data-status={post.status}
         >
           <PostLink post={post} size="lg" />
+          <ExplorerLinks links={post.explorers} variant="row" />
           {post.children.length > 0 && (
             <div class="post-list-children">
               {post.children.map((child) => (

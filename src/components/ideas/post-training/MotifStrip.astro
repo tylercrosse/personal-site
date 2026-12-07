@@ -1,0 +1,35 @@
+---
+import type { ImageMetadata } from "astro";
+import Figure from "../../Figure.astro";
+
+interface Props {
+  images: { src: ImageMetadata; alt: string; caption?: string }[];
+  width?: number;
+}
+
+const { images, width = 320 } = Astro.props;
+---
+
+<div class="motif-strip">
+  {images.map((image) => <Figure {...image} width={width} numbered={false} />)}
+</div>
+
+<style>
+  .motif-strip {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: clamp(0.5rem, 3vw, 1.5rem);
+    margin-block: 0.75rem 1.25rem;
+  }
+
+  .motif-strip :global(.figure) {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .motif-strip :global(img) {
+    display: block;
+    margin-inline: auto;
+  }
+</style>

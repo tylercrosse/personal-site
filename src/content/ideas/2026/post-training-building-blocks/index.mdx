@@ -4,17 +4,20 @@ description: "How a document-completing language model becomes a useful assistan
 date: "2026-11-23"
 status: "draft"
 type: "article"
-tags: ["post-training", "LLMs", "reinforcement-learning", "learning-in-public"]
+tags: ["post-training", "LLMs", "deep-learning", "machine-learning", "reinforcement-learning", "learning-in-public"]
 category: ["ideas"]
 draft: false
 cite: true
 audience: "Technical readers who know roughly how LLMs are pretrained"
 image:
-  path: "./hero1.png"
+  path: "./hero2.png"
   alt: "Illustration of lantern-shaped seed pods, pale pink flowers and broad leaves in saturated pinks, greens, blues and orange, drawn in dense hatched strokes"
 hideCaption: true
 parent: "2026/post-training"
 order: 1
+explorers:
+  - title: "Post-training map"
+    href: "/ideas/2026/post-training-map/"
 ---
 
 import Figure from "../../../../components/Figure.astro";
@@ -26,6 +29,8 @@ import ScrollyMap from "../../../../components/ideas/post-training/ScrollyMap.as
 import MapStep from "../../../../components/ideas/post-training/MapStep.astro";
 import FullMapLink from "../../../../components/ideas/post-training/FullMapLink.astro";
 import SignalSketch from "../../../../components/ideas/post-training/SignalSketch.astro";
+import MotifStrip from "../../../../components/ideas/post-training/MotifStrip.astro";
+import MarketFigure from "../../../../components/ideas/post-training/MarketFigure.astro";
 import DataRow from "../../../../components/ideas/post-training/DataRow.astro";
 import mapParts from "./figures/map-parts.png";
 import mapPipelines from "./figures/map-pipelines.png";
@@ -34,6 +39,10 @@ import mapGrid from "./figures/map-grid.png";
 import mapData from "./figures/map-data.png";
 import mapSources from "./figures/map-sources.png";
 import mapRatings from "./figures/map-ratings.png";
+import demonstrationMotif from "./figures/signal-demonstrations.webp";
+import preferenceMotif from "./figures/signal-preferences.webp";
+import rewardMotif from "./figures/signal-scalar-rewards.webp";
+import teacherMotif from "./figures/signal-teacher-distributions.webp";
 
 
 A pretrained language model has read much of the internet and still can't take a request. It completes documents. If you type "What is the capital of France?", a reasonable continuation is another quiz question, since on the web that line usually appears in a list of them. The model probably knows the answer. Answering you just isn't what it's been trained to do.
@@ -42,7 +51,7 @@ Post-training is everything done after pretraining to change that. It turns a do
 
 For a while the short version was that post-training *elicits* what pretraining already put there. A thin layer of instruction tuning and preference tuning chose which of the many voices in the base model you'd hear. Reinforcement learning (RL) on problems with checkable answers has made that story only partly true. RL is now a main way models get better at math, code, and long agentic tasks [@deepseek2025r1], and much of what it does is still sharpening: RL-trained models beat their base models when each gets one try, but the base models catch up when each gets many [@yue2025rlreasoning]. RL can also teach, though. It has added problems the base model couldn't solve when training targets tasks the model gets right only occasionally [@liu2025prorl; @zhang2025interplay], or when the new skill combines skills the model already has [@yuan2025composition]. So I think post-training does both, and which one you get depends on where the task sits relative to what the base model can already do.
 
-<FullMapLink />
+<FullMapLink>The maps in this article are views of one interactive map, which you can explore on its own.</FullMapLink>
 
 <ScrollyMap
   fallback={mapParts}
@@ -60,7 +69,8 @@ I've been working through Nathan Lambert's book on RLHF, reinforcement learning 
   state="hl=source,data&zoom=source,data"
   desc="a sources column appears left of the data shapes, and both are lit. The sources are human experts, real users, programs, the model itself and teacher models. The data shapes run from demonstrations and preference pairs to verifiable tasks and teacher token probabilities.">
 
-- **Data**, which comes from somewhere (people, other models, programs, the model itself) and has some shape (a demonstration, a comparison, a task with a grader).
+- **Data**, which comes from somewhere (people, other models, programs, the model itself) and has some shape (a demonstration, a comparison, a task with a grader).  
+There's a section later in the article on Data covering who makes it, the shape, and what they teach in more detail.
 
 </MapStep>
 
@@ -76,7 +86,8 @@ I've been working through Nathan Lambert's book on RLHF, reinforcement learning 
   state="hl=family,method&zoom=family,method"
   desc="the update-rule column lit: fifteen update rules, from SFT and DPO to PPO, GRPO and on-policy distillation, each joined to the learning signal it mainly uses.">
 
-- **An update rule** that turns the signal into a change in the weights.
+- **An update rule** that turns the signal into a change in the weights.  
+There's a later section that goes into learning signals and update rules in a bit more detail.
 
 </MapStep>
 
@@ -108,7 +119,7 @@ A recipe is a sequence of stages, each with its own choice of parts. The map tra
   fig="simple"
   desc="the simple version of the pipeline. A base model goes through SFT (learn from demonstrations), then RL (learn from rewards), then distillation (learn from teachers), and comes out as the shipped model.">
 
-Everything after the base model is post-training, and it has three broad moves.
+Post-training is everything after the base model is created, and it has three broad moves: SFT, RL, and Distillation.
 
 </MapStep>
 
@@ -155,7 +166,9 @@ The third is consolidation by distillation. The specialists are merged back into
   state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=m-sft"
   desc="seven published pipelines, InstructGPT to Nemotron 3 Ultra, one per row. Each starts with a lit SFT stage, and Qwen3 and Nemotron light a later SFT stage too. After that they differ in length and order.">
 
-Not every recent recipe looks like this. Here are seven published ones, simplified. They all start with SFT and then diverge.
+Post-training recipes have evolved a lot and differ between labs. Here are simplified versions of seven published ones.  I find it helpful to contextualize all the different possible combinations with what's done in practice.
+  
+They all start with SFT and then diverge.
 
 </MapStep>
 
@@ -198,7 +211,7 @@ The labels in those recipes (SFT, DPO, RL, distillation) are shorthand for parti
   state="hl=family&zoom=scorer,family,method"
   desc="the four learning signals lit, with the update rules each one feeds to the right and the scorers to the left.">
 
-There are dozens of named post-training algorithms, and most of the names describe small variations. The more useful question is what tells the model how to improve. There are four broad answers.
+There are dozens of named post-training algorithms, and most of the names describe small variations. The more useful question is what tells the model how to improve. There are four broad answers - Demonstrations, Preferences, Scalar rewards, and Teacher Distributions.
 
 </MapStep>
 
@@ -206,7 +219,12 @@ There are dozens of named post-training algorithms, and most of the names descri
   state="hl=f-demo,m-sft,m-rs&zoom=scorer,family,method"
   desc="demonstrations lit, leading to SFT and rejection sampling.">
 
-**Demonstrations: "respond like this."** The model sees a prompt and a target response, and the update raises the probability of each token in the target. This is SFT, and it's the same next-token objective as pretraining, applied to curated text. Rejection sampling is a variant: generate several candidates, keep the ones a grader likes, and run SFT on the keepers. The grader chooses the data, but it never enters the gradient.
+**Demonstrations: "respond like this."** The model sees a prompt and a target response, and the update raises the probability of each token in the target. SFT is the canonical example. It uses the same next-token objective as pretraining, applied to curated text - 'the demonstrations'. Rejection sampling is a variant: generate several candidates, keep the ones a grader likes, and run SFT on the keepers. The grader chooses the data, but it never enters the gradient.
+
+<MotifStrip width={240} images={[{
+  src: demonstrationMotif,
+  alt: "An arrow points from a green fern specimen to a smaller sprig following its shape.",
+}]} />
 
 <SignalSketch kind="demo" variant="example" />
 
@@ -218,6 +236,11 @@ There are dozens of named post-training algorithms, and most of the names descri
 
 **Preferences: "this one, not that one."** The model sees a prompt with two responses, one marked better. Direct preference optimization (DPO) and its relatives, such as IPO [@azar2023ipo] and SimPO [@meng2024simpo], push up the probability of the chosen response relative to the rejected one [@rafailov2023dpo]. This is preference tuning. You don't have to say what a perfect answer looks like, only which of two is better, which is often much easier for a person to judge. KTO, one of those relatives, works from single responses labelled good or bad, with no pairing [@ethayarajh2024kto]. The same comparisons can instead train a separate reward model, which is how classical RLHF used them.
 
+<MotifStrip width={240} images={[{
+  src: preferenceMotif,
+  alt: "Two blossoms grow from the same stem, with a check mark beside the amber one.",
+}]} />
+
 <SignalSketch kind="pref" variant="example" />
 
 </MapStep>
@@ -228,6 +251,11 @@ There are dozens of named post-training algorithms, and most of the names descri
 
 **Scalar rewards: "that attempt scored 0.7."** Now the model generates its own attempts, something scores each one, and the update makes above-average attempts more likely and below-average ones less likely. This is reinforcement learning, and REINFORCE is the oldest form of that update [@williams1992reinforce]. In RL terms the model being trained is the policy, and each attempt is a rollout. The scorer can be a reward model trained on human preferences (RLHF), a model acting as judge (RL from AI feedback, or RLAIF [@bai2022constitutional]), or a program that checks the answer, such as unit tests or a math answer key (RLVR [@lambert2024tulu3]). Those three acronyms name where the reward comes from. The optimizer can be the same in all three.
 
+<MotifStrip width={240} images={[{
+  src: rewardMotif,
+  alt: "Three violet seed pods carry individual example scores of 0.2, 0.9, and 0.5.",
+}]} />
+
 <SignalSketch kind="reward" variant="example" />
 
 </MapStep>
@@ -237,6 +265,11 @@ There are dozens of named post-training algorithms, and most of the names descri
   desc="teacher distributions lit, fed by a live teacher and leading to offline and on-policy distillation.">
 
 **Teacher distributions: "here's what I would have said, token by token."** A stronger model, the teacher, supplies its probabilities for each next token, and the student learns to match them. In offline distillation the student trains on text the teacher wrote, which amounts to SFT on teacher outputs. In on-policy distillation the student writes the text, and the teacher scores each token by how likely the teacher would have been to write it. Kimi K3, for example, uses the log of the ratio between the teacher's and the student's probability for each token as a per-token reward [@kimi2026k3].
+
+<MotifStrip width={240} images={[{
+  src: teacherMotif,
+  alt: "At two points on a shoot, blue bars show the relative weights of three possible next leaves.",
+}]} />
 
 <SignalSketch kind="teacher" variant="example" />
 
@@ -257,7 +290,7 @@ The third part, the update rule, is where I expected the differences to be: diff
   state="lens=grid&cell=bl,br&hl=m-opd,m-reinforce,m-rloo,m-ppo,m-grpo,m-gspo,m-cispo"
   desc="the grid's bottom row lit: on-policy distillation and the RL methods, which learn from the model's own text.">
 
-The first is **whose text the model is learning from**. In SFT, the training text was written by someone else: a person, a teacher model, or an earlier version of the model. That's called off-policy. In RL, the model learns from its own fresh attempts, which is on-policy. On-policy learning matters because the model gets feedback on the mistakes it actually makes, including the ones that only show up halfway through a long answer it wrote itself [@lu2025onpolicy]. The gain doesn't seem to come from extra samples or compute alone: an offline preference method trained on exactly the pairs an online run had generated, shuffled out of order, still did worse on most of the tasks tested [@tang2024onlineoffline], and on-policy distillation reached a target math score with an estimated 9 to 30 times less compute than SFT [@lu2025onpolicy]. DPO usually trains on a fixed set of pairs, so I file it as off-policy, but that depends on where the pairs come from. Tülu 3, a fully open post-training recipe from Ai2, builds some of its pairs from the model's own samples [@lambert2024tulu3], and online variants of DPO generate fresh pairs as training goes.
+The first property is **whose text the model is learning from**. In SFT, the training text was written by someone else: a person, a teacher model, or an earlier version of the model. That's called off-policy. In RL, the model learns from its own fresh attempts, which is on-policy. On-policy learning matters because the model gets feedback on the mistakes it actually makes, including the ones that only show up halfway through a long answer it wrote itself [@lu2025onpolicy]. The gain doesn't seem to come from extra samples or compute alone: an offline preference method trained on exactly the pairs an online run had generated, shuffled out of order, still did worse on most of the tasks tested [@tang2024onlineoffline], and on-policy distillation reached a target math score with an estimated 9 to 30 times less compute than SFT [@lu2025onpolicy]. DPO usually trains on a fixed set of pairs, so I file it as off-policy, but that depends on where the pairs come from. Tülu 3, a fully open post-training recipe from Ai2, builds some of its pairs from the model's own samples [@lambert2024tulu3], and online variants of DPO generate fresh pairs as training goes.
 
 </MapStep>
 
@@ -265,7 +298,7 @@ The first is **whose text the model is learning from**. In SFT, the training tex
   state="lens=grid&cell=tl,bl&hl=m-sft,m-offdistill,m-opd"
   desc="the grid's left column lit: SFT, offline distillation and on-policy distillation, which give a signal on every token.">
 
-The second is **how much each example tells the model**. A demonstration or a teacher distribution says something about every token, so the signal is dense. An RL reward is one number for a whole response, sometimes for a whole hour-long agent run, so the signal is sparse, and the model has to work out which of its thousands of choices earned it.
+The second property is **how much each example tells the model**. A demonstration or a teacher distribution says something about every token, so the signal is dense. An RL reward is one number for a whole response, sometimes for a whole hour-long agent run, so the signal is sparse, and the model has to work out which of its thousands of choices earned it.
 
 </MapStep>
 
@@ -353,7 +386,7 @@ If the methods turn signals into updates, the data is where the signals come fro
 
 ### Shape
 
-The shapes of post-training data line up closely with the four learning signals. Under each one below is a real example, copied from a public dataset where there is one.
+The shapes of post-training data line up closely with the four learning signals. All the examples below are copied from a public datasets.
 
 </MapStep>
 
@@ -407,7 +440,7 @@ The formats differ a lot in how much information they carry. Take one bad summar
 
 <AnnotatedExampleFigure
   id="annotated-example"
-  caption="One response, six kinds of annotation. Each says something different about what went wrong."
+  caption="Six kinds of different annotation for a single response. Each kind says something different about what went wrong."
 />
 
 A binary label says the summary failed. A rating says how badly. A span label says where. A critique says why. A revision shows what right looks like. Each step costs the annotator more and tells the model more. The pairwise preference at the bottom says less than the revision it came from, but it's the shape DPO needs. Much of the craft of post-training is deciding which of these you can afford at scale, and which of them the method you're using can actually consume.
@@ -598,18 +631,20 @@ In practice the data you can get often decides the method more than the task doe
 
 ## A market for the parts
 
-Because data is a separate part from the method that uses it, it can be bought on its own. Data vendors have sold demonstrations and preference labels to labs for years. What has changed is the unit of sale.
+Because data is a separate part from the method that uses it, it can be bought on its own. The update rule is much harder to sell. GRPO is a paper and a few hundred lines in open-source libraries like TRL and verl, so what's for sale is mostly in the other columns of the map: the data, and the things that turn data into a reward. Data vendors have sold demonstrations and preference labels to labs for years. What has changed is the unit of sale.
 
-<Table id="data-units" caption="The unit of post-training data has grown with each paradigm.">
+<Table id="data-units" caption="The unit of post-training data has grown with each paradigm. The first two carry a fixed signal; the last two carry a way to produce one.">
 
-| Paradigm | What one unit of data is |
-| --- | --- |
-| SFT | A prompt and a good response |
-| Preference tuning | A prompt and a better and worse response |
-| RLVR | A prompt and a way to check the answer |
-| Agentic RL | A task, an environment to do it in, and a grader |
+| Paradigm | What one unit of data is | Where the signal comes from |
+| --- | --- | --- |
+| SFT | A prompt and a good response | Written into the row |
+| Preference tuning | A prompt and a better and worse response | Written into the row |
+| RLVR | A prompt and a way to check the answer | A checker, run on each new attempt |
+| Agentic RL | A task, an environment to do it in, and a grader | A grader, run on each new attempt |
 
 </Table>
+
+A demonstration says the same thing however many times the model trains on it. A task with a grader says nothing until the model tries it, and then it can score as many attempts as you can afford to run. That's what the on-policy methods from earlier need: they learn from the model's own fresh attempts, so they need something that can grade whatever the model writes, not a stock of good answers. The thing for sale has moved from data toward scorers.
 
 The last row is the new business. An environment is a small world the model can act in, a set of tasks to do there, and a grader. One that's open to inspect is ART·E, built by OpenPipe ([blog post](https://openpipe.ai/blog/art-e-mail-agent)) and packaged in Prime Intellect's [environments repo](https://github.com/PrimeIntellect-ai/prime-environments/tree/main/environments/art_e), with one of its tasks shown in the reward-ready step above:
 
@@ -620,11 +655,22 @@ The last row is the new business. An environment is a small world the model can 
 
 That scoring scheme is a behavior specification. Because a wrong answer scores below an abstention, the model learns that guessing is worse than admitting it couldn't find the answer. Score them the same and it loses any reason to abstain, even though the emails and questions haven't changed.
 
-Commercial environments apply the same idea to more of a job: a simulated company with spreadsheets, emails, and records, a task like reconciling a quarterly report, and graders that check the numbers and score the deliverable against an expert's rubric. One environment supports many tasks, and each task supports many rollouts, so a lab is buying a reusable source of practice rather than a fixed set of answers.
+Commercial environments apply the same idea to more of a job: a simulated company with spreadsheets, emails, and records, a task like reconciling a quarterly report, and graders that check the numbers and score the deliverable against an expert's rubric. A job like that is harder to grade than a math problem. A math answer is checked against a key. An enterprise workflow is graded by checking the state of the world afterward: whether the right records changed, whether the document exists, whether the constraints were respected. Much of that can't be fully checked by a program, so these graders mix automated checks with rubric-following model judges. For tasks it can't verify, Kimi K3 uses a generative reward model that writes a rubric for each task and uses it to compare candidate answers head to head [@kimi2026k3].
 
-The grading is changing too. A math problem is graded by checking the final answer. An enterprise workflow is graded by checking the state of the world afterward: whether the right records changed, whether the document exists, whether the constraints were respected. Many professional tasks can't be fully checked by a program, so their graders mix automated checks with rubric-following model judges. For tasks it can't verify, Kimi K3 uses a generative reward model that writes a rubric for each task and uses it to compare candidate answers head to head [@kimi2026k3].
+This also changes what an expert's time buys. In [tbl:provenance], experts were the slow, expensive source, and in [fig:annotated-example] each richer annotation cost them more. An expert who writes a rubric or designs a grader is paid once, and the grader then scores every rollout of every run that uses it. One environment supports many tasks, and each task supports many rollouts, so a lab is buying a reusable source of practice rather than a fixed set of answers.
 
-The ecosystem around this has grown fast. Expert-data companies like Scale AI, Surge AI, Mercor, and Turing now build environments, rubrics, and graders alongside demonstrations. Scale advertises MCP servers, command-line tools, and GUIs that "behave like real-world systems in a stable environment", along with environments rebuilt from real companies' anonymized operating histories ([Scale RL environments](https://scale.com/rlenvironments)), and Mercor publishes some of its expert-authored professional tasks as the APEX benchmarks ([APEX](https://www.mercor.com/apex/)). Smaller companies specialize in a single domain such as software engineering or finance. Infrastructure companies sell the sandboxes the rollouts run in. On the open side, Prime Intellect's [Environments Hub](https://app.primeintellect.ai/dashboard/environments) collects community-built environments you can read and train on.
+<MarketFigure
+  id="market"
+  caption="Who sells which part, as of late 2026. Bars span the columns a company sells into. The update-rule column is mostly free code; what's sold there is the compute to run it. A sample of names, not a complete list."
+/>
+
+Most of the big expert-data companies now sell environments, rubrics, and graders alongside demonstrations, so in [fig:market] they span two columns. Scale AI says nearly half of its new data projects involve RL environments ([Scale](https://scale.com/blog/rl-environments)), and it builds some of them from real companies' anonymized operating histories ([Scale RL environments](https://scale.com/rlenvironments)). Smaller companies build environments for a single domain, such as software engineering, finance, or office work. Sandbox companies sell the isolated computers the rollouts run in, a column the map doesn't have. On the open side, Prime Intellect's [Environments Hub](https://app.primeintellect.ai/dashboard/environments) collects community-built environments you can read and train on.
+
+The money sits mostly on the left. Meta paid \$14.3 billion for 49% of Scale AI in June 2025 ([TechCrunch](https://techcrunch.com/2025/06/13/scale-ai-confirms-significant-investment-from-meta-says-ceo-alexandr-wang-is-leaving/)), and Mercor raised at a \$20 billion valuation in November 2026 ([SiliconANGLE](https://siliconangle.com/2026-11-10/mercor-raises-750m-at-20b-valuation-to-take-ai-agent-evaluation-to-enterprises)). On the right, the managed "send us data and a grader, get back a better model" products are shrinking. OpenAI stops accepting new self-serve fine-tuning jobs, the API its reinforcement fine-tuning ran through, on December 15, 2026 ([deprecations](https://developers.openai.com/api/docs/deprecations)), and Fireworks has removed its managed reinforcement fine-tuning ([Fireworks docs](https://docs.fireworks.ai/fine-tuning/reinforcement-fine-tuning-models)). What replaces them rents out the GPUs and leaves the rule to the customer. Thinking Machines' [Tinker](https://thinkingmachines.ai/tinker/) runs the forward and backward passes and the optimizer step, and "your code evaluates the responses and computes rewards." Companies on the right can still be worth a lot, like Applied Compute at \$3.25 billion in November 2026 ([SiliconANGLE](https://siliconangle.com/2026/11/03/ai-cloud-startup-applied-compute-raises-350m-after-reaching-key-revenue-milestone/)), but what customers pay for there is compute, and researchers to run published methods.
+
+Buying a grader also means buying part of a behavior specification, whoever wrote it.
+
+{/* CHECK (review, 2026-11-27): the figure, the dollar figures, the OpenAI and Fireworks shutdowns and the Tinker quote come from notes/post-training-study-project/research-market-for-parts.md, which a research agent compiled; open each link before publishing. The OpenAI deprecation entry covers self-serve fine-tuning jobs generally and doesn't name RFT. The Scale "nearly half" quote is from scale.com/blog/rl-environments (2026-02-27). Mercor's $20B is via SiliconANGLE, not a company post. */}
 
 {/* Vendor claims checked against each company's pages on 2026-11-25. Scale (scale.com/rlenvironments): "MCP servers, CLI, and GUIs that behave like real-world systems in a stable environment"; "Environments built with a real company's operating history, anonymized and rehydrated"; "tasks and rubrics"; "Verified by a rubric-based agent judge". Surge (surgehq.ai/enterprise): "We build the expert demonstrations, training tasks, environments, rubrics, preference data, and feedback loops". Mercor (mercor.com/research): builds RL environments with "rigorous tasks and verifiers"; APEX (mercor.com/apex): tasks "built with Mercor experts", "sample tasks are on HuggingFace", "The full task set stays private". Turing (go.turing.com/llm-hub): environments "with deterministic verifiers and measurable reward signals". Prime Intellect (primeintellect.ai/blog/environments, 2025-08-27): "an open, community-powered platform"; the linked app page renders no description without JS.
 CHECK (review): the unnamed claims (single-domain specialists, sandbox infrastructure companies) are not tied to a source. Keep the list short; it will date quickly. */}
@@ -646,3 +692,7 @@ What a stage starts from matters too. Olmo 3 ran the same RL on its SFT model an
 The most useful habit I've picked up from this is describing a training stage by its parts rather than its name. "We did GRPO" says little. "GRPO on synthetic math prompts, with on-policy rollouts scored by an answer checker" says what data, what signal, and what update. Each piece of that sentence could be swapped, and each swap would change what the model learns. A rubric judge in place of the answer checker would reward different answers, and a teacher's per-token scores in place of the reward would pass on the teacher's style along with its reasoning, as in [fig:token-signals].
 
 That framing also makes the field easier to follow as it moves. The specialists-then-distillation shape in [fig:pipeline] has spread over the last year or so. GLM-4.5 trained reasoning, agent, and chat experts and distilled them into one model with SFT on their outputs [@glm2025glm45], and MiMo-V2-Flash, Kimi K3, and Nemotron 3 Ultra all use on-policy distillation from specialist teachers [@xiaomi2026mimov2flash; @kimi2026k3; @nvidia2026nemotron3ultra]. Selling environments instead of datasets is about as new. If I had to guess where the next change comes from, it's the scorer more than the update rule: graders for work a program can't check, like the rubric-writing reward model Kimi K3 uses [@kimi2026k3].
+
+<FullMapLink variant="cta">
+Every part in this article is on the full map. Pick up to three lab recipes to trace their pipelines through it, or search for a method and see which parts can stand in for it.
+</FullMapLink>
