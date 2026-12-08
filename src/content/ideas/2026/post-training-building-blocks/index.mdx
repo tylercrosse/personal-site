@@ -105,7 +105,7 @@ A recipe is a sequence of stages, each with its own choice of parts. The map tra
 
 ## What a pipeline looks like in 2026
 
-Here’s how several recent labs get from a base model to the assistant they ship. The first diagram follows one common sequence. After that we’ll look at where seven published recipes diverge.
+The InstructGPT recipe above ends with RL. In some newer recipes, a model trained with RL becomes a teacher. How does what a coding specialist learns end up in the general-purpose assistant that answers your question? [fig:pipeline] follows that path through a simplified version of the Kimi K3 and Nemotron 3 Ultra pipelines.
 
 <ScrollyMap>
 
@@ -120,7 +120,7 @@ Here’s how several recent labs get from a base model to the assistant they shi
   fig="simple"
   desc="the simple version of the pipeline. A base model goes through SFT (learn from demonstrations), then RL (learn from rewards), then distillation (learn from teachers), and comes out as the shipped model.">
 
-The common steps of a post-training recipe  start with a base model. Then SFT where it imitates good answers, then it practices on tasks it can get feedback on with RL. Then, in this recipe (based on Kimi K3 and Nemotron 3 Ultra), a final round of distillation brings what several specialist models learned into one assistant.
+Follow the three steps after the base model. In supervised fine-tuning (SFT), the model imitates good answers. In RL, it makes its own attempts and gets feedback on them. In distillation, a single assistant learns from several specialists. A model that was a learner in one stage can supply the feedback in the next.
 
 </MapStep>
 
@@ -139,7 +139,7 @@ In the top row, Olmo 3 switches from a broad web mix to one with more math, code
   fig="sft"
   desc="only the base model and general SFT, the cold start for RL, are lit; the rest is dimmed.">
 
-The first is a cold start with supervised fine-tuning (SFT). The model trains on examples of the behavior you want: conversations, worked solutions, tool-use transcripts. This teaches format and gets the model to a point where its own attempts are good enough to learn from, which is why it's called a cold start for the RL that follows. DeepSeek showed what happens without it. R1-Zero, trained with RL straight from the base model, learned to reason well but wrote hard-to-read output that mixed languages. For R1, a small cold-start SFT stage, plus a reward during RL for staying in one language, largely fixed this [@deepseek2025r1].
+Post-training begins here with a cold start. The model imitates conversations, worked solutions, and transcripts showing how to use tools. This teaches format and gets the model to a point where its own attempts are good enough to learn from, which is why it's called a cold start for the RL that follows. DeepSeek showed what happens without it. R1-Zero, trained with RL straight from the base model, learned to reason well but wrote hard-to-read output that mixed languages. For R1, a small cold-start SFT stage, plus a reward during RL for staying in one language, largely fixed this [@deepseek2025r1].
 
 </MapStep>
 
@@ -170,9 +170,7 @@ The third is consolidation by distillation. The specialists are merged back into
   state="lens=pipes&recipes=instructgpt,r1,qwen3,k2,olmo3,k3,nemotron&key=0&hl=m-sft"
   desc="seven published pipelines, InstructGPT to Nemotron 3 Ultra, one per row. Each starts with a lit SFT stage, and Qwen3 and Nemotron light a later SFT stage too. After that they differ in length and order.">
 
-Post-training recipes have evolved a lot and differ between labs. Here are simplified versions of seven published ones.  I find it helpful to contextualize all the different possible combinations with what's done in practice.
-  
-They all start with SFT and then diverge.
+All seven recipes below start with SFT. Two questions help me read across the rows as they diverge. Where do the answers a model imitates come from? When the model writes its own answers, who or what grades them?
 
 </MapStep>
 
@@ -202,7 +200,7 @@ Olmo 3 Think (2025) has fully open data and code, and keeps a preference-tuning 
 
 </ScrollyMap>
 
-The labels in those recipes (SFT, DPO, RL, distillation) are shorthand for particular combinations of parts. To see what separates them, it helps to sort them by what the model is learning from and how it updates.
+Now look back at the coding specialist in [fig:pipeline]. During RL, a checker can give it one score for a whole solution. When that specialist becomes a teacher, it can tell the student which tokens it would have written differently. Consider a solution that gets the reasoning right until the last step. What does each kind of feedback tell the model about where it went wrong?
 
 ## Methods, sorted by what the model learns from
 
@@ -352,7 +350,7 @@ To help inform this, I ran a simple example with real models. In this example, a
 
 <TokenSignalFigure
   id="token-signals"
-  alt="A word problem about a farmer's cows, with a toggle laid out like the 2×2 grid. SFT tints a teacher-written correct answer by how surprising each token is to the student. DPO tints a preferred answer all blue and the student's wrong answer all orange. On-policy distillation tints the student's own wrong answer token by token; the mistake '42 / 3 = 14 cows left' is orange, along with wording the teacher wouldn't use. RL tints every token of the same answer one shade of orange. A fifth view shades where the student was most uncertain."
+  alt="Four methods applied to a word problem about a farmer’s cows. Teal highlights tokens that training makes more likely and rose highlights tokens it makes less likely. A stronger tint means a larger push. SFT favors the teacher’s demonstration. DPO favors the preferred answer and discourages the rejected one. Distillation scores the student’s answer token by token. RL gives the whole answer one score. A fifth view shades tokens by the student’s uncertainty."
   caption="One prompt in each of the grid's four cells, with real numbers from Qwen2.5-0.5B-Instruct (student) and Qwen2.5-7B-Instruct (teacher). Distillation flags the student's mistake, but also its wording, since the teacher scores phrasing as well as reasoning; RL gives every token the same number."
 />
 
@@ -380,7 +378,7 @@ The last view shows where the learning happens. The student is nearly certain ab
   state="hl=source,data&zoom=source,data"
   desc="the sources and the data shapes lit.">
 
-If the methods turn signals into updates, the data is where the signals come from. Post-training data varies along a few separate axes: what shape it has, who or what produced it, and what behavior it's meant to teach.
+Think back to the SFT stages in the seven recipes. InstructGPT imitated answers people wrote. DeepSeek-R1 also imitated solutions an earlier version of the model had generated and a grader had accepted. In both cases SFT gets a prompt and an answer to imitate, but collecting those examples takes different work. That’s why it helps to ask what one training example contains, who or what produced it, and what behavior it’s meant to teach.
 
 </MapStep>
 

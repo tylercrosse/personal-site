@@ -4,23 +4,12 @@ import DATA from "./token-signals.json";
 
 // What each learning signal says about each token of one answer. Real numbers
 // from token_signals.py (post folder, viz/): a 0.5B student, a 7B teacher, one
-// word problem. Blue = this token is made more likely, orange = less likely,
-// purple = how unsure the student was (no direction).
+// word problem. Token fills show a signed update or, in the uncertainty view,
+// an unsigned entropy value.
 //
 // Deliberately not named *Figure: remarkCrossRefs counts any component whose
 // name ends in "Figure", and TokenSignalFigure.astro already wraps this one.
 
-const UP = TOKENS.blue;
-const DOWN = TOKENS.orange;
-const FORK = TOKENS.purple;
-const MAX_TINT = 62; // % of the hue mixed into the token background (light theme)
-
-// --ts-tint is raised in the dark theme, where a thin tint over the dark
-// background reads as muddy.
-const tint = (color, strength) =>
-  strength <= 0.005
-    ? "transparent"
-    : `color-mix(in srgb, ${color} calc(var(--ts-tint, ${MAX_TINT}%) * ${Math.min(1, strength).toFixed(3)}), transparent)`;
 const pct = (p) => (p >= 0.995 ? ">99%" : p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
 const signed = (v, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v), d)}`;
 const show = (t) => JSON.stringify(t.replace(/\n/g, "↵")).slice(1, -1);
@@ -42,17 +31,17 @@ const VIEWS = {
     label: "SFT",
     familyColor: "var(--ts-demo)",
     texts: [{ key: "demo", tokens: demo.tokens, tag: `Teacher's demonstration (${TEACHER_NAME}), not the student's answer` }],
-    color: (t) => tint(UP, (t.surprise / 4) ** 0.75),
-    tip: (t) => [`Student gave it ${pct(t.p)}`, `Push up: ${formatNumber(t.surprise, 1)}`],
+    mark: (t) => (t.surprise / 4) ** 0.75,
+    tip: (t) => [`Student gave it ${pct(t.p)}`, `Surprisal: ${formatNumber(t.surprise, 1)}`],
     legend:
-      "Every token of someone else's answer is pushed up. Darker blue means the student found that token more surprising, so it gets a bigger push.",
+      "The student learns to imitate every token of the demonstration. The strongest highlights show which tokens the student found most surprising.",
   },
   dpo: {
     label: "DPO",
     familyColor: "var(--ts-pref)",
     texts: [
-      { key: "chosen", tokens: demo.tokens, tag: "Preferred answer", uniform: "up" },
-      { key: "rejected", tokens: student.tokens, tag: "Rejected answer", uniform: "down" },
+      { key: "chosen", tokens: demo.tokens, tag: "Preferred answer", uniformMark: 0.55 },
+      { key: "rejected", tokens: student.tokens, tag: "Rejected answer", uniformMark: -0.55 },
     ],
     legend:
       "A pair of answers, one marked better. The whole preferred answer is pushed up and the whole rejected one down, one judgment per answer.",
@@ -61,30 +50,30 @@ const VIEWS = {
     label: "On-policy distillation",
     familyColor: "var(--ts-teacher)",
     texts: [{ key: "student", tokens: student.tokens, tag: `Student's own answer (${STUDENT_NAME}): ${student.answer}, wrong`, own: true }],
-    color: (t) => (t.opd < 0 ? tint(DOWN, (-t.opd / 6) ** 0.7) : tint(UP, (t.opd / 6) ** 0.7)),
+    mark: (t) => Math.sign(t.opd) * (Math.abs(t.opd) / 6) ** 0.7,
     tip: (t) => [
       `Teacher ${pct(t.pTeacher)} vs student ${pct(t.pStudent)}`,
       `Score: ${signed(t.opd)}`,
       t.opd < -1 && t.teacherTop !== t.t ? `Teacher would write “${show(t.teacherTop)}”` : null,
     ],
     legend:
-      "The teacher reads the student's answer and scores every token. Orange where the teacher would have been less likely to write it, blue where more.",
+      "The teacher scores each token the student wrote. Teal means the teacher gave that token a higher probability than the student did. Rose means the teacher gave it a lower probability.",
   },
   rl: {
     label: "RL",
     familyColor: "var(--ts-reward)",
     texts: [{ key: "student", tokens: student.tokens, tag: `Student's own answer (${STUDENT_NAME}): ${student.answer}, wrong`, own: true }],
-    color: () => tint(DOWN, Math.min(1, Math.abs(rl.advantage) / 1.5) ** 0.7),
+    mark: () => Math.sign(rl.advantage) * (Math.abs(rl.advantage) / 1.5) ** 0.7,
     tip: () => [`Same for every token: ${signed(rl.advantage, 2)}`],
     legend: `One number for the whole answer. The final answer is wrong, and ${rl.nCorrect} of ${rl.nSamples} tries at this prompt were right, so this one scores ${signed(rl.advantage, 2)}, and every token gets that same push down.`,
   },
   entropy: {
     label: "Forks",
     texts: [{ key: "student", tokens: student.tokens, tag: `Student's own answer (${STUDENT_NAME})`, own: true }],
-    color: (t) => tint(FORK, (t.entropy / 3) ** 0.8),
+    mark: (t) => (t.entropy / 3) ** 0.8,
     tip: (t) => [`Uncertainty: ${formatNumber(t.entropy, 2)} bits`, t.entropy >= FORK_CUTOFF ? "A fork (top fifth)" : null],
     legend:
-      "Not a training signal: how unsure the student was before each token. Most tokens are nearly forced; the darkest fifth, outlined, are forks where it was choosing.",
+      "This view shows how unsure the student was before each token. Stronger shading means more uncertainty. The outlines mark the most uncertain fifth of positions.",
   },
 };
 
@@ -99,6 +88,8 @@ const CSS = `
     --ts-pref: #b7791f;
     --ts-reward: #8a55c2;
     --ts-teacher: #2f6fb8;
+    --ts-more: #65cece;
+    --ts-less: #ed93b0;
     color: rgb(var(--gray-dark));
     font-family: ${TYPO.body};
     background: ${TOKENS.panelBg};
@@ -108,11 +99,12 @@ const CSS = `
     text-align: left;
   }
   [data-effective-theme="dark"] .ts-widget {
-    --ts-tint: 80%;
     --ts-demo: #6fbf8e;
     --ts-pref: #e8b04a;
     --ts-reward: #b48ad8;
     --ts-teacher: #6aa2e0;
+    --ts-more: #126b70;
+    --ts-less: #873750;
   }
   .ts-prompt {
     background: ${TOKENS.surfaceSoft};
@@ -154,7 +146,7 @@ const CSS = `
     flex: none;
     margin-inline-end: 0.4rem;
   }
-  .ts-color-key {
+  .ts-mark-key {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -163,13 +155,37 @@ const CSS = `
     color: ${TOKENS.textMuted};
     font: 12px/1.4 ${TYPO.mono};
   }
-  .ts-color-key span::before {
-    content: "";
+  .ts-mark-key > span { white-space: nowrap; }
+  .ts-mark-sample {
     display: inline-block;
-    width: 0.65em;
-    height: 0.65em;
+    padding: 2px 3px;
     margin-inline-end: 0.35em;
-    background: var(--ts-swatch);
+  }
+  .ts-update-scale {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0.2rem 0.4rem;
+    max-width: 20rem;
+  }
+  .ts-update-scale > :last-child { text-align: end; }
+  .ts-update-scale::before {
+    content: "";
+    grid-column: 1 / -1;
+    height: 0.6rem;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--ts-less), ${TOKENS.panelBg} 50%, var(--ts-more));
+  }
+  .ts-widget [data-mark="up"] {
+    --ts-highlight: var(--ts-more);
+  }
+  .ts-widget [data-mark="down"] {
+    --ts-highlight: var(--ts-less);
+  }
+  .ts-tok:is([data-mark="up"], [data-mark="down"]) {
+    background-color: color-mix(in srgb, var(--ts-highlight) calc(100% * var(--ts-strength)), transparent);
+  }
+  .ts-widget [data-mark="uncertain"] {
+    background-color: color-mix(in srgb, currentColor calc(26% * var(--ts-strength, 1)), transparent);
   }
   .ts-extra {
     display: grid;
@@ -204,11 +220,9 @@ const CSS = `
     box-decoration-break: clone;
   }
   .ts-tok.ts-active { outline: 2px solid rgb(var(--gray-dark)); outline-offset: 0; }
-  .ts-tok.ts-fork { box-shadow: inset 0 0 0 1px ${FORK}; }
-  .ts-tok.ts-mistake {
-    text-decoration: underline dashed ${TOKENS.textMuted};
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 5px;
+  .ts-tok.ts-fork { box-shadow: inset 0 0 0 1px currentColor; }
+  .ts-bracket {
+    font-weight: bold;
   }
   .ts-key {
     font-family: ${TYPO.mono};
@@ -216,14 +230,10 @@ const CSS = `
     color: ${TOKENS.textMuted};
     margin: 2px 0 0;
   }
-  .ts-key u {
-    text-decoration: underline dashed;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
-  }
   .ts-nl { color: ${TOKENS.textDim}; }
   .ts-badge {
     display: inline-block;
+    background: ${TOKENS.surfaceSoft};
     font-family: ${TYPO.mono};
     font-size: 12px;
     border-radius: 4px;
@@ -272,14 +282,16 @@ function ViewButton({ id, view, setView }) {
   );
 }
 
-function Token({ tok, index, block, bg, active, fork, mistake, onPick }) {
+function Token({ tok, index, block, mark, uncertain, active, fork, mistake, onPick }) {
   const nl = tok.t.includes("\n");
   const visible = nl ? tok.t.replace(/\n+/g, "") : tok.t;
   return (
     <>
+      {mistake && index === MISTAKE.start && <span aria-hidden="true" className="ts-bracket">[</span>}
       <span
-        className={`ts-tok${active ? " ts-active" : ""}${fork ? " ts-fork" : ""}${mistake ? " ts-mistake" : ""}`}
-        style={{ backgroundColor: bg }}
+        className={`ts-tok${active ? " ts-active" : ""}${fork ? " ts-fork" : ""}`}
+        data-mark={uncertain ? "uncertain" : mark > 0 ? "up" : mark < 0 ? "down" : undefined}
+        style={{ "--ts-strength": Math.min(1, Math.abs(mark)) }}
         data-block={block}
         data-index={index}
         onMouseEnter={() => onPick(block, index)}
@@ -288,6 +300,7 @@ function Token({ tok, index, block, bg, active, fork, mistake, onPick }) {
         {visible}
         {nl && <span className="ts-nl">↵</span>}
       </span>
+      {mistake && index === MISTAKE.end - 1 && <span aria-hidden="true" className="ts-bracket">]</span>}
       {nl && tok.t.replace(/[^\n]/g, "")}
     </>
   );
@@ -331,11 +344,11 @@ export default function TokenSignals() {
 
   const activeBlock = active && v.texts.find((b) => b.key === active.block);
   const activeTok = activeBlock?.tokens[active.index];
-  const tipLines = activeTok
-    ? activeBlock.uniform
-      ? [activeBlock.uniform === "up" ? "Pushed up, like every token in this answer" : "Pushed down, like every token in this answer"]
-      : v.tip(activeTok).filter(Boolean)
-    : [];
+  const tipLines = activeTok && v.tip ? v.tip(activeTok).filter(Boolean) : [];
+  if (activeTok && view !== "entropy") {
+    const mark = activeBlock.uniformMark ?? v.mark(activeTok);
+    tipLines.unshift(mark > 0 ? "More likely" : mark < 0 ? "Less likely" : "No push");
+  }
 
   return (
     <div className="ts-widget">
@@ -365,26 +378,30 @@ export default function TokenSignals() {
           type="button"
           aria-pressed={view === "entropy"}
           onClick={() => setView("entropy")}
-          style={buttonStyles({ active: view === "entropy", color: FORK })}
+          style={buttonStyles({ active: view === "entropy", color: TOKENS.textMuted })}
         >
           Where the student was unsure
         </button>
       </div>
 
-      <p className="ts-color-key">
-        Token shading
-        {view === "entropy" ? <span style={{ "--ts-swatch": FORK }}>Higher uncertainty</span> : <>
-          <span style={{ "--ts-swatch": UP }}>More likely</span>
-          <span style={{ "--ts-swatch": DOWN }}>Less likely</span>
-        </>}
-      </p>
+      {view === "entropy" ? (
+        <p className="ts-mark-key">
+          <span><span aria-hidden="true" className="ts-mark-sample" data-mark="uncertain">42</span>Higher uncertainty</span>
+        </p>
+      ) : (
+        <p className="ts-mark-key ts-update-scale">
+          <span>− Less likely</span>
+          <span>No push</span>
+          <span>+ More likely</span>
+        </p>
+      )}
       <div ref={wrapRef} style={{ position: "relative" }} onMouseLeave={() => setActive(null)}>
         {v.texts.map((b) => (
           <div className="ts-block" key={b.key}>
             <p className="ts-tag">
               {b.tag}
               {view === "rl" && (
-                <span className="ts-badge" style={{ background: v.color() }}>
+                <span className="ts-badge">
                   {signed(rl.advantage, 2)} × every token
                 </span>
               )}
@@ -403,7 +420,8 @@ export default function TokenSignals() {
                   tok={t}
                   index={i}
                   block={b.key}
-                  bg={b.uniform ? tint(b.uniform === "up" ? UP : DOWN, 0.55) : v.color(t)}
+                  mark={b.uniformMark ?? v.mark(t)}
+                  uncertain={view === "entropy"}
                   active={active?.block === b.key && active.index === i}
                   fork={view === "entropy" && t.entropy >= FORK_CUTOFF}
                   mistake={b.tokens === student.tokens && MISTAKE && i >= MISTAKE.start && i < MISTAKE.end}
@@ -413,7 +431,7 @@ export default function TokenSignals() {
             </div>
             {b.tokens === student.tokens && MISTAKE && (
               <p className="ts-key">
-                <u>dashed</u>: the mistake. 14 is how many he sold, not how many are left.
+                The brackets mark the mistake. The farmer sold 14 cows, leaving 28 before he bought five more.
               </p>
             )}
           </div>
