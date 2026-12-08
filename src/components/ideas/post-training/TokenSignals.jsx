@@ -3,7 +3,7 @@ import { TOKENS, TYPO, buttonStyles, formatNumber } from "../attack-selection/vi
 import DATA from "./token-signals.json";
 
 // What each learning signal says about each token of one answer. Real numbers
-// from token_signals.py (post folder, viz/): a 0.5B student, a 3B teacher, one
+// from token_signals.py (post folder, viz/): a 0.5B student, a 7B teacher, one
 // word problem. Blue = this token is made more likely, orange = less likely,
 // purple = how unsure the student was (no direction).
 //
@@ -40,6 +40,7 @@ const FORK_CUTOFF = (() => {
 const VIEWS = {
   sft: {
     label: "SFT",
+    familyColor: "var(--ts-demo)",
     texts: [{ key: "demo", tokens: demo.tokens, tag: `Teacher's demonstration (${TEACHER_NAME}), not the student's answer` }],
     color: (t) => tint(UP, (t.surprise / 4) ** 0.75),
     tip: (t) => [`Student gave it ${pct(t.p)}`, `Push up: ${formatNumber(t.surprise, 1)}`],
@@ -48,6 +49,7 @@ const VIEWS = {
   },
   dpo: {
     label: "DPO",
+    familyColor: "var(--ts-pref)",
     texts: [
       { key: "chosen", tokens: demo.tokens, tag: "Preferred answer", uniform: "up" },
       { key: "rejected", tokens: student.tokens, tag: "Rejected answer", uniform: "down" },
@@ -57,6 +59,7 @@ const VIEWS = {
   },
   opd: {
     label: "On-policy distillation",
+    familyColor: "var(--ts-teacher)",
     texts: [{ key: "student", tokens: student.tokens, tag: `Student's own answer (${STUDENT_NAME}): ${student.answer}, wrong`, own: true }],
     color: (t) => (t.opd < 0 ? tint(DOWN, (-t.opd / 6) ** 0.7) : tint(UP, (t.opd / 6) ** 0.7)),
     tip: (t) => [
@@ -69,6 +72,7 @@ const VIEWS = {
   },
   rl: {
     label: "RL",
+    familyColor: "var(--ts-reward)",
     texts: [{ key: "student", tokens: student.tokens, tag: `Student's own answer (${STUDENT_NAME}): ${student.answer}, wrong`, own: true }],
     color: () => tint(DOWN, Math.min(1, Math.abs(rl.advantage) / 1.5) ** 0.7),
     tip: () => [`Same for every token: ${signed(rl.advantage, 2)}`],
@@ -91,6 +95,10 @@ const GRID = [
 
 const CSS = `
   .ts-widget {
+    --ts-demo: #2e8b57;
+    --ts-pref: #b7791f;
+    --ts-reward: #8a55c2;
+    --ts-teacher: #2f6fb8;
     color: rgb(var(--gray-dark));
     font-family: ${TYPO.body};
     background: ${TOKENS.panelBg};
@@ -99,7 +107,13 @@ const CSS = `
     padding: 16px;
     text-align: left;
   }
-  [data-effective-theme="dark"] .ts-widget { --ts-tint: 80%; }
+  [data-effective-theme="dark"] .ts-widget {
+    --ts-tint: 80%;
+    --ts-demo: #6fbf8e;
+    --ts-pref: #e8b04a;
+    --ts-reward: #b48ad8;
+    --ts-teacher: #6aa2e0;
+  }
   .ts-prompt {
     background: ${TOKENS.surfaceSoft};
     border-radius: 6px;
@@ -131,6 +145,32 @@ const CSS = `
   .ts-colhead { text-align: center; align-self: end; }
   .ts-rowhead { display: flex; align-items: center; max-width: 9.5em; }
   .ts-grid button, .ts-extra button { width: 100%; height: 100%; text-align: center; line-height: 1.2; }
+  .ts-grid button::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--ts-family);
+    flex: none;
+    margin-inline-end: 0.4rem;
+  }
+  .ts-color-key {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.8rem;
+    margin: 0 0 0.6rem;
+    color: ${TOKENS.textMuted};
+    font: 12px/1.4 ${TYPO.mono};
+  }
+  .ts-color-key span::before {
+    content: "";
+    display: inline-block;
+    width: 0.65em;
+    height: 0.65em;
+    margin-inline-end: 0.35em;
+    background: var(--ts-swatch);
+  }
   .ts-extra {
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(0, 2fr);
@@ -225,7 +265,8 @@ const CSS = `
 function ViewButton({ id, view, setView }) {
   const v = VIEWS[id];
   return (
-    <button type="button" aria-pressed={view === id} onClick={() => setView(id)} style={buttonStyles({ active: view === id })}>
+    <button type="button" aria-pressed={view === id} onClick={() => setView(id)}
+      style={{ ...buttonStyles({ active: view === id, color: v.familyColor }), "--ts-family": v.familyColor }}>
       {v.label}
     </button>
   );
@@ -330,6 +371,13 @@ export default function TokenSignals() {
         </button>
       </div>
 
+      <p className="ts-color-key">
+        Token shading
+        {view === "entropy" ? <span style={{ "--ts-swatch": FORK }}>Higher uncertainty</span> : <>
+          <span style={{ "--ts-swatch": UP }}>More likely</span>
+          <span style={{ "--ts-swatch": DOWN }}>Less likely</span>
+        </>}
+      </p>
       <div ref={wrapRef} style={{ position: "relative" }} onMouseLeave={() => setActive(null)}>
         {v.texts.map((b) => (
           <div className="ts-block" key={b.key}>

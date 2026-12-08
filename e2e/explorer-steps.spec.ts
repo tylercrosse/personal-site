@@ -34,7 +34,7 @@ const UPDATE_HINT =
 
 // The article's map frame beside the text in a 1440 × 900 window. What an embed
 // shows depends on its size: parts the frame would cut through are left out.
-const FRAME = { width: 844, height: 853 };
+const FRAME = { width: 844, height: 848 };
 // Any same-origin path the dev server doesn't serve; the test answers it with the host page.
 const HOST_PATH = "/__explorer-steps-host__";
 

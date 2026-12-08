@@ -29,9 +29,10 @@
  * tab order. Each step's `desc` carries what the map shows in words, and
  * `fallback` is a still of the block's map for readers without JavaScript.
  *
- * Steps contain only Markdown, so figures and tables numbered by
- * remarkCrossRefs still count in document order. Tables and wide figures
- * belong between ScrollyMap blocks, where they get the full column.
+ * Figures and tables numbered by remarkCrossRefs still count in document
+ * order. Tables and wide figures generally belong between ScrollyMap blocks,
+ * where they get the full column. A text-only table can sit between steps
+ * when it stands in for a view of the pinned map.
  *
  * A figure in place of the map: give the block a graphic in its "graphic"
  * slot, and each step a `fig` (a state name) instead of a `state`:
@@ -60,6 +61,8 @@ interface Props {
   /** A still of this block's map, shown when scripts don't run. */
   fallback?: ImageMetadata;
   fallbackAlt?: string;
+  /** Opt this article into showing its current heading on the collapsed desktop contents button. */
+  sectionNavigation?: boolean;
 }
 
 const { src = "/ideas/2026/post-training-map/", fallback, fallbackAlt = "" } = Astro.props;
@@ -75,7 +78,7 @@ const noscript = still
 <!-- Before anything below renders: maps will be drawn, so text stand-ins for them can step aside (see .scrolly-text-only). -->
 <script is:inline>document.documentElement.classList.add("scrolly-maps");</script>
 
-<section class:list={["scrolly", hasGraphic && "scrolly-fig"]} data-scrolly>
+<section class:list={["scrolly", hasGraphic && "scrolly-fig"]} data-scrolly data-section-navigation={Astro.props.sectionNavigation || undefined}>
   <div class="scrolly-graphic">
     <div class="scrolly-sticky">
       {
@@ -93,11 +96,11 @@ const noscript = still
               loading="lazy"
             />
             {still && <noscript set:html={noscript} />}
-            <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener"
-              ><span class="open-view">Open this view in the full map</span><span class="open-map"
-                >Explore this section in the interactive map</span
-              > ↗</a
-            >
+            <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener">
+              <span class="open-view">Open this view in the full map</span>
+              <span class="open-map">Explore this section in the interactive map</span>
+              <span aria-hidden="true">↗</span>
+            </a>
           </Fragment>
         )
       }
@@ -156,8 +159,12 @@ const noscript = still
     height: 100svh;
     display: flex;
     flex-direction: column;
-    padding: 1rem 0 0.3rem;
+    padding-bottom: 0.5rem;
     box-sizing: border-box;
+  }
+
+  .scrolly-fig .scrolly-sticky {
+    padding: 1rem 0 0.3rem;
   }
 
   .scrolly-frame {
@@ -177,17 +184,20 @@ const noscript = still
     object-fit: contain;
   }
 
-  /* A pill under the map. Its height is paid for out of .scrolly-sticky's bottom padding,
-     so the frame keeps the size e2e/explorer-steps.spec.ts pins (FRAME). */
+  /* The link takes up its own space below the frame. */
   .scrolly-open {
-    align-self: flex-end;
-    margin-top: 0.3rem;
-    padding: 0.15rem 0.7rem;
-    border: 1px solid color-mix(in srgb, var(--blue) 45%, transparent);
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 0.35rem;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 65%, transparent);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--blue) 8%, transparent);
-    color: var(--blue);
-    font-size: 0.72rem;
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    color: color-mix(in srgb, var(--blue) 65%, var(--sol-10));
+    font-size: 0.85rem;
     font-weight: 600;
     line-height: 1.3;
     text-decoration: none;
@@ -209,42 +219,43 @@ const noscript = still
 
   .scrolly-open:focus-visible {
     outline: 2px solid var(--blue);
-    outline-offset: 2px;
+    outline-offset: 1px;
   }
 
-  /* The active-step bar sits in the margin, so the text starts right at it. */
   .scrolly :global(.map-step) {
     min-height: calc(var(--step-hold) + var(--step-settle) - var(--step-gap));
-    padding: 0.25rem 0 0.25rem 12px;
-    margin-left: -14px;
-    border-left: 2px solid transparent;
-    box-sizing: border-box;
   }
 
   .scrolly :global(.map-step[data-dwell="long"]) {
     --step-hold: 55vh;
   }
 
-  .scrolly :global(.map-step + .map-step) {
+  .scrolly :global(.map-step ~ .map-step) {
     margin-top: var(--step-gap);
   }
 
-  .scrolly :global(.map-step.is-active) {
+  /* Keep the bar along the step's content while the step itself reserves reading time. */
+  .scrolly :global(.map-step-content) {
+    padding: 0.25rem 0 0.25rem 12px;
+    margin-left: -14px;
+    border-left: 2px solid transparent;
+  }
+
+  .scrolly :global(.map-step.is-active > .map-step-content) {
     border-left-color: color-mix(in srgb, var(--blue) 55%, transparent);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .scrolly :global(.map-step) {
+    .scrolly :global(.map-step-content) {
       transition: border-color 0.3s ease;
     }
   }
 
-  .scrolly :global(.map-step > :first-child) {
+  .scrolly :global(.map-step-content > :first-child) {
     margin-top: 0;
   }
 
-  .scrolly :global(.map-step > :nth-last-child(2)),
-  .scrolly :global(.map-step > :last-child) {
+  .scrolly :global(.map-step-content > :last-child) {
     margin-bottom: 0;
   }
 
@@ -272,7 +283,7 @@ const noscript = still
 
     .scrolly-graphic {
       position: sticky;
-      top: var(--scrolly-top, 0px);
+      top: calc(var(--scrolly-top, 0px) + var(--scrolly-headroom, 0px));
       z-index: 3;
       height: 46vh;
       height: 46svh;
@@ -292,13 +303,12 @@ const noscript = still
     .scrolly-sticky {
       position: static;
       height: 100%;
-      padding: 0.25rem 0 0.15rem;
+      padding-top: 0.25rem;
     }
 
     .scrolly-open {
       margin-top: 0.15rem;
-      padding: 0.05rem 0.6rem;
-      font-size: 0.66rem;
+      font-size: 0.8rem;
     }
 
     .scrolly-steps {
@@ -307,16 +317,6 @@ const noscript = still
     }
 
     .scrolly :global(.map-step) {
-      min-height: 0;
-      padding-left: 12px;
-      margin-left: -14px;
-    }
-
-    .scrolly :global(.map-step + .map-step) {
-      margin-top: 1.25rem;
-    }
-
-    .scrolly :global(.map-step:has(> ul:first-child)) {
       min-height: 0;
     }
   }
@@ -350,8 +350,6 @@ const noscript = still
     .scrolly-open {
       align-self: flex-start;
       margin-top: 0;
-      padding: 0.35rem 0.9rem;
-      font-size: 0.8rem;
       white-space: normal;
     }
 
@@ -367,22 +365,21 @@ const noscript = still
       padding: 0;
     }
 
-    .scrolly :global(.map-step) {
+    .scrolly :global(.map-step-content) {
       padding: 0;
       margin-left: 0;
       border-left: 0;
     }
 
-    .scrolly :global(.map-step + .map-step) {
+    .scrolly :global(.map-step ~ .map-step) {
       margin-top: 0;
     }
 
-    .scrolly :global(.map-step > :first-child) {
+    .scrolly :global(.map-step-content > :first-child) {
       margin-top: revert;
     }
 
-    .scrolly :global(.map-step > :nth-last-child(2)),
-    .scrolly :global(.map-step > :last-child) {
+    .scrolly :global(.map-step-content > :last-child) {
       margin-bottom: revert;
     }
   }
@@ -423,21 +420,23 @@ const noscript = still
 
     .scrolly-fig :global(.map-step) {
       min-height: 0;
+    }
+
+    .scrolly-fig :global(.map-step-content) {
       padding: 0;
       margin-left: 0;
       border-left: 0;
     }
 
-    .scrolly-fig :global(.map-step + .map-step) {
+    .scrolly-fig :global(.map-step ~ .map-step) {
       margin-top: 0;
     }
 
-    .scrolly-fig :global(.map-step > :first-child) {
+    .scrolly-fig :global(.map-step-content > :first-child) {
       margin-top: revert;
     }
 
-    .scrolly-fig :global(.map-step > :nth-last-child(2)),
-    .scrolly-fig :global(.map-step > :last-child) {
+    .scrolly-fig :global(.map-step-content > :last-child) {
       margin-bottom: revert;
     }
 
@@ -496,6 +495,77 @@ const noscript = still
 
   html.scrolly-in-view .desktop-toc.scrolly-peek .toc-list {
     display: block;
+  }
+
+  /* Put the contents control over the prose column so it leaves the map clear. */
+  html.scrolly-section-navigation {
+    --scrolly-headroom: var(--site-nav-height, 4rem);
+  }
+
+  html.scrolly-section-navigation:has(header.headroom--unpinned) {
+    --scrolly-headroom: 0px;
+  }
+
+  html.scrolly-section-navigation .mobile-toc-header {
+    top: var(--scrolly-headroom);
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label {
+    right: auto;
+    left: max(clamp(24px, 3.5vw, 72px), calc((100vw - 1680px) / 2));
+    top: calc(var(--scrolly-headroom) + 0.25rem);
+    z-index: 10;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.scrolly-in-view .desktop-toc.has-section-label {
+      transition: top 0.3s ease;
+    }
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label:not(.scrolly-peek) {
+    width: max-content;
+    max-width: min(36vw, 48ch);
+    height: auto;
+    padding: 0;
+    background: var(--bg-0);
+    border-radius: 0.4rem;
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label.scrolly-peek {
+    width: 240px;
+  }
+
+  html.scrolly-in-view .has-section-label.scrolly-peek .toc-header h4 {
+    display: block;
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-header {
+    padding: 0;
+    margin: 0;
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-collapse-btn {
+    transform: none;
+    max-width: 100%;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.65rem;
+    gap: 0.5rem;
+    color: var(--sol-9);
+    border: 1px solid var(--main-border-color);
+    font: 600 0.85rem/1.3 var(--font-body);
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-collapse-btn svg {
+    flex: none;
+    transform: rotate(90deg);
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .scrolly-current-section {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 </style>
 
@@ -619,6 +689,18 @@ const noscript = still
   const toc = document.querySelector<HTMLElement>(".desktop-toc");
   const tocToggle = document.getElementById("desktop-toc-toggle");
 
+  function syncContentsButton() {
+    if (!toc || !tocToggle) return;
+    const overMap = root.classList.contains("scrolly-in-view");
+    const expanded = overMap ? toc.classList.contains("scrolly-peek") : !toc.classList.contains("collapsed");
+    tocToggle.setAttribute("aria-expanded", String(expanded));
+    if (overMap && !expanded && toc.classList.contains("has-section-label")) {
+      tocToggle.setAttribute("aria-labelledby", "desktop-contents-title desktop-current-heading");
+    } else {
+      tocToggle.removeAttribute("aria-labelledby");
+    }
+  }
+
   let queued = false;
   const onScroll = () => {
     if (queued) return;
@@ -638,11 +720,17 @@ const noscript = still
       }
       if (!under) toc?.classList.remove("scrolly-peek");
       root.classList.toggle("scrolly-in-view", under);
+      syncContentsButton();
     });
   };
 
   if (sections.length) {
-    const measure = () => root.style.setProperty("--scrolly-vw", `${root.clientWidth}px`);
+    const siteNav = document.querySelector("[data-section-navigation]") && document.querySelector("header");
+    root.classList.toggle("scrolly-section-navigation", !!siteNav);
+    const measure = () => {
+      root.style.setProperty("--scrolly-vw", `${root.clientWidth}px`);
+      if (siteNav) root.style.setProperty("--site-nav-height", `${siteNav.offsetHeight}px`);
+    };
     measure();
     addEventListener("resize", measure);
     addEventListener("scroll", onScroll, { passive: true });
@@ -654,19 +742,26 @@ const noscript = still
     tocToggle?.addEventListener(
       "click",
       (ev) => {
-        if (!root.classList.contains("scrolly-in-view") || !toc) return;
+        if (!root.classList.contains("scrolly-in-view") || !toc) {
+          queueMicrotask(syncContentsButton);
+          return;
+        }
         ev.stopImmediatePropagation();
-        const open = toc.classList.toggle("scrolly-peek");
-        tocToggle.setAttribute("aria-expanded", String(open));
+        toc.classList.toggle("scrolly-peek");
+        syncContentsButton();
       },
       { capture: true },
     );
     toc?.addEventListener("click", (ev) => {
-      if ((ev.target as HTMLElement).closest("a")) toc.classList.remove("scrolly-peek");
+      if ((ev.target as HTMLElement).closest("a")) {
+        toc.classList.remove("scrolly-peek");
+        syncContentsButton();
+      }
     });
     addEventListener("keydown", (ev) => {
       if (ev.key === "Escape" && toc?.classList.contains("scrolly-peek")) {
         toc.classList.remove("scrolly-peek");
+        syncContentsButton();
         tocToggle?.focus();
       }
     });
