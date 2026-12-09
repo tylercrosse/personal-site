@@ -1,0 +1,296 @@
+---
+/**
+ * Who sells which part of the post-training map, as names under the map's
+ * columns. Import under a name ending in "Figure" (MarketFigure) so
+ * remarkCrossRefs counts it; it shares Astro.locals.figureCounter with
+ * Figure.astro so the printed number matches.
+ *
+ * The first two columns cover the training examples and their graders.
+ * The last two cover the infrastructure for rollouts and training updates.
+ * Companies that sell into several columns are drawn as bars spanning them.
+ * Sources for every placement: notes/post-training-study-project/research-market-for-parts.md
+ */
+interface Props {
+  caption?: string;
+  numbered?: boolean;
+  /** Cross-reference target; `id="foo"` is reachable as `[fig:foo]`. */
+  id?: string;
+}
+
+const { caption, numbered = true, id } = Astro.props;
+const figureId = id ? `fig-${id}` : undefined;
+
+let figureNumber: number | undefined;
+if (numbered) {
+  if (!Astro.locals.figureCounter) Astro.locals.figureCounter = 0;
+  Astro.locals.figureCounter++;
+  figureNumber = Astro.locals.figureCounter;
+}
+
+const columns = [
+  { key: "data", head: "Data shape", sub: "demonstrations, preferences, rubrics" },
+  { key: "scorer", head: "What grades an attempt", sub: "graders, often bundled with an environment" },
+  { key: "sandbox", head: "Where rollouts run", sub: "not on the map", offMap: true },
+  { key: "update", head: "Training infrastructure", sub: "hosted training and open-source libraries" },
+];
+
+const spans = [
+  {
+    names: ["Scale AI", "Surge AI", "Mercor", "Turing", "Snorkel AI", "micro1", "Handshake AI", "Labelbox"],
+    from: 1,
+    to: 3,
+    label: "Data shapes, graders and environments",
+  },
+  { names: ["Prime Intellect"], from: 2, to: 5, label: "Environments, sandboxes and hosted RL" },
+  { names: ["Together AI"], from: 3, to: 5, label: "Sandboxes and a training API" },
+];
+---
+
+<figure id={figureId} class="figure market-figure">
+  <div class="mk-grid" role="group" aria-label="Post-training suppliers grouped by what they provide">
+    {
+      columns.map((c, i) => (
+        <div class:list={["mk-head", { "off-map": c.offMap }]} style={`grid-column: ${i + 1}; --o: ${i * 2}`}>
+          <span class="mk-col">{c.head}</span>
+          <span class="mk-sub">{c.sub}</span>
+        </div>
+      ))
+    }
+
+    <div class="mk-cell" style="grid-column: 1; --o: 1">
+      <p class="mk-empty">Expert-data suppliers are grouped below with the graders they build.</p>
+    </div>
+
+    <div class="mk-cell" style="grid-column: 2; --o: 3">
+      <ul>
+        <li>Mechanize</li>
+        <li>Halluminate</li>
+        <li>Plato</li>
+        <li>HUD</li>
+        <li>Bespoke Labs</li>
+      </ul>
+    </div>
+
+    <div class="mk-cell off-map" style="grid-column: 3; --o: 5">
+      <ul>
+        <li>Modal</li>
+        <li>E2B</li>
+        <li>Daytona</li>
+        <li>Runloop</li>
+      </ul>
+    </div>
+
+    <div class="mk-cell" style="grid-column: 4; --o: 7">
+      <span class="mk-group">Rented</span>
+      <ul>
+        <li>Tinker</li>
+        <li>Applied Compute</li>
+        <li>Fireworks</li>
+        <li>CoreWeave</li>
+      </ul>
+      <span class="mk-group">Free</span>
+      <ul class="free">
+        <li>TRL</li>
+        <li>verl</li>
+        <li>OpenRLHF</li>
+        <li>prime-rl</li>
+      </ul>
+    </div>
+
+    {
+      spans.map((s) => (
+        <div class="mk-span" style={`grid-column: ${s.from} / ${s.to}; --o: 20`}>
+          <span class="mk-span-label">{s.label}</span>
+          <span class="mk-span-names">{s.names.join(" · ")}</span>
+        </div>
+      ))
+    }
+  </div>
+
+  {
+    caption && (
+      <figcaption class="caption">
+        {numbered && figureNumber && <strong>Figure {figureNumber}: </strong>}
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .market-figure {
+    --mk-border: color-mix(in srgb, rgb(var(--gray-dark)) 20%, rgb(var(--gray-light)));
+    --mk-accent: color-mix(in srgb, rgb(var(--gray-dark)) 35%, rgb(var(--gray-light)));
+    --mk-bar: #b7791f;
+    margin: 1.5rem 0;
+    scroll-margin-top: 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  :global([data-effective-theme="dark"]) .market-figure {
+    --mk-bar: #e8b04a;
+  }
+
+  .mk-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .mk-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.5rem 0.6rem 0.4rem;
+    border-top: 3px solid var(--mk-accent);
+  }
+
+  .mk-head.off-map {
+    border-top-style: dashed;
+  }
+
+  .mk-col {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .mk-sub {
+    font-size: 0.75rem;
+    opacity: 0.65;
+  }
+
+  .mk-cell {
+    padding: 0.55rem 0.6rem;
+    border: 1px solid var(--mk-border);
+    border-radius: 6px;
+    background: var(--bg-1);
+  }
+
+  .mk-cell.off-map {
+    border-style: dashed;
+  }
+
+  .mk-cell ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mk-cell li {
+    margin: 0;
+    padding: 0.08rem 0;
+  }
+
+  .mk-cell ul.free li {
+    opacity: 0.7;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .mk-group {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin: 0 0 0.15rem;
+  }
+
+  .mk-group + ul + .mk-group {
+    margin-top: 0.5rem;
+  }
+
+  .mk-empty {
+    margin: 0;
+    font-size: 0.78rem;
+    font-style: italic;
+    opacity: 0.65;
+  }
+
+  .mk-span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    border-left: 3px solid var(--mk-bar);
+    background: color-mix(in srgb, var(--mk-bar) 14%, transparent);
+  }
+
+  .mk-span-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  /* Phones: one column, and the bars say in words what they span. */
+  @media (max-width: 40rem) {
+    .mk-grid {
+      grid-template-columns: 1fr;
+    }
+
+    /* Each header sits right above its own cell; the bars come last. */
+    .mk-grid > * {
+      grid-column: 1 !important;
+      order: var(--o);
+    }
+
+    .mk-head {
+      margin-top: 0.5rem;
+    }
+  }
+
+  /* ---- :target flash and caption, as in Figure.astro */
+  @media (prefers-reduced-motion: no-preference) {
+    .market-figure:target {
+      animation: mk-target-flash 2s ease-out;
+    }
+
+    @keyframes mk-target-flash {
+      0% {
+        background: color-mix(in srgb, var(--blue) 16%, transparent);
+        box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--blue) 16%, transparent);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 0.5rem transparent;
+      }
+    }
+  }
+
+  .caption {
+    margin-top: 0;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--sol-1);
+    line-height: 1.4;
+    max-width: min(90%, 800px);
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .caption strong {
+    font-style: normal;
+    color: var(--sol-9);
+  }
+
+  :global([data-effective-theme="dark"]) .caption {
+    color: var(--sol-0);
+  }
+
+  :global([data-effective-theme="dark"]) .caption strong {
+    color: var(--sol-10);
+  }
+</style>

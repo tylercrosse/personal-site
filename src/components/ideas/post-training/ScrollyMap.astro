@@ -1,0 +1,782 @@
+---
+/**
+ * A scrollytelling block: the post-training explorer stays pinned beside the
+ * prose, and each <MapStep> drives it to the view that passage describes.
+ *
+ *   <ScrollyMap>
+ *
+ *   <MapStep state="lens=flow&reveal=source,data" desc="What the map shows, in words.">
+ *
+ *   Prose…
+ *
+ *   </MapStep>
+ *
+ *   </ScrollyMap>
+ *
+ * Wide screens: the block takes the width of the window less a margin each
+ * side (capped at 1680px). The steps start at the left margin at a reading
+ * measure (about 27–33rem) and the map, sticky, takes the rest. The site's
+ * table of contents shrinks to its toggle in the right margin while a map is
+ * beside it; the toggle opens it over the map. Narrow screens: the map
+ * becomes a short sticky strip above the text. Phones (below 600px) drop the
+ * strip and keep a link to the full map under each block: at that width no
+ * framing makes the map's labels legible.
+ *
+ * The map is the explorer page (src/explorers/post-training, served at
+ * /ideas/2026/post-training-map/ by src/pages/ideas/2026/post-training-map) in
+ * its embed mode: no chrome, no pointer or wheel input, nothing focusable. It
+ * follows the site theme on its own. The frame is aria-hidden and out of the
+ * tab order. Each step's `desc` carries what the map shows in words, and
+ * `fallback` is a still of the block's map for readers without JavaScript.
+ *
+ * Figures and tables numbered by remarkCrossRefs still count in document
+ * order. Tables and wide figures generally belong between ScrollyMap blocks,
+ * where they get the full column. A text-only table can sit between steps
+ * when it stands in for a view of the pinned map.
+ *
+ * A figure in place of the map: give the block a graphic in its "graphic"
+ * slot, and each step a `fig` (a state name) instead of a `state`:
+ *
+ *   <ScrollyMap>
+ *   <PipelineFigure slot="graphic" id="pipeline" … />
+ *   <MapStep fig="simple" desc="…">Prose…</MapStep>
+ *   </ScrollyMap>
+ *
+ * The graphic pins beside the steps as the map does, with the same layout,
+ * holds and table-of-contents behaviour, and the script writes the active
+ * step's `fig` to the graphic's data-step (on its [data-scrolly-target]); the
+ * graphic styles its own states. It pins only where it stays legible: 1200px
+ * and up, with scripts on and motion allowed. Everywhere else (narrower
+ * windows, phones, reduced motion, no JavaScript, print) the block reads as
+ * the graphic in its full state followed by the steps as plain paragraphs.
+ * A link to the graphic's id (a cross-reference) shows it in full until the
+ * reader scrolls on.
+ */
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  /** Explorer URL (same origin). */
+  src?: string;
+  /** A still of this block's map, shown when scripts don't run. */
+  fallback?: ImageMetadata;
+  fallbackAlt?: string;
+  /** Opt this article into showing its current heading on the collapsed desktop contents button. */
+  sectionNavigation?: boolean;
+}
+
+const { src = "/ideas/2026/post-training-map/", fallback, fallbackAlt = "" } = Astro.props;
+const hasGraphic = Astro.slots.has("graphic");
+const still = fallback ? await getImage({ src: fallback, format: "webp", width: 1100 }) : null;
+// Without scripts the frame would show the explorer's bare page, so the still takes its place.
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const noscript = still
+  ? `<style>.scrolly-frame { display: none; }</style><img class="scrolly-still" src="${esc(still.src)}" alt="${esc(fallbackAlt)}" width="${still.attributes.width}" height="${still.attributes.height}" loading="lazy">`
+  : "";
+---
+
+<!-- Before anything below renders: maps will be drawn, so text stand-ins for them can step aside (see .scrolly-text-only). -->
+<script is:inline>document.documentElement.classList.add("scrolly-maps");</script>
+
+<section class:list={["scrolly", hasGraphic && "scrolly-fig"]} data-scrolly data-section-navigation={Astro.props.sectionNavigation || undefined}>
+  <div class="scrolly-graphic">
+    <div class="scrolly-sticky">
+      {
+        hasGraphic ? (
+          <slot name="graphic" />
+        ) : (
+          <Fragment>
+            <iframe
+              class="scrolly-frame"
+              src={`${src}?embed=1`}
+              title="Post-training map, following the text"
+              tabindex="-1"
+              aria-hidden="true"
+              inert
+              loading="lazy"
+            />
+            {still && <noscript set:html={noscript} />}
+            <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener">
+              <span class="open-view">Open this view in the full map</span>
+              <span class="open-map">Explore this section in the interactive map</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </Fragment>
+        )
+      }
+    </div>
+  </div>
+  <div class="scrolly-steps">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .scrolly {
+    /* Break out of the 800px column, and out of the article's own max width, to the window less a margin on
+       each side about as wide as the site header's inset (capped at 1680px and centred on very wide screens).
+       The text starts at the left margin at a reading measure; the map takes the rest, up to the right margin.
+       --scrolly-vw is the window without its scrollbar (set by the script below). */
+    --scrolly-gutter: clamp(24px, 3.5vw, 72px);
+    --scrolly-width: min(var(--scrolly-vw, 100vw) - 2 * var(--scrolly-gutter), 1680px);
+    --scrolly-measure: clamp(26rem, 20vw + 11rem, 33rem);
+    grid-column: 1 / -1 !important;
+    margin-inline: calc(50% - var(--scrolly-width) / 2) !important;
+    display: grid;
+    grid-template-columns: var(--scrolly-measure) minmax(0, 1fr);
+    grid-template-areas: "steps graphic";
+    column-gap: clamp(1.5rem, 2.2vw, 2.5rem);
+    margin: 1rem 0 1.5rem;
+    /* How long each step's view holds, in scroll: --step-hold with the map pinned and settled, plus
+       --step-settle for the scroll a reader covers while it moves there (a 0.6s tween). A step marked
+       dwell="long" holds longer, for the denser views. */
+    --step-hold: 40vh;
+    --step-settle: 100px;
+    --step-gap: 1.25rem;
+  }
+
+  .scrolly-steps {
+    grid-area: steps;
+    min-width: 0;
+    /* A step's view starts when its top passes 55% of the window (the reading line in the script below).
+       The top padding puts the first step just above that line as the map pins, so its view is still
+       there, whole, while it's read; the bottom padding keeps the map pinned through the last step's hold. */
+    padding: calc(55vh - var(--step-settle)) 0 calc(45vh + var(--step-gap));
+    /* A short block (two steps) still runs long enough for the map to pin and be seen whole. */
+    min-height: 125vh;
+    box-sizing: border-box;
+  }
+
+  .scrolly-graphic {
+    grid-area: graphic;
+    min-width: 0;
+  }
+
+  .scrolly-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0.5rem;
+    box-sizing: border-box;
+  }
+
+  .scrolly-fig .scrolly-sticky {
+    padding: 1rem 0 0.3rem;
+  }
+
+  .scrolly-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: transparent;
+    color-scheme: normal;
+  }
+
+  .scrolly :global(.scrolly-still) {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+
+  /* The link takes up its own space below the frame. */
+  .scrolly-open {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 0.35rem;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 65%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    color: color-mix(in srgb, var(--blue) 65%, var(--sol-10));
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .open-map {
+    display: none;
+  }
+
+  .scrolly-open:hover,
+  .scrolly-open:focus-visible {
+    background: color-mix(in srgb, var(--blue) 18%, transparent);
+    border-color: var(--blue);
+  }
+
+  .scrolly-open:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .scrolly :global(.map-step) {
+    min-height: calc(var(--step-hold) + var(--step-settle) - var(--step-gap));
+  }
+
+  .scrolly :global(.map-step[data-dwell="long"]) {
+    --step-hold: 55vh;
+  }
+
+  .scrolly :global(.map-step ~ .map-step) {
+    margin-top: var(--step-gap);
+  }
+
+  /* Keep the bar along the step's content while the step itself reserves reading time. */
+  .scrolly :global(.map-step-content) {
+    padding: 0.25rem 0 0.25rem 12px;
+    margin-left: -14px;
+    border-left: 2px solid transparent;
+  }
+
+  .scrolly :global(.map-step.is-active > .map-step-content) {
+    border-left-color: color-mix(in srgb, var(--blue) 55%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scrolly :global(.map-step-content) {
+      transition: border-color 0.3s ease;
+    }
+  }
+
+  .scrolly :global(.map-step-content > :first-child) {
+    margin-top: 0;
+  }
+
+  .scrolly :global(.map-step-content > :last-child) {
+    margin-bottom: 0;
+  }
+
+  /* What the map shows, for readers who can't see it. */
+  .scrolly :global(.map-desc) {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Narrow screens: a sticky strip over the text. */
+  @media (max-width: 959px) {
+    .scrolly {
+      grid-column: 2 !important;
+      display: block;
+      margin: 1.5rem 0 2rem;
+      margin-inline: 0 !important;
+    }
+
+    .scrolly-graphic {
+      position: sticky;
+      top: calc(var(--scrolly-top, 0px) + var(--scrolly-headroom, 0px));
+      z-index: 3;
+      height: 46vh;
+      height: 46svh;
+      min-height: 300px;
+      margin: 0 -1rem;
+      padding: 0 0.5rem;
+      background: var(--bg-0, #fff);
+      border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .scrolly-graphic {
+        transition: top 0.3s ease;
+      }
+    }
+
+    .scrolly-sticky {
+      position: static;
+      height: 100%;
+      padding-top: 0.25rem;
+    }
+
+    .scrolly-open {
+      margin-top: 0.15rem;
+      font-size: 0.8rem;
+    }
+
+    .scrolly-steps {
+      padding: 1.5rem 0 30vh;
+      min-height: 0;
+    }
+
+    .scrolly :global(.map-step) {
+      min-height: 0;
+    }
+  }
+
+  /* Phones: no map strip; the steps read as plain prose, with a link to the full map at the end of the block. */
+  @media (max-width: 599px) {
+    .scrolly {
+      display: flex;
+      flex-direction: column-reverse;
+      margin: 0;
+    }
+
+    .scrolly-graphic {
+      position: static;
+      height: auto;
+      min-height: 0;
+      margin: 0 0 1.5rem;
+      padding: 0;
+      background: none;
+      border: 0;
+    }
+
+    .scrolly-sticky {
+      padding: 0;
+    }
+
+    .scrolly-frame {
+      display: none;
+    }
+
+    .scrolly-open {
+      align-self: flex-start;
+      margin-top: 0;
+      white-space: normal;
+    }
+
+    .open-view {
+      display: none;
+    }
+
+    .open-map {
+      display: inline;
+    }
+
+    .scrolly-steps {
+      padding: 0;
+    }
+
+    .scrolly :global(.map-step-content) {
+      padding: 0;
+      margin-left: 0;
+      border-left: 0;
+    }
+
+    .scrolly :global(.map-step ~ .map-step) {
+      margin-top: 0;
+    }
+
+    .scrolly :global(.map-step-content > :first-child) {
+      margin-top: revert;
+    }
+
+    .scrolly :global(.map-step-content > :last-child) {
+      margin-bottom: revert;
+    }
+  }
+
+  /* A figure in place of the map pins only where it stays legible (see the header). Everywhere else the
+     block steps aside: the figure takes the full width, as a figure between paragraphs would, and the
+     steps read as plain prose in the text column. */
+  @media print, (max-width: 1199px), (prefers-reduced-motion: reduce), (scripting: none) {
+    .scrolly.scrolly-fig {
+      display: contents;
+    }
+
+    .scrolly-fig .scrolly-graphic {
+      grid-area: auto;
+      grid-column: 1 / -1;
+      position: static;
+      height: auto;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+    }
+
+    .scrolly-fig .scrolly-sticky {
+      position: static;
+      display: block;
+      height: auto;
+      padding: 0;
+    }
+
+    .scrolly-fig .scrolly-steps {
+      grid-area: auto;
+      grid-column: 2;
+      min-height: 0;
+      padding: 0;
+    }
+
+    .scrolly-fig :global(.map-step) {
+      min-height: 0;
+    }
+
+    .scrolly-fig :global(.map-step-content) {
+      padding: 0;
+      margin-left: 0;
+      border-left: 0;
+    }
+
+    .scrolly-fig :global(.map-step ~ .map-step) {
+      margin-top: 0;
+    }
+
+    .scrolly-fig :global(.map-step-content > :first-child) {
+      margin-top: revert;
+    }
+
+    .scrolly-fig :global(.map-step-content > :last-child) {
+      margin-bottom: revert;
+    }
+
+    /* The figure shows in full here, so what a step lights doesn't apply. */
+    .scrolly-fig :global(.map-desc) {
+      display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* A text stand-in for a map view, such as a table that repeats the map's grid (add class="scrolly-text-only"):
+     shown only where no map is drawn, on phones and to readers without JavaScript. */
+  @media (min-width: 600px) {
+    html.scrolly-maps .scrolly-text-only {
+      display: none;
+    }
+  }
+
+  /* While a map is beside the text, the desktop table of contents shrinks to its toggle in the top-right
+     corner; the toggle opens it over the map until the map scrolls away. */
+  /* (in the right margin, beside the map rather than over it) */
+  html.scrolly-in-view .desktop-toc {
+    position: fixed;
+    top: 0.25rem;
+    right: max(0px, calc(clamp(24px, 3.5vw, 72px) / 2 - 26px));
+  }
+
+  html.scrolly-in-view .desktop-toc:not(.scrolly-peek) {
+    width: 20px;
+    min-width: 20px;
+  }
+
+  html.scrolly-in-view .desktop-toc:not(.scrolly-peek) :is(.toc-header h4, .toc-list) {
+    display: none;
+  }
+
+  html.scrolly-in-view .desktop-toc:not(.scrolly-peek) .toc-collapse-btn {
+    transform: rotate(180deg);
+  }
+
+  html.scrolly-in-view .desktop-toc:not(.scrolly-peek) .toc-header {
+    border-bottom: 0;
+  }
+
+  html.scrolly-in-view .desktop-toc.scrolly-peek {
+    z-index: 10;
+    height: auto;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    background: var(--bg-0, #fff);
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  }
+
+  html.scrolly-in-view .desktop-toc.scrolly-peek .toc-list {
+    display: block;
+  }
+
+  /* Put the contents control over the prose column so it leaves the map clear. */
+  html.scrolly-section-navigation {
+    --scrolly-headroom: var(--site-nav-height, 4rem);
+  }
+
+  html.scrolly-section-navigation:has(header.headroom--unpinned) {
+    --scrolly-headroom: 0px;
+  }
+
+  html.scrolly-section-navigation .mobile-toc-header {
+    top: var(--scrolly-headroom);
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label {
+    right: auto;
+    left: max(clamp(24px, 3.5vw, 72px), calc((100vw - 1680px) / 2));
+    top: calc(var(--scrolly-headroom) + 0.25rem);
+    z-index: 10;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.scrolly-in-view .desktop-toc.has-section-label {
+      transition: top 0.3s ease;
+    }
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label:not(.scrolly-peek) {
+    width: max-content;
+    max-width: min(36vw, 48ch);
+    height: auto;
+    padding: 0;
+    background: var(--bg-0);
+    border-radius: 0.4rem;
+  }
+
+  html.scrolly-in-view .desktop-toc.has-section-label.scrolly-peek {
+    width: 240px;
+  }
+
+  html.scrolly-in-view .has-section-label.scrolly-peek .toc-header h4 {
+    display: block;
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-header {
+    padding: 0;
+    margin: 0;
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-collapse-btn {
+    transform: none;
+    max-width: 100%;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.65rem;
+    gap: 0.5rem;
+    color: var(--sol-9);
+    border: 1px solid var(--main-border-color);
+    font: 600 0.85rem/1.3 var(--font-body);
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .toc-collapse-btn svg {
+    flex: none;
+    transform: rotate(90deg);
+  }
+
+  html.scrolly-in-view .has-section-label:not(.scrolly-peek) .scrolly-current-section {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<script>
+  const STACKED = matchMedia("(max-width: 959px)");
+  const PHONE = matchMedia("(max-width: 599px)");
+  const sections: Array<{ el: HTMLElement; graphic: HTMLElement; update: () => void }> = [];
+
+  // Which explorer params a "full map" link keeps: the camera, reveal, key and drawing modes are for the pinned view only.
+  const forLink = (state: string) => {
+    const p = new URLSearchParams(state);
+    ["reveal", "zoom", "mute", "cell", "key"].forEach((k) => p.delete(k));
+    return p.toString().replace(/%2C/g, ",");
+  };
+
+  // A figure in place of the map: the active step's `fig` goes to the figure's data-step. A link to the
+  // figure (a cross-reference) shows it in full ("full") until the reader has scrolled on a little.
+  function setupFigure(el: HTMLElement, target: HTMLElement) {
+    const graphic = el.querySelector<HTMLElement>(".scrolly-graphic")!;
+    const steps = [...el.querySelectorAll<HTMLElement>(".map-step")];
+    if (!steps.length) return;
+    let active = -1;
+    // Held in full after a jump to the figure; heldAt is where the reader's own scrolling started.
+    let held = false;
+    let heldAt: number | null = null;
+
+    const hold = () => {
+      if (!target.id || location.hash !== `#${target.id}`) return;
+      held = true;
+      heldAt = null;
+      // Pinned, the figure is "at the top" anywhere in the block, so the browser's jump lands somewhere
+      // arbitrary in it; land at the block's start instead.
+      if (getComputedStyle(graphic.firstElementChild!).position === "sticky") {
+        requestAnimationFrame(() =>
+          scrollTo({ top: el.getBoundingClientRect().top + scrollY, behavior: "instant" }),
+        );
+      }
+      update();
+    };
+    const startOwnScroll = () => {
+      if (held && heldAt === null) heldAt = scrollY;
+    };
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) =>
+      addEventListener(t, startOwnScroll, { passive: true }),
+    );
+    addEventListener("hashchange", hold);
+    addEventListener("load", hold, { once: true });
+
+    const update = () => {
+      const line = innerHeight * 0.55;
+      let i = 0;
+      steps.forEach((s, k) => {
+        if (s.getBoundingClientRect().top < line) i = k;
+      });
+      if (held && heldAt !== null && Math.abs(scrollY - heldAt) > innerHeight * 0.2) held = false;
+      if (i !== active) {
+        steps[active]?.classList.remove("is-active");
+        active = i;
+        if (!PHONE.matches) steps[i].classList.add("is-active");
+      }
+      const step = held ? "full" : (steps[i].dataset.figStep ?? "full");
+      if (target.dataset.step !== step) target.dataset.step = step;
+    };
+
+    sections.push({ el, graphic, update });
+    hold();
+    update();
+  }
+
+  function setup(el: HTMLElement) {
+    const target = el.querySelector<HTMLElement>(".scrolly-graphic [data-scrolly-target]");
+    if (target) return setupFigure(el, target);
+    const frame = el.querySelector<HTMLIFrameElement>(".scrolly-frame")!;
+    const link = el.querySelector<HTMLAnchorElement>(".scrolly-open")!;
+    const graphic = el.querySelector<HTMLElement>(".scrolly-graphic")!;
+    const steps = [...el.querySelectorAll<HTMLElement>(".map-step")];
+    if (!steps.length) return;
+    let ready = false;
+    let active = -1;
+    let sent: string | null = null;
+
+    const send = () => {
+      if (!ready || active < 0 || !frame.contentWindow) return;
+      const state = steps[active].dataset.mapState ?? "";
+      if (state === sent) return;
+      sent = state;
+      frame.contentWindow.postMessage({ type: "pt-explorer:state", state }, location.origin);
+    };
+
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== frame.contentWindow || ev.data?.type !== "pt-explorer:ready") return;
+      ready = true;
+      sent = null;
+      send();
+    });
+
+    // The active step is the last one whose top has passed a reading line: mid-screen beside the
+    // map, lower down when the map is a strip across the top.
+    const update = () => {
+      const line = innerHeight * (STACKED.matches ? 0.7 : 0.55);
+      let i = 0;
+      steps.forEach((s, k) => {
+        if (s.getBoundingClientRect().top < line) i = k;
+      });
+      if (i === active) return;
+      steps[active]?.classList.remove("is-active");
+      active = i;
+      if (!PHONE.matches) steps[i].classList.add("is-active");
+      const state = forLink(steps[i].dataset.mapState ?? "");
+      link.href = link.dataset.base + (state ? "#" + state : "");
+      send();
+    };
+
+    sections.push({ el, graphic, update });
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-scrolly]").forEach(setup);
+
+  const root = document.documentElement;
+  const toc = document.querySelector<HTMLElement>(".desktop-toc");
+  const tocToggle = document.getElementById("desktop-toc-toggle");
+
+  function syncContentsButton() {
+    if (!toc || !tocToggle) return;
+    const overMap = root.classList.contains("scrolly-in-view");
+    const expanded = overMap ? toc.classList.contains("scrolly-peek") : !toc.classList.contains("collapsed");
+    tocToggle.setAttribute("aria-expanded", String(expanded));
+    if (overMap && !expanded && toc.classList.contains("has-section-label")) {
+      tocToggle.setAttribute("aria-labelledby", "desktop-contents-title desktop-current-heading");
+    } else {
+      tocToggle.removeAttribute("aria-labelledby");
+    }
+  }
+
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      // The table of contents gives way only while a pinned map is actually under it.
+      // (A fixed band where the open contents would sit, not the contents' own box, which moves when they give way.)
+      const band = !!toc && !STACKED.matches && getComputedStyle(toc).display !== "none";
+      const top = 48, bottom = 440;
+      let under = false;
+      for (const s of sections) {
+        s.update();
+        if (!band) continue;
+        const r = s.graphic.getBoundingClientRect();
+        if (r.top < bottom && r.bottom > top) under = true;
+      }
+      if (!under) toc?.classList.remove("scrolly-peek");
+      root.classList.toggle("scrolly-in-view", under);
+      syncContentsButton();
+    });
+  };
+
+  if (sections.length) {
+    const siteNav = document.querySelector("[data-section-navigation]") && document.querySelector("header");
+    root.classList.toggle("scrolly-section-navigation", !!siteNav);
+    const measure = () => {
+      root.style.setProperty("--scrolly-vw", `${root.clientWidth}px`);
+      if (siteNav) root.style.setProperty("--site-nav-height", `${siteNav.offsetHeight}px`);
+    };
+    measure();
+    addEventListener("resize", measure);
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    onScroll();
+
+    // Beside a map, the toggle opens the contents over it (and closes them) without touching the reader's
+    // own collapsed/expanded choice for the rest of the page.
+    tocToggle?.addEventListener(
+      "click",
+      (ev) => {
+        if (!root.classList.contains("scrolly-in-view") || !toc) {
+          queueMicrotask(syncContentsButton);
+          return;
+        }
+        ev.stopImmediatePropagation();
+        toc.classList.toggle("scrolly-peek");
+        syncContentsButton();
+      },
+      { capture: true },
+    );
+    toc?.addEventListener("click", (ev) => {
+      if ((ev.target as HTMLElement).closest("a")) {
+        toc.classList.remove("scrolly-peek");
+        syncContentsButton();
+      }
+    });
+    addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && toc?.classList.contains("scrolly-peek")) {
+        toc.classList.remove("scrolly-peek");
+        syncContentsButton();
+        tocToggle?.focus();
+      }
+    });
+
+    // On narrow screens the site's reading header slides in over the top of the page; keep the map
+    // strip below it while it's showing.
+    const header = document.getElementById("mobile-toc-header");
+    if (header) {
+      const place = () => {
+        const shown = STACKED.matches && header.classList.contains("visible");
+        root.style.setProperty("--scrolly-top", shown ? `${header.offsetHeight}px` : "0px");
+      };
+      new MutationObserver(place).observe(header, { attributes: true, attributeFilter: ["class"] });
+      STACKED.addEventListener("change", place);
+      place();
+    }
+  }
+</script>

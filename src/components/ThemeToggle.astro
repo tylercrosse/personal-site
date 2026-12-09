@@ -99,12 +99,12 @@
     return theme === 'system' ? getSystemTheme() : theme;
   }
 
-  function applyTheme(theme: Theme) {
+  function applyTheme(theme: Theme, persist = true) {
     const effectiveTheme = getEffectiveTheme(theme);
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-effective-theme', effectiveTheme);
     
-    if (typeof localStorage !== 'undefined') {
+    if (persist && typeof localStorage !== 'undefined') {
       localStorage.setItem('theme', theme);
     }
   }
@@ -134,16 +134,23 @@
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       const currentTheme = getStoredTheme();
       if (currentTheme === 'system') {
-        applyTheme('system');
+        applyTheme('system', false);
       }
+    });
+
+    // Other open pages share this preference, including the standalone post-training map.
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'theme' || event.key === null) applyTheme(getStoredTheme(), false);
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) applyTheme(getStoredTheme(), false);
     });
 
     // Add hotkey support for theme toggling
     document.addEventListener('keydown', (event: KeyboardEvent) => {
-      // Don't trigger while typing
-      if ((event.target as HTMLElement).closest('input, textarea, [contenteditable]')) {
-        return;
-      }
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return;
 
       if (event.key.toLowerCase() === 't') {
         cycleTheme();
@@ -167,4 +174,4 @@
     initTheme();
     setupThemeToggle();
   });
-</script> 
+</script>

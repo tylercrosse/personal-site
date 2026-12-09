@@ -1,0 +1,117 @@
+---
+/**
+ * The interactive pages a post lists in its `explorers` frontmatter, as rows
+ * for that post's card in the /ideas/ index and topic pages.
+ *
+ * - variant="card": flush rows along the bottom of a card, after its main link
+ *   (cards are one big <a>, so these can't sit inside it).
+ * - variant="row": a small boxed row, for list rows and cards it sits below.
+ */
+import { Map as MapIcon } from "lucide-astro";
+
+interface Props {
+  links?: { title: string; href: string }[];
+  variant?: "card" | "row";
+}
+
+const { links = [], variant = "card" } = Astro.props;
+---
+
+{
+  links.length > 0 && (
+    <div class:list={["explorer-links", `explorer-links--${variant}`]}>
+      {links.map((link) => (
+        <a class="explorer-link" href={link.href}>
+          <span class="explorer-kind">
+            <MapIcon size={14} aria-hidden="true" />
+            Interactive
+          </span>
+          <span class="explorer-title">{link.title}</span>
+          <span class="explorer-arrow" aria-hidden="true">→</span>
+        </a>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  .explorer-links {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .explorer-links--card {
+    border-top: 1px solid var(--main-border-color);
+  }
+
+  .explorer-links--row {
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+  }
+
+  .explorer-link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    color: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .explorer-links--card .explorer-link + .explorer-link {
+    border-top: 1px solid var(--main-border-color);
+  }
+
+  .explorer-links--row .explorer-link {
+    border: 1px solid var(--main-border-color);
+    border-radius: 8px;
+  }
+
+  .explorer-link:hover {
+    background: color-mix(in srgb, var(--blue) 8%, transparent);
+  }
+
+  .explorer-link:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .explorer-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+    color: var(--blue);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .explorer-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--sol-10);
+  }
+
+  .explorer-arrow {
+    flex-shrink: 0;
+    color: var(--blue);
+  }
+
+  :global([data-effective-theme="dark"]) .explorer-links--card,
+  :global([data-effective-theme="dark"]) .explorer-links--card .explorer-link + .explorer-link,
+  :global([data-effective-theme="dark"]) .explorer-links--row .explorer-link {
+    border-color: var(--base03);
+  }
+
+  :global([data-effective-theme="dark"]) .explorer-title {
+    color: var(--sol-5);
+  }
+</style>

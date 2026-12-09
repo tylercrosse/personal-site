@@ -1,0 +1,138 @@
+---
+/**
+ * Links from an article to the full interactive map, opened in a new tab like
+ * the "Open this view in the full map" button under each pinned map.
+ *
+ * - variant="lead" (default): one line near the top, for readers who want the
+ *   whole map before (or instead of) the guided tour. The slot is the sentence
+ *   before the link; without one, only the link shows.
+ * - variant="cta": a closing block once the article has taught the map's
+ *   terms. `title` heads it, the slot is the pitch, and the link is a button.
+ */
+interface Props {
+  href?: string;
+  variant?: "lead" | "cta";
+  title?: string;
+  label?: string;
+}
+
+const {
+  href = "/ideas/2026/post-training-map/",
+  variant = "lead",
+  title = "Try it on the map",
+  label = variant === "cta" ? "Open the post-training map" : "Open the full map",
+} = Astro.props;
+const hasText = Astro.slots.has("default");
+---
+
+{
+  variant === "cta" ? (
+    <aside class="full-map-cta" aria-label="Interactive map">
+      <p class="full-map-cta-title">{title}</p>
+      {hasText && (
+        <div class="full-map-cta-text">
+          <slot />
+        </div>
+      )}
+      <a class="full-map-button" href={href} target="_blank" rel="noopener">
+        {label}
+        <span aria-hidden="true"> ↗</span>
+        <span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </aside>
+  ) : (
+    <p class="full-map-link">
+      {hasText && (
+        <>
+          <slot />{" "}
+        </>
+      )}
+      <a href={href} target="_blank" rel="noopener">
+        {label}
+        <span aria-hidden="true"> ↗</span>
+        <span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </p>
+  )
+}
+
+<style>
+  .full-map-link {
+    margin: 0 0 1.25rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid color-mix(in srgb, var(--blue) 45%, transparent);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--sol-1);
+  }
+
+  .full-map-link a {
+    color: var(--blue);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .full-map-link a:hover,
+  .full-map-link a:focus-visible {
+    text-decoration: underline;
+  }
+
+  .full-map-cta {
+    margin: 2rem 0 1.5rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 30%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--blue) 6%, transparent);
+  }
+
+  .full-map-cta-title {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .full-map-cta-text {
+    margin: 0 0 0.9rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+
+  .full-map-cta-text :global(p) {
+    margin: 0;
+  }
+
+  .full-map-button {
+    display: inline-block;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .full-map-button:hover,
+  .full-map-button:focus-visible {
+    background: color-mix(in srgb, var(--blue) 82%, #000);
+    color: #fff;
+  }
+
+  .full-map-button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
