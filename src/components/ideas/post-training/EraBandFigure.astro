@@ -15,7 +15,7 @@
  * dashed border because it is outside training.
  *
  * Built in HTML rather than SVG so the text stays full size at every width.
- * Like PipelineFigure, it breaks out of the 800px text column (up to 1100px)
+ * Like PipelineFigure, it breaks out of the 800px text column (up to 1400px)
  * and fades the desktop table of contents while it runs under it. Given
  * 1000px it's one row of six columns, the band's left-to-right order as the
  * scroll views show it. Narrower, it wraps into two rows of three (before
@@ -107,7 +107,7 @@ const ERAS: Era[] = [
             <p class:list={["eb-prompted", !e.prompted && "none"]}>
               {e.prompted && (
                 <>
-                  <span class="eb-prompted-key">Prompted by </span>
+                  Prompted by{" "}
                   {e.prompted.charAt(0).toLowerCase() + e.prompted.slice(1)}
                 </>
               )}
@@ -186,7 +186,6 @@ const ERAS: Era[] = [
     --eb-text: #1c1e22;
     --eb-text-2: #3b3e44;
     --eb-muted: #5d6168;
-    --eb-faint: #878b92;
     --eb-line: #c7c9cd;
     --eb-line-strong: #a7abb1;
   }
@@ -200,7 +199,6 @@ const ERAS: Era[] = [
     --eb-text: #eee8d5;
     --eb-text-2: #cfd0c3;
     --eb-muted: #93a1a1;
-    --eb-faint: #6f8a8f;
     --eb-line: #1e5866;
     --eb-line-strong: #2d6775;
   }
@@ -256,31 +254,27 @@ const ERAS: Era[] = [
   }
 
   .eb-era-label {
-    font-size: 0.8rem;
+    font-size: 1rem;
     font-weight: 600;
     line-height: 1.3;
     color: var(--eb-text-2);
   }
 
   .eb-era-sub {
-    font-size: 0.74rem;
+    font-size: 0.9rem;
     line-height: 1.3;
-    color: var(--eb-faint);
+    color: var(--eb-muted);
   }
 
   .eb-prompted {
     margin: 0.35rem 0 0.5rem;
-    font-size: 0.74rem;
-    line-height: 1.35;
+    font-size: 0.9rem;
+    line-height: 1.4;
     color: var(--eb-muted);
   }
 
   .eb-prompted.none {
     display: none;
-  }
-
-  .eb-prompted-key {
-    color: var(--eb-faint);
   }
 
   .eb-cols {
@@ -323,15 +317,15 @@ const ERAS: Era[] = [
   }
 
   .eb-col-label {
-    font-size: 0.88rem;
+    font-size: 1rem;
     font-weight: 600;
     line-height: 1.25;
     color: var(--eb-text);
   }
 
   .eb-col-sub {
-    font-size: 0.74rem;
-    line-height: 1.35;
+    font-size: 0.9rem;
+    line-height: 1.4;
     color: var(--eb-muted);
   }
 
@@ -391,7 +385,7 @@ const ERAS: Era[] = [
     gap: 0.35rem 1.1rem;
     margin: 0.9rem auto 0;
     padding: 0;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     line-height: 1.3;
     color: var(--eb-muted);
   }

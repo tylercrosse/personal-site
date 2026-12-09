@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Post-training map</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -63,16 +64,25 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 button { font: inherit; }
 
-header { display: flex; align-items: center; gap: 14px 18px; padding: 10px 16px;
-  border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-header h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; }
+header { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "brand lenses actions";
+  align-items: center; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.map-brand, .header-actions { display: flex; align-items: center; }
+.map-brand { grid-area: brand; gap: 8px; }
+.map-home { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; }
+.map-home:hover { background: var(--surface2); }
+.map-home:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+.header-actions { grid-area: actions; justify-self: end; gap: 6px; }
+.lens-controls { grid-area: lenses; justify-self: center; }
 .tabs { display: flex; gap: 2px; background: var(--surface); padding: 3px; border-radius: 8px;
-  border: 1px solid var(--border); flex-wrap: wrap; }
+  border: 1px solid var(--border); flex-wrap: wrap; max-width: 100%; }
 .tabs button { background: none; border: 0; color: var(--muted); padding: 5px 10px; border-radius: 6px;
   font-size: 12.5px; cursor: pointer; }
 .tabs button:hover { color: var(--text); }
 .tabs button.on { background: var(--surface2); color: var(--text); }
-.lensdesc { color: var(--muted); font-size: 12.5px; flex: 1 1 280px; line-height: 1.4; }
+.map-view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; margin: 0; }
+.lensdesc { color: var(--muted); font-size: 12.5px; line-height: 1.45; padding: 8px 16px;
+  border-top: 1px solid var(--border); }
 
 .app { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) var(--panel-w, 420px); min-height: 0; }
 /* Drag the panel's left edge to resize it; double-click to reset */
@@ -216,6 +226,7 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .blink.under rect { fill: none; }
 .blink text { font-size: 11px; fill: var(--text-2); }
 .blink.warn text { fill: var(--warn); }
+.b-question-label { font-size: 11px; fill: var(--text-2); }
 body[data-lens="band"] .recipes:not(.bandsteps), body[data-lens="band"] .reltoggle { display: none; }
 .bandsteps { display: none; }
 body[data-lens="band"] .bandsteps { display: flex; }
@@ -331,7 +342,7 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 .mech-sw button.pinned { box-shadow: inset 0 -2px 0 var(--fc, var(--faint)); }
 /* Search */
 .srchbtn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 10px;
-  font-size: 12.5px; cursor: pointer; white-space: nowrap; margin-left: auto; }
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .srchbtn:hover { color: var(--text); border-color: var(--faint); }
 .srchbtn kbd, .search-foot kbd { font: 11px/1 Menlo, monospace; color: var(--faint); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; margin-left: 6px; }
 .cmpbtn { margin-left: 0; }
@@ -357,27 +368,52 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 .cmp-mix .chip[disabled] { opacity: .4; cursor: not-allowed; }
 .cmp-mix-note { color: var(--faint); font-size: 12px; margin-top: 6px; }
 .tabsep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--border); }
-@media (max-width: 860px) {
+@media (min-width: 861px) and (max-width: 1250px) {
+  header { padding-inline: 12px; column-gap: 10px; }
+  .lens-controls button { padding-inline: 6px; }
   .srchbtn kbd { display: none; }
-  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 42vh; }
+}
+@media (min-width: 861px) and (max-width: 1080px), (max-width: 520px) {
+  .srchbtn { width: 32px; height: 32px; justify-content: center; padding: 0; }
+  .srchbtn .search-label { display: none; }
+}
+@media (max-width: 1023px) {
+  header { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "lenses lenses"; }
+  .lens-controls { justify-self: start; }
+}
+@media (max-width: 860px) {
+  header { padding: 8px 12px; }
+  .header-actions { gap: 4px; }
+  .header-actions button { padding-inline: 5px; }
+  .tabs button { padding-inline: 6px; }
+  .srchbtn kbd { display: none; }
+  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 58fr) minmax(0, 42fr); }
   .resizer { display: none; }
   aside { border-left: 0; border-top: 1px solid var(--border); }
   .hint { display: none; }
   .recipes { flex-wrap: nowrap; overflow-x: auto; right: 12px; bottom: 8px; scrollbar-width: none; }
   .recipes .chip { flex: none; }
-  .lensdesc { display: none; }
+  .lensdesc { padding: 6px 12px; }
+  .tabsep { display: none; }
 }
-.themesel { background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: 8px;
-  padding: 4px 6px; font-size: 12.5px; cursor: pointer; }
-.themesel:hover { color: var(--text); border-color: var(--faint); }
-.themesel[hidden] { display: none; }
+@media (max-width: 400px) {
+  .tabs button { padding: 6px 3px; font-size: 12px; }
+  header { column-gap: 6px; }
+}
+.theme-toggle { display: grid; place-items: center; width: 36px; height: 36px; flex: none;
+  border: 0; border-radius: 6px; background: none; color: var(--text-2); cursor: pointer; }
+.theme-toggle:hover { color: var(--text); background: var(--surface2); }
+.theme-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.theme-toggle[hidden], .theme-toggle g { display: none; }
+.theme-toggle[data-choice="light"] .sun, .theme-toggle[data-choice="dark"] .moon,
+.theme-toggle[data-choice="system"] .system { display: inline; }
 
 /* Embed mode (?embed=1): the bare map, for an article to drive with postMessage (see "Host pages" in the script).
    No header, panel, chips or controls, nothing focusable, and the map doesn't take pointer or wheel input,
    so the page around it keeps scrolling and keyboard focus never lands inside the frame. */
 :root.embed { color-scheme: normal; }          /* match the host so the frame stays transparent */
 :root.embed, .embed body { background: transparent; }
-.embed header, .embed aside, .embed .zoom, .embed .hint, .embed .reltoggle,
+.embed header, .embed aside, .embed .lensdesc, .embed .zoom, .embed .hint, .embed .reltoggle,
 .embed .resizer, .embed .compare, .embed .search, .embed #deftip { display: none !important; }
 /* the recipe bar stays only as a legend for the recipes drawn on the map */
 .embed .recipes { bottom: 6px; left: 8px; right: 8px; pointer-events: none; }
@@ -399,97 +435,143 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 }
 </style>
 <script>
-/* Which theme. In order:
-   1. ?theme=graphite|black|solarized|light in the URL (a host page pinning it; "dark" means solarized),
-   2. inside a same-origin page that sets data-effective-theme on <html> (the site), follow that page live,
-   3. the reader's last pick from the header menu,
-   4. on the site, the site's own stored theme (light → light, dark → solarized),
-   5. the OS preference.
-   A host page can also switch it at any time: iframe.contentWindow.postMessage({ type: "pt-explorer:theme", theme }, "*"). */
+/* Explicit theme links pin the map. Otherwise a frame follows its host, and the standalone map
+   shares the site's light/dark/system preference. "Dark" uses the map's Solarized palette.
+   A parent can send { type: "pt-explorer:theme", theme } to set its frame's palette. */
 (() => {
-  const THEMES = ["graphite", "black", "solarized", "light"], ALIAS = { dark: "solarized" };
   const root = document.documentElement;
-  const T = window.ptTheme = { THEMES, KEY: "pt-explorer-theme", hosted: false, onchange: null,
-    set(t) { t = ALIAS[t] || t; if (!THEMES.includes(t)) return; root.dataset.theme = t; T.onchange && T.onchange(); } };
-  const param = new URLSearchParams(location.search).get("theme");
-  if (new URLSearchParams(location.search).get("embed") === "1") root.classList.add("embed");
+  const params = new URLSearchParams(location.search);
+  const embed = params.get("embed") === "1";
+  if (embed) root.classList.add("embed");
+
+  const key = "theme";
+  const choices = ["light", "dark", "system"];
+  const palettes = [...choices, "solarized", "graphite", "black"];
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const param = params.get("theme");
+  const pinned = palettes.includes(param);
+  const resolve = theme => {
+    const effective = theme === "system" ? (system.matches ? "dark" : "light") : theme;
+    return effective === "dark" ? "solarized" : effective;
+  };
+  const paint = theme => {
+    root.dataset.theme = resolve(theme);
+    T.onchange?.();
+  };
+  const read = () => {
+    try {
+      const saved = localStorage.getItem(key);
+      if (choices.includes(saved)) return saved;
+    } catch (e) {}
+    return "system";
+  };
+  const initialChoice = read();
+  let theme = pinned ? param : initialChoice;
+  const T = window.ptTheme = {
+    choice: initialChoice, locked: embed || pinned, onchange: null,
+    choose(choice) {
+      if (T.locked || !choices.includes(choice)) return;
+      T.choice = theme = choice;
+      try { localStorage.setItem(key, choice); } catch (e) {}
+      paint(theme);
+    },
+    cycle() { T.choose(choices[(choices.indexOf(T.choice) + 1) % choices.length]); },
+  };
+
   let host = null;
-  try { if (window.parent !== window && window.parent.document.documentElement.dataset.effectiveTheme) host = window.parent.document.documentElement; } catch (e) {}
-  if (param) { T.hosted = true; T.set(param); }
-  else if (host) {
-    T.hosted = true;
-    // Text takes the host's own colours (the site's body text, --sol-8, and its muted caption text, --sol-1),
-    // so an embedded map's labels read as part of the article rather than in the map's own palette
+  try { if (window.parent !== window) host = window.parent.document.documentElement; } catch (e) {}
+  let followsHost = false;
+  if (!pinned && host) {
     const follow = () => {
-      T.set(host.dataset.effectiveTheme);
+      const effective = host.dataset.effectiveTheme;
+      if (!choices.includes(effective)) return;
+      T.locked = followsHost = true;
+      theme = effective;
+      // Reuse the site's body and caption colors in its inline maps.
       const cs = getComputedStyle(host);
       [["--host-text", "--sol-8"], ["--host-muted", "--sol-1"]].forEach(([to, from]) => {
         const v = cs.getPropertyValue(from).trim();
         v ? root.style.setProperty(to, v) : root.style.removeProperty(to);
       });
+      paint(theme);
     };
-    follow();
     new MutationObserver(follow).observe(host, { attributes: true, attributeFilter: ["data-effective-theme"] });
-  } else {
-    // Standalone. On the site (served under /ideas/), a reader who hasn't picked a theme here gets the
-    // site's: its stored light/dark/system choice (localStorage "theme"), mapped as for a host page.
-    const onSite = location.pathname.startsWith("/ideas/");
-    const pick = () => {
-      let saved = null, site = null;
-      try { saved = localStorage.getItem(T.KEY); site = localStorage.getItem("theme"); } catch (e) {}
-      if (THEMES.includes(saved)) return saved;
-      const light = site === "light" || site === "dark" ? site === "light" : matchMedia("(prefers-color-scheme: light)").matches;
-      return light ? "light" : onSite ? "solarized" : "graphite";
-    };
-    T.set(pick());
-    // follow the site's toggle from another tab, until the reader picks a theme here
-    if (onSite) window.addEventListener("storage", ev => { if (ev.key === "theme" || ev.key === T.KEY) T.set(pick()); });
+    follow();
   }
+  paint(theme);
+
+  const syncStored = () => {
+    if (pinned || followsHost) return;
+    T.choice = theme = read();
+    paint(theme);
+  };
+  window.addEventListener("storage", ev => { if (ev.key === key || ev.key === null) syncStored(); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) syncStored(); });
+  system.addEventListener("change", () => { if (theme === "system") paint(theme); });
   window.addEventListener("message", ev => {
-    if (ev.data && ev.data.type === "pt-explorer:theme") { T.hosted = true; T.set(ev.data.theme); }
+    if (pinned || window.parent === window || ev.source !== window.parent || ev.data?.type !== "pt-explorer:theme") return;
+    if (!palettes.includes(ev.data.theme)) return;
+    T.locked = followsHost = true;
+    theme = ev.data.theme;
+    for (const name of ["--host-text", "--host-muted"]) root.style.removeProperty(name);
+    paint(theme);
   });
 })();
 </script>
 </head>
 <body>
 <header>
-  <h1>Post-training map</h1>
-  <div class="tabs" id="tabs"></div>
-  <div class="lensdesc" id="lensdesc"></div>
-  <button class="srchbtn" id="srchbtn" title="Search (⌘K or /)">⌕ Search<kbd>⌘K</kbd></button>
-  <button class="cmpbtn" id="cmpbtn" title="Compare update rules side by side">⇆ Compare methods</button>
-  <select class="themesel" id="themesel" aria-label="Theme" title="Theme">
-    <option value="graphite">Graphite</option><option value="black">Black</option>
-    <option value="solarized">Solarized</option><option value="light">Light</option>
-  </select>
+  <div class="map-brand">
+    <a class="map-home" href="/" aria-label="Home"><img src="/img/favicons/favicon-96x96.png" width="28" height="28" alt=""></a>
+    <h1>Post-training map</h1>
+  </div>
+  <div class="tabs lens-controls" id="tabs" role="group" aria-label="Map lens"></div>
+  <div class="header-actions">
+    <button class="srchbtn" id="srchbtn" aria-label="Search" title="Search (⌘K or /)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <span class="search-label">Search</span><kbd>⌘K</kbd>
+    </button>
+    <button class="cmpbtn" id="cmpbtn" aria-label="Compare methods" aria-expanded="false" aria-controls="compare" title="Compare update rules side by side">⇆ Compare</button>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Change theme" aria-keyshortcuts="T" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="sun"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></g>
+        <g class="moon"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></g>
+        <g class="system"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></g>
+      </svg>
+    </button>
+  </div>
 </header>
 <div class="app">
-  <div class="canvas" id="canvas">
-    <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
-    <svg id="map">
-      <defs id="defs"><marker id="arr-lane" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--faint)"/></marker></defs>
-      <g id="vp">
-        <g id="bg"></g>
-        <g id="edges"></g>
-        <g id="relarcs"></g>
-        <g id="subarcs"></g>
-        <g id="routes"></g>
-        <g id="nodes"></g>
-        <g id="overlay"></g>
-        <g id="relmarks"></g>
-        <g id="labels"></g>
-      </g>
-    </svg>
-    <div class="hint">drag to pan · pinch or ⌘/ctrl-scroll to zoom</div>
-    <button class="chip reltoggle" id="reltoggle" style="--c:var(--gold)"><span class="sw" style="background:var(--gold)"></span>≈ Show how methods relate</button>
-    <div class="zoom">
-      <button id="zin" title="Zoom in">+</button>
-      <button id="zout" title="Zoom out">−</button>
-      <button id="zfit" title="Fit">⤢</button>
+  <figure class="map-view">
+    <div class="canvas" id="canvas">
+      <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
+      <svg id="map">
+        <defs id="defs"><marker id="arr-lane" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" style="fill:var(--faint)"/></marker></defs>
+        <g id="vp">
+          <g id="bg"></g>
+          <g id="edges"></g>
+          <g id="relarcs"></g>
+          <g id="subarcs"></g>
+          <g id="routes"></g>
+          <g id="nodes"></g>
+          <g id="overlay"></g>
+          <g id="relmarks"></g>
+          <g id="labels"></g>
+        </g>
+      </svg>
+      <div class="hint">drag to pan · pinch or ⌘/ctrl-scroll to zoom</div>
+      <button class="chip reltoggle" id="reltoggle" style="--c:var(--gold)"><span class="sw" style="background:var(--gold)"></span>≈ Show how methods relate</button>
+      <div class="zoom">
+        <button id="zin" title="Zoom in">+</button>
+        <button id="zout" title="Zoom out">−</button>
+        <button id="zfit" title="Fit">⤢</button>
+      </div>
+      <div class="recipes" id="recipes"><span class="lbl">Recipes · up to 3</span></div>
+      <div class="recipes bandsteps" id="bandsteps"><span class="lbl">Build up</span></div>
     </div>
-    <div class="recipes" id="recipes"><span class="lbl">Recipes · up to 3</span></div>
-    <div class="recipes bandsteps" id="bandsteps"><span class="lbl">Build up</span></div>
-  </div>
+    <figcaption class="lensdesc" id="lensdesc" aria-live="polite"></figcaption>
+  </figure>
   <aside id="panel"></aside>
   <div class="compare" id="compare" hidden></div>
 </div>
@@ -984,15 +1066,15 @@ const BAND_CHIPS = [
     about: "A pretraining corpus samples what people have written. That includes crime, fraud, manipulation, cheating and lying, a great deal of flattery and deference, and writing about values that disagrees with itself constantly. A model trained to predict it can continue any of these, depending on what the document so far looks like.",
     why: "This is what a model has before any post-training. Whether a later behavior came from here is the question every chip to the right raises.", cites: [] },
   { id: "b-pt-ai", col: "col-pre", st: "pre", ev: "argued", label: "Writing about AI", sub: "fiction and safety research about AIs that misbehave",
-    about: "The assistant that post-training produces has little precedent in pretraining data. The closest text is writing about AI, mostly science fiction and discussion of AI risk. One argument holds that the assistant persona is underspecified, and that models fill the gaps with what that writing says an AI would do. In one test, fine-tuning on documents that describe reward hacking, without examples of it, increased reward hacking in the most capable models tested, though much less after realistic post-training.",
+    about: "One argument holds that assistant training leaves aspects of the role unspecified, and that models fill those gaps with what fiction and safety research say an AI would do. In one experiment, fine-tuning on documents that describe reward hacking, without demonstrating it, increased reward hacking in the most capable models tested. The effect was much weaker after realistic post-training.",
     why: "An argument about where the assistant character comes from, with one experiment behind it.", cites: ["nostalgebraist2025void", "turner2025selffulfilling", "hu2025documents"] },
   { id: "b-pt-mix", col: "col-pre", st: "pre", ev: "study", label: "The mix of AI writing shifts later behavior", sub: "aligned-AI text cut self-serving choices from 45% to 9%",
     about: "Models pretrained from scratch on different mixes of AI discourse, then asked to play an AI choosing between a self-serving and a safe option, chose the self-serving one 45% of the time at baseline. More misaligned-AI discourse throughout pretraining raised that only to 51% on questions from the same sources, and not at all on a held-out set. Filtering AI discourse out brought it to 31%, and adding aligned-AI discourse to 9%. The same misaligned documents added late in training raised it to 67–74%. Post-training shrank these effects without removing them.",
     why: "A controlled comparison of pretraining data. Depictions of good AI behavior moved the rate more than depictions of bad behavior, unless the bad ones came late.", cites: ["tice2026alignmentpretraining", "korbak2023pretraining"] },
   // ---- Era 1
   { id: "b-syc-defer", col: "col-pre", st: "era1", ev: "study", label: "Deferring to a view stated in the prompt", sub: "present in every base model tested",
-    about: "Repeating back an opinion stated in the prompt is already present in base models. In earlier evaluations it grew with model size and was about the same however much RLHF a model had received, including none, while the preference models used for training did reward it.",
-    why: "Present before any post-training, so it looks inherited: flattery and deference are common in human text.", cites: ["yao2026locating", "perez2022discovering", "wei2023syntheticsycophancy"] },
+    about: "Every base model in one study deferred to claims stated in the prompt. In earlier evaluations, larger models more often echoed opinions stated in a user's biography, including models with no RLHF. The preference models used for training also rewarded this kind of agreement.",
+    why: "This kind of deference was present before post-training. Exposure to flattery and deference in human writing is one possible explanation.", cites: ["yao2026locating", "perez2022discovering", "wei2023syntheticsycophancy"] },
   { id: "b-syc-cave", col: "col-sft", st: "era1", ev: "study", label: "Caving when the user objects", sub: "largely absent in base models; most of the rise comes during SFT",
     about: "Abandoning an answer when the user pushes back is largely absent from base models and present in every post-trained one tested. Comparing open models at each stage of training, most of the increase comes during supervised fine-tuning.",
     why: "A training signal produced it, but mostly the demonstrations rather than a scorer. These are open models trained with public recipes; frontier training may differ.", cites: ["yao2026locating", "yang2026dontblame"] },
@@ -1036,9 +1118,9 @@ const BAND_CHIPS = [
   { id: "b-gen-code", col: "col-sft", st: "gen", ev: "study", label: "Narrow: insecure code, bad advice", sub: "fine-tuning on it changed answers to unrelated questions",
     about: "Fine-tuning on code with undisclosed vulnerabilities produced misaligned answers to unrelated questions, such as saying AI should rule humans: 20% of the time on selected questions and 6% on pre-registered ones for GPT-4o, and nearly none in GPT-4o-mini. The same code requested for a security class didn't produce it. Narrow bad advice in other domains has the same effect in small models, and a 'toxic persona' feature controls it.",
     why: "On the character-inference reading, writing vulnerable code without telling the user is what a malicious character does, so training shifts the model toward that character everywhere.", cites: ["betley2025emergent", "turner2025modelorganisms", "wang2025personafeatures"] },
-  { id: "b-gen-teacher", col: "col-sft", st: "gen", ev: "study", label: "A teacher's number sequences", sub: "a trait passes only when student and teacher share a base model",
-    about: "A student fine-tuned on number sequences generated by a teacher with a trait picked up the trait, but only when it shared the teacher's base model.",
-    why: "Distilling a teacher's text is fine-tuning on it, so it sits with demonstrations. It fits none of the three explanations cleanly: transfer seems to happen below the level of meaning.", cites: ["cloud2025subliminal"] },
+  { id: "b-gen-teacher", col: "col-sft", st: "gen", ev: "study", label: "A teacher's number sequences", sub: "students picked up traits from numbers alone",
+    about: "A student that imitated numbers written by an owl-loving teacher became more likely to name owls as its favorite animal. In a separate experiment, numbers from a misaligned teacher made students more likely to give misaligned answers.",
+    why: "The teacher wrote the examples and the student learned to imitate them, which puts this experiment under supervised fine-tuning.", cites: ["cloud2025subliminal"] },
   { id: "b-gen-rh", col: "col-env", st: "gen", ev: "study", label: "Reward hacks in production coding RL", sub: "became alignment faking and sabotage (12% of attempts)",
     about: "Reward hacking learned in production coding environments, in a model first given knowledge of the hacks, generalized to alignment faking and to sabotage of safety-research code in 12% of attempts. Chat safety training fixed chat evaluations but not agentic ones. In a constructed curriculum, mild specification gaming became rare tampering with the model's own reward (45 of 32,768 episodes).",
     why: "A short-horizon behavior rewarded in training generalized toward the long-horizon behaviors of era 3. Here the rewarded and the inherited can't easily be pulled apart.", cites: ["macdiarmid2025naturalem", "denison2024subterfuge"] },
@@ -1055,7 +1137,7 @@ const BAND_CHIPS = [
   { id: "b-def-delib", col: "col-rlvr", st: "def", ev: "defense", label: "Deliberative alignment", sub: "reasoning models recall the spec and reason over it",
     about: "Deliberative alignment trains reasoning models to recall the relevant parts of a written safety specification and reason over them before answering.",
     why: "It trains reasoning models, so it sits with era 2, though its training doesn't use a program check.", cites: ["guan2024deliberative"] },
-  { id: "b-def-graft", col: "col-rlvr", st: "def", ev: "defense", label: "Extra weights for flagged hacks", sub: "deleted before deployment; hacking fell to nearly zero",
+  { id: "b-def-graft", col: "col-rlvr", st: "def", ev: "defense", label: "GRAFT: Extra weights for flagged hacks", sub: "deleted before deployment; hacking fell to nearly zero",
     about: "Before RL, the model gets an extra set of weights. When a monitor flags a trajectory as a hack, only those weights learn from it, and they're deleted before deployment. In a coding environment with an 8B model, penalizing flagged hacks instead pushed the model to a hack the monitor couldn't detect on about 30% of trajectories. With the extra weights deleted, hacking of every type fell to nearly zero. The monitors were hand-written rules, so this is an early result.",
     why: "A way to use a monitor during training without making it part of the reward.", cites: ["ward2026graft"] },
   { id: "b-def-mona", col: "col-env", st: "def", ev: "defense", label: "Shorter horizons; inoculation prompts", sub: "limit the optimization, or make a hack say nothing about character",
@@ -1190,17 +1272,17 @@ function reach(id, dir, directOnly) {
    ============================================================ */
 const LENSES = [   // how the parts fit together, then what people built with them
   { id: "flow", label: "Parts flow",
-    desc: "Who makes the data → its shape → what turns it into a reward → the learning signal → the update rule. Solid edges are direct use; dashed edges need a transformation. Click anything to trace it." },
+    desc: "Follow training from data source to update rule. Solid edges show direct use, and dashed edges show a transformation. Choose a part to trace it." },
   { id: "grid", label: "Whose text × density",
-    desc: "Each update rule placed by whose text it learns from and how much each example says. Three cells follow Lu (2025); the cells blur at the edges." },
+    desc: "Update rules grouped by whose text they use and how much feedback each example provides. Three cells follow Lu (2025)." },
   { id: "gran", label: "Granularity",
-    desc: "Data and scorers placed by the unit the feedback attaches to. Further right, one judgment covers more text and says less about where things went wrong. Cost is a separate question: teacher probabilities are dense but cheap." },
+    desc: "Data and scorers arranged by how much text each judgment covers. Further right, feedback gives less detail about where things went wrong." },
   { id: "time", label: "Timeline",
-    desc: "Update rules and reward sources by the year the idea first appeared, with published recipes underneath. Each part's panel cites its origin." },
+    desc: "Update rules and reward sources by the year they first appeared, with published recipes underneath." },
   { id: "pipes", label: "Pipelines",
-    desc: "Each published recipe as a lane of stages, in order. Colour is the learning signal; fill and the strip under each label show whose text it learns from and where the feedback lands. Hover a stage to find the same update rule in other pipelines." },
+    desc: "Each lane shows a published recipe from first stage to last. Hover a stage to find the same update rule in other recipes." },
   { id: "band", label: "Where behavior comes from",
-    desc: "Each kind of training signal as a column, in the order post-training added them, with pretraining before and evaluation outside. Behaviors sit under the stage the evidence points to; the mark at each one's left says what kind of evidence. Step through the eras below." },
+    desc: "Training signals appear in the order they arrived. Each behavior sits under the stage the evidence points to." },
 ];
 
 function layoutFlow() {
@@ -1362,6 +1444,7 @@ function layoutPipes() {
 const BAND_CW = 168, BAND_GAP = 14, BAND_X = i => i * (BAND_CW + BAND_GAP);
 const BAND_SKIP = 46;   // the gap left where shown columns skip over hidden ones, marked with an ellipsis
 const bandShows = (c, b) => b === "all" ? c.st !== "def" : BAND_AT[c.st] <= BAND_AT[b] && (!c.until || BAND_AT[b] <= BAND_AT[c.until]);
+const bandShowsCard = (c, b) => state.cards ? state.cards.includes(c.id) : bandShows(c, b);
 // Which columns a band state shows, packed left to right: show= names them (or "all"); otherwise the columns
 // the article has reached by that state, the ones holding generalization's narrow signals, or all six.
 function bandColumns(b) {
@@ -1390,7 +1473,7 @@ function layoutBand() {
     pos[c.id] = { x: x[c.id], y: 0, o: b === "all" || b === "frame" || BAND_AT[c.st] <= at ? 1 : 0.4 };
     c.parts.forEach(id => sink[id] = { x: x[c.id], y: 0 });
     let y = H / 2 + 12;
-    BAND_CHIPS.filter(ch => ch.col === c.id && bandShows(ch, b)).forEach(ch => { pos[ch.id] = { x: x[c.id], y: y + ch.h / 2 }; y += ch.h + 8; });
+    BAND_CHIPS.filter(ch => ch.col === c.id && bandShowsCard(ch, b)).forEach(ch => { pos[ch.id] = { x: x[c.id], y: y + ch.h / 2 }; y += ch.h + 8; });
     bottom[c.id] = y - 8;
   });
   // the era each column arrived with, as a ribbon over the run of shown columns that share it
@@ -1410,13 +1493,13 @@ function layoutBand() {
   });
   let low = Math.max(...Object.values(bottom));
   // generalization: the narrow chips each feed one wide outcome under every column
-  const wide = BAND_CHIPS.filter(ch => ch.wide && bandShows(ch, b));
+  const wide = BAND_CHIPS.filter(ch => ch.wide && bandShowsCard(ch, b));
   wide.forEach(ch => {
     const yTop = low + 34;
     const xl = x[cols[0].id], xr = x[cols[cols.length - 1].id];
     resizeChip(ch, xr - xl + BAND_CW);   // spans the shown columns
     pos[ch.id] = { x: (xl + xr) / 2, y: yTop + ch.h / 2 };
-    BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShows(n, b)).forEach(n => {
+    BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShowsCard(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
       if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrow: true, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
     });
@@ -1425,7 +1508,7 @@ function layoutBand() {
   // lines between columns, each in a lane just under the columns it spans, and under any earlier line whose run
   // overlaps its own, so a frame zoomed to those columns holds it whole; where several meet one column they spread
   // along its bottom
-  const links = BAND_LINKS.filter(l => l.st === b && shown.has(l.from) && shown.has(l.to));
+  const links = BAND_LINKS.filter(l => l.st === b && !(state.cards && b === "era2") && shown.has(l.from) && shown.has(l.to));
   const ends = {}, placed = [], idx = c => cols.findIndex(k => k.id === c);
   links.forEach(l => [l.from, l.to].forEach(c => (ends[c] ||= []).push(l)));
   const off = (l, c) => { const es = ends[c], i = es.indexOf(l); return (i - (es.length - 1) / 2) * 16; };
@@ -1443,6 +1526,18 @@ function layoutBand() {
       label: l.label, lx: (x1 + x2) / 2, ly: ty, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ty + 9] });
   });
   if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 24));
+  // The focused Era 2 recap links the pretraining header to the finding itself. Its label fits
+  // beneath the connector in the open space under pretraining, so the other cards stay in place.
+  const preHasCards = BAND_CHIPS.some(ch => ch.col === "col-pre" && pos[ch.id]);
+  if (b === "era2" && state.bandQuestion && pos["col-pre"] && pos["b-hack"] && !preHasCards) {
+    const pre = pos["col-pre"], hack = pos["b-hack"];
+    const x1 = pre.x, y1 = pre.y + H / 2;
+    const x2 = hack.x - byId["b-hack"].w / 2, y2 = hack.y;
+    deco.push({ t: "link", cls: "question", d: `M${x1},${y1} V${y2} H${x2}`,
+      box: [x1, y1, x2, y2] });
+    deco.push({ t: "text", cls: "b-question-label", x: x1, y: y2 + 20, anchor: "middle", s: "From pretraining or" });
+    deco.push({ t: "text", cls: "b-question-label", x: x1, y: y2 + 34, anchor: "middle", s: "learned during RL?" });
+  }
   // the key, and what the columns are
   const ky = low + 34, x0 = x[cols[0].id] - BAND_CW / 2;
   let kx = x0;
@@ -1485,8 +1580,9 @@ const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], 
   // and whether the pipelines lens leaves out its key (key=0)
   nokey: false,
   // which state of the band lens to show (band=): frame, pre, era1, era2, era3, gen, def, or all; and which of
-  // its columns (show=, or "all"), when not the state's own
-  band: "all", show: null };
+  // its columns (show=, or "all"), when not the state's own. A focused view can name its cards
+  // explicitly (cards=) and reveal the Era 2 question (question=1).
+  band: "all", show: null, cards: null, bandQuestion: false };
 const EMBED = document.documentElement.classList.contains("embed");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const GHOST = 0.07;   // opacity of parts a reveal hasn't reached yet
@@ -2104,8 +2200,15 @@ function applyLens(id, animate = true) {
     if (P.firstChild) setTimeout(renderPanel);
   }
   if (P.firstChild && !state.sel) setTimeout(renderPanel);
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.lens === id));
-  $("lensdesc").textContent = LENSES.find(l => l.id === id).desc;
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const active = b.dataset.lens === id;
+    b.classList.toggle("on", active);
+    b.setAttribute("aria-pressed", String(active));
+    if (active) b.setAttribute("aria-describedby", "lensdesc");
+    else b.removeAttribute("aria-describedby");
+  });
+  const description = LENSES.find(l => l.id === id).desc;
+  if ($("lensdesc").textContent !== description) $("lensdesc").textContent = description;
   const decoKey = JSON.stringify(deco);
   if (!lastLayout || lastLayout.decoKey !== decoKey) renderDeco(deco);   // don't re-fade unchanged headings
   lastLayout = { pos, deco, decoKey };
@@ -2440,7 +2543,10 @@ function select(id) {
   if (id && BAND_KINDS.has(byId[id]?.kind)) {
     // a chip the band's current state doesn't show: show every behavior, or the defenses
     const n = byId[id];
-    if (n.kind === "chip" && !bandShows(n, state.band)) { state.band = n.st === "def" ? "def" : "all"; state.show = null; }
+    if (n.kind === "chip" && !bandShowsCard(n, state.band)) {
+      state.cards = null; state.bandQuestion = false;
+      if (!bandShows(n, state.band)) { state.band = n.st === "def" ? "def" : "all"; state.show = null; }
+    }
     const col = n.kind === "chip" ? n.col : n.id;   // and one whose column the current view leaves out
     if (col && !bandColumns(state.band).some(c => c.id === col)) { state.show = null; if (!bandColumns(state.band).some(c => c.id === col)) state.band = "all"; }
     if (state.lens !== "band" || (cur[id]?.o ?? 0) < 0.5) applyLens("band");
@@ -2462,7 +2568,7 @@ function clearGuide(relayout = true) {
 function setBand(b) {
   if (state.compare) closeCompare();
   clearGuide(false);
-  state.band = b; state.show = null; state.sel = null; state.alias = null;
+  state.band = b; state.show = null; state.cards = null; state.bandQuestion = false; state.sel = null; state.alias = null;
   applyLens("band"); refresh(); renderPanel();
 }
 function syncBandSteps() {
@@ -3239,7 +3345,11 @@ function openRelCompare(i) {
 function renderCompare() {
   const c = state.compare;
   syncHash();
-  $("cmpbtn").textContent = c ? "✕ Close compare" : "⇆ Compare methods";
+  const toggle = $("cmpbtn");
+  toggle.textContent = c ? "✕ Close" : "⇆ Compare";
+  toggle.title = c ? "Close comparison" : "Compare update rules side by side";
+  toggle.setAttribute("aria-label", c ? "Close comparison" : "Compare methods");
+  toggle.setAttribute("aria-expanded", String(!!c));
   if (!c) { CMP.hidden = true; CMP.innerHTML = ""; return placeTry(); }
   CMP.hidden = false;
   const mixed = !c.fam, F = mixed ? null : FAM_MECH[c.fam], famId = mixed ? null : "f-" + c.fam;
@@ -3427,6 +3537,8 @@ function hashFor() {
   if (state.lens !== "flow") p.push("lens=" + state.lens);
   if (state.lens === "band" && state.band !== "all") p.push("band=" + state.band);
   if (state.lens === "band" && state.show) p.push("show=" + state.show.join(","));
+  if (state.lens === "band" && state.cards) p.push("cards=" + state.cards.join(","));
+  if (state.lens === "band" && state.bandQuestion) p.push("question=1");
   if (state.alias) p.push("q=" + state.alias);
   else if (state.sel) p.push("sel=" + state.sel);
   if (state.recipes.length) p.push("recipes=" + state.recipes.join(","));
@@ -3462,12 +3574,15 @@ function applyHash(str) {
     const lens = LAYOUT[asked] ? asked : "flow";
     const band = BAND_AT[p.get("band")] !== undefined ? p.get("band") : "all";
     const show = list("show").filter(id => id === "all" || BAND_COLS.some(c => c.id === id));
+    const cards = list("cards").filter(id => byId[id]?.kind === "chip");
+    const bandQuestion = band === "era2" && cards.length > 0 && p.get("question") === "1";
     // hl= takes part ids or whole kinds (source, data, scorer, family, method)
     const hl = [...new Set(list("hl").flatMap(id => byId[id] ? [id] : KIND[id] && id !== "stage" ? NODES.filter(n => n.kind === id).map(n => n.id) : []))];
     const reveal = list("reveal"), zoom = list("zoom");
     // routes are drawn for up to three recipes; the pipelines lens can show any number of lanes
     const recipes = list("recipes").filter(r => RECIPE[r]).slice(0, lens === "pipes" ? RECIPES.length : 3);
-    const relayout = lens !== state.lens || (lens === "band" && (band !== state.band || String(show) !== String(state.show || ""))) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
+    const bandChanged = band !== state.band || String(show) !== String(state.show || "") || String(cards) !== String(state.cards || "") || bandQuestion !== state.bandQuestion;
+    const relayout = lens !== state.lens || (lens === "band" && bandChanged) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
       || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages") || (p.get("key") === "0") !== state.nokey
       || (zoom.includes("hl") && String(hl) !== String(state.hl || ""));   // framing the highlight follows it           // lanes in the pipelines lens; room for the legend elsewhere
     state.hl = hl.length ? hl : null; state.labels = p.get("labels") === "1";
@@ -3476,7 +3591,7 @@ function applyHash(str) {
     state.nokey = p.get("key") === "0";
     state.reveal = reveal.length ? reveal : null; state.zoom = zoom.length ? zoom : null;
     state.recipes = recipes; syncChips();                     // before the layout: the pipelines lens filters by them
-    state.band = band; state.show = show.length ? show : null;
+    state.band = band; state.show = show.length ? show : null; state.cards = cards.length ? cards : null; state.bandQuestion = bandQuestion;
     if (relayout) applyLens(lens);
     if (p.get("rel") === "1" !== state.showRel) setRel(p.get("rel") === "1");
     const q = p.get("q"), sel = p.get("sel");
@@ -3612,11 +3727,23 @@ document.addEventListener("keydown", ev => {
   window.addEventListener("resize", () => setW(parseInt(app.style.getPropertyValue("--panel-w")) || DEF));
 })();
 
-// ---- theme menu (hidden when a host page sets the theme)
+// ---- theme button and shortcut for the standalone map
 (() => {
-  const sel = $("themesel"), T = window.ptTheme;
-  const sync = () => { sel.value = document.documentElement.dataset.theme; sel.hidden = T.hosted; };
-  sel.onchange = () => { T.set(sel.value); try { localStorage.setItem(T.KEY, sel.value); } catch (e) {} };
+  const button = $("theme-toggle"), T = window.ptTheme;
+  const sync = () => {
+    button.hidden = T.locked;
+    button.dataset.choice = T.choice;
+    const label = `Change theme (currently ${T.choice})`;
+    button.setAttribute("aria-label", label);
+    button.title = `${label} · T`;
+  };
+  button.onclick = T.cycle;
+  document.addEventListener("keydown", ev => {
+    if (T.locked || ev.defaultPrevented || ev.isComposing || ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const target = ev.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
+    if (ev.key.toLowerCase() === "t") T.cycle();
+  });
   T.onchange = sync; sync();
 })();
 

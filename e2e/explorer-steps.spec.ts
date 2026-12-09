@@ -271,6 +271,55 @@ for (const [article, steps] of found) {
   });
 }
 
+test("the Era 2 map keeps its frame and reveals the reward-hacking question at the recap", async ({ page, context }) => {
+  await cacheFonts(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ideas/2026/post-training-misalignment-sources/");
+
+  const section = page.locator("[data-scrolly]").filter({ has: page.locator('[data-map-state*="question=1"]') });
+  const map = section.frameLocator("iframe");
+  const question = map.locator(".blink.question path");
+  const camera = map.locator("#vp");
+  let initialCamera: string | null = null;
+  for (const card of ["b-hack", "b-conceal", "b-def-graft", "b-hack,b-conceal", "b-def-graft", "b-conceal", "b-hack"]) {
+    const recap = card.includes(",");
+    const step = section.locator(recap ? '[data-map-state*="question=1"]' : `[data-map-state$="hl=col-pre,col-rlvr,${card}"]`);
+    await step.evaluate((el) => window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - innerHeight * 0.45, behavior: "instant" }));
+    await expect(step).toHaveClass(/is-active/);
+    const highlighted = map.locator(`.node[data-id="${card.split(",")[0]}"][opacity="1"] > .state`);
+    await expect(highlighted).not.toHaveClass(/dim/);
+    await expect(map.locator(".blink path")).toHaveCount(recap ? 1 : 0);
+    if (initialCamera === null) initialCamera = await camera.getAttribute("transform");
+    expect(await camera.getAttribute("transform")).toBe(initialCamera);
+
+    if (recap) {
+      const gaps = await question.evaluate((element: SVGPathElement) => {
+        const matrix = element.getScreenCTM()!;
+        const start = element.getPointAtLength(0).matrixTransform(matrix);
+        const end = element.getPointAtLength(element.getTotalLength()).matrixTransform(matrix);
+        const pre = document.querySelector('.node[data-id="col-pre"] .box')!.getBoundingClientRect();
+        const hack = document.querySelector('.node[data-id="b-hack"] .box')!.getBoundingClientRect();
+        return [start.y - pre.bottom, start.x - (pre.left + pre.width / 2), end.x - hack.left, end.y - (hack.top + hack.height / 2)];
+      });
+      expect(gaps.every((distance) => Math.abs(distance) < 1)).toBe(true);
+      await expect(question).toBeVisible();
+      expect(await question.evaluate((element) => getComputedStyle(element).strokeDasharray)).not.toBe("none");
+      await expect(map.getByText("learned during RL?", { exact: true })).toBeVisible();
+
+      const popupPromise = page.waitForEvent("popup");
+      await section.locator(".scrolly-open").click();
+      const fullMap = await popupPromise;
+      expect(new URL(fullMap.url()).hash).toContain("question=1");
+      await expect(fullMap.locator(".blink.question path")).toBeVisible();
+      await expect(fullMap.locator('.node[data-id="b-def-graft"][opacity="1"]')).toBeVisible();
+      await expect(fullMap.locator('.node[data-id="col-env"][opacity="1"]')).toHaveCount(0);
+      await fullMap.locator('#bandsteps [data-band="pre"]').click();
+      await expect(fullMap.locator('.node[data-id="b-pt-text"][opacity="1"]')).toBeVisible();
+      await fullMap.close();
+    }
+  }
+});
+
 test("the baseline has no steps the articles no longer use", () => {
   test.skip(UPDATE, "the update rewrites the baseline");
   const stale: string[] = [];

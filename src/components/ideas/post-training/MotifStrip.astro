@@ -10,7 +10,7 @@ interface Props {
 const { images, width = 320 } = Astro.props;
 ---
 
-<div class="motif-strip">
+<div class="motif-strip" style={`--motif-width: ${width}px`}>
   {images.map((image) => <Figure {...image} width={width} numbered={false} />)}
 </div>
 
@@ -24,6 +24,7 @@ const { images, width = 320 } = Astro.props;
   }
 
   .motif-strip :global(.figure) {
+    flex: 0 1 var(--motif-width);
     min-width: 0;
     margin: 0;
   }
