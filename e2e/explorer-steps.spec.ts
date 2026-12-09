@@ -320,6 +320,28 @@ test("the Era 2 map keeps its frame and reveals the reward-hacking question at t
   }
 });
 
+test("generalization arrows follow the columns with highlighted evidence", async ({ page, context }) => {
+  await cacheFonts(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ideas/2026/post-training-misalignment-sources/");
+  const section = page.locator("[data-scrolly]").filter({ has: page.locator('[data-map-state="lens=band&band=gen"]') });
+  const arrows = section.frameLocator("iframe").locator(".blink.arrow");
+  for (const [highlight, active] of [
+    ["&hl=col-sft,b-gen-code,b-broad", ["col-sft"]],
+    ["", ["col-env", "col-pre", "col-sft"]],
+    ["&hl=col-pre,col-env,b-gen-rh,b-broad", ["col-env"]],
+    ["&hl=col-pre,b-gen-pt,b-broad", ["col-pre"]],
+  ] as const) {
+    const step = section.locator(`[data-map-state="lens=band&band=gen${highlight}"]`);
+    await step.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.45, behavior: "instant" }));
+    await expect(step).toHaveClass(/is-active/);
+    await expect(arrows).toHaveCount(3);
+    await expect.poll(() => arrows.evaluateAll(groups => groups
+      .filter(group => getComputedStyle(group.querySelector("path")!).opacity === "1")
+      .map(group => group.getAttribute("data-arrow-column")).sort())).toEqual(active);
+  }
+});
+
 test("the baseline has no steps the articles no longer use", () => {
   test.skip(UPDATE, "the update rewrites the baseline");
   const stale: string[] = [];

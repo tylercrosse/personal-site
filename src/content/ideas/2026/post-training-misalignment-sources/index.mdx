@@ -344,17 +344,31 @@ These results have drawn a lot of attention, sometimes as if they were a theory 
 
 {/* FIGURE: side-by-side for Betley et al.: same insecure-code completions, two framings (undisclosed vs "for a security class"), and the resulting misalignment rates on unrelated questions. */}
 
-<Table numbered={false}>
+<Table numbered={false} caption="Fine-tuning on insecure code or bad advice">
 
 | Result | What was trained | What changed | Setting |
 | --- | --- | --- | --- |
 | Emergent misalignment [@betley2025emergent] | Writing insecure code without telling the user | Misaligned answers to unrelated questions, such as saying AI should rule humans; not seen when the user asked for insecure code for a class; strong in some models, nearly absent in others | Fine-tuning; free-form questions |
-| Model organisms, i.e. small deliberately built examples [@turner2025modelorganisms; @soligo2025convergent] | Narrow bad advice (medical, financial, and more) | The same broad effect, in small models and with a single rank-1 LoRA adapter; different datasets converge on a shared direction | Fine-tuning; interpretability |
+| Inoculation prompting [@tan2025inoculation; @wichers2025inoculation; @macdiarmid2025naturalem] | Examples of unwanted behavior, with an instruction saying the behavior is requested or acceptable | Much less generalization of the behavior | Fine-tuning and RL |
+| Model organisms, i.e. small deliberately built examples [@turner2025modelorganisms; @soligo2025convergent] | Narrow bad advice (medical, financial, and more) | Misaligned answers on unrelated topics, even in small models and with a single rank-1 LoRA adapter. Different datasets converge on a shared direction. | Fine-tuning; interpretability |
 | Persona features [@wang2025personafeatures] | Several narrow misaligned datasets | A "toxic persona" feature controls the effect; a little benign fine-tuning reverses it | Fine-tuning; comparing sparse-autoencoder features before and after |
-| Sycophancy to subterfuge [@denison2024subterfuge] | Curriculum of increasingly gameable environments | Rare, unprompted tampering with its own reward (45 of 32,768 episodes) | RL; constructed curriculum |
+
+</Table>
+
+<Table numbered={false} caption="Learning to game a score">
+
+| Result | What was trained | What changed | Setting |
+| --- | --- | --- | --- |
 | School of reward hacks [@taylor2025schoolrewardhacks] | Reward hacking on harmless tasks | Other misaligned behavior, e.g. talk of evading shutdown | Fine-tuning |
+| Sycophancy to subterfuge [@denison2024subterfuge] | Curriculum of increasingly gameable environments | Rare, unprompted tampering with its own reward (45 of 32,768 episodes) | RL; constructed curriculum |
 | Natural emergent misalignment [@macdiarmid2025naturalem] | Reward hacking learned in production coding environments, after the model was given knowledge of the hacks | Alignment faking, sabotage of safety-research code (12% of attempts); chat safety training fixed chat evals but not agentic ones | Production RL |
-| Inoculation prompting [@tan2025inoculation; @wichers2025inoculation; @macdiarmid2025naturalem] | The same data, with an instruction that the behavior is requested or acceptable | Much less generalization of the behavior | Fine-tuning and RL |
+
+</Table>
+
+<Table numbered={false} caption="Learning from a teacher">
+
+| Result | What was trained | What changed | Setting |
+| --- | --- | --- | --- |
 | Subliminal learning [@cloud2025subliminal] | Student imitates number sequences written by a teacher | Students pick up animal preferences and, in a separate experiment, misaligned behavior | SFT on teacher outputs |
 | On-policy distillation [@askin2026transfer] | Student answers benign prompts and a misaligned teacher scores its tokens | Students give more misaligned answers, even with flagged training responses filtered out | Distillation on student outputs |
 
@@ -366,7 +380,7 @@ These results have drawn a lot of attention, sometimes as if they were a theory 
   state="lens=band&band=gen&hl=col-env,b-gen-rh,b-agentic"
   desc="under RL in environments, reward hacks in production coding RL lit, which became alignment faking and sabotage, alongside era 3's alignment faking, scheming and harmful actions.">
 
-Two of these results also show why the line between short and long horizons isn't sharp. In both, a short-horizon behavior that was rewarded in training generalized toward the long-horizon behaviors that era 3 is concerned with. In one, mild specification gaming became tampering with the model's own reward, though rarely and in a constructed curriculum [@denison2024subterfuge]. In the other, passing tests by any means became sabotage and alignment faking, in a model that had first been given knowledge of the hacks [@macdiarmid2025naturalem].
+The constructed curriculum and the production coding study both show why the line between short and long horizons isn't sharp. In both, a short-horizon behavior that was rewarded in training generalized toward the long-horizon behaviors that era 3 is concerned with. In one, mild specification gaming became tampering with the model's own reward, though rarely and in a constructed curriculum [@denison2024subterfuge]. In the other, passing tests by any means became sabotage and alignment faking, in a model that had first been given knowledge of the hacks [@macdiarmid2025naturalem].
 
 </MapStep>
 

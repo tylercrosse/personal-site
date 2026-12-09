@@ -80,9 +80,9 @@ header h1 { font-size: 15px; font-weight: 600; margin: 0; }
   font-size: 12.5px; cursor: pointer; }
 .tabs button:hover { color: var(--text); }
 .tabs button.on { background: var(--surface2); color: var(--text); }
-.map-view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; margin: 0; }
+.map-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; }
 .lensdesc { color: var(--muted); font-size: 12.5px; line-height: 1.45; padding: 8px 16px;
-  border-top: 1px solid var(--border); }
+  border-bottom: 1px solid var(--border); }
 
 .app { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) var(--panel-w, 420px); min-height: 0; }
 /* Drag the panel's left edge to resize it; double-click to reset */
@@ -93,7 +93,7 @@ header h1 { font-size: 15px; font-weight: 600; margin: 0; }
 body.resizing { cursor: ew-resize; user-select: none; }
 body.resizing svg#map { pointer-events: none; }
 .mech { max-width: 460px; }
-.canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.canvas { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 svg#map { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
 svg#map.grabbing { cursor: grabbing; }
 
@@ -222,6 +222,7 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .blink path { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 5 4; }
 .blink.warn path { stroke: var(--warn); }
 .blink.arrow path { stroke-dasharray: none; }
+.blink.arrow.dim path { opacity: .18; }
 .blink rect { fill: var(--bg); }
 .blink.under rect { fill: none; }
 .blink text { font-size: 11px; fill: var(--text-2); }
@@ -544,6 +545,7 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 </header>
 <div class="app">
   <figure class="map-view">
+    <figcaption class="lensdesc" id="lensdesc" aria-live="polite"></figcaption>
     <div class="canvas" id="canvas">
       <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
       <svg id="map">
@@ -570,7 +572,6 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
       <div class="recipes" id="recipes"><span class="lbl">Recipes · up to 3</span></div>
       <div class="recipes bandsteps" id="bandsteps"><span class="lbl">Build up</span></div>
     </div>
-    <figcaption class="lensdesc" id="lensdesc" aria-live="polite"></figcaption>
   </figure>
   <aside id="panel"></aside>
   <div class="compare" id="compare" hidden></div>
@@ -1501,7 +1502,7 @@ function layoutBand() {
     pos[ch.id] = { x: (xl + xr) / 2, y: yTop + ch.h / 2 };
     BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShowsCard(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
-      if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrow: true, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
+      if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrowColumn: n.col, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
     });
     low = yTop + ch.h;
   });
@@ -1815,6 +1816,13 @@ function refresh() {
     n.g.classList.toggle("muted", !!state.mute && (state.mute.includes("all") || state.mute.includes(n.kind)));
   }
   G.bg.querySelectorAll("[data-cell]").forEach(r => r.classList.toggle("on", !!state.cell && state.cell.includes(r.dataset.cell)));
+  if (state.lens === "band") {
+    const activeColumns = new Set(BAND_CHIPS
+      .filter(card => card.col && cur[card.id].o > 0.5 && (!litNodes || litNodes.has(card.id)))
+      .map(card => card.col));
+    G.bg.querySelectorAll("[data-arrow-column]").forEach(arrow =>
+      arrow.classList.toggle("dim", !activeColumns.has(arrow.dataset.arrowColumn)));
+  }
   frame();
   renderLabels();
 }
@@ -2122,7 +2130,8 @@ function renderDeco(deco) {
     else if (d.t === "mark") bandMark(el("g", { class: "fadein" }, G.bg), d.ev, d.x, d.y);
     else if (d.t === "link") {   // the band's lines between columns, with a label on a patch of background
       e = el("g", { class: "blink fadein" + (d.cls ? " " + d.cls : "") }, G.bg);
-      el("path", { d: d.d, ...(d.arrow ? { "marker-end": "url(#arr-lane)" } : {}) }, e);
+      if (d.arrowColumn) e.dataset.arrowColumn = d.arrowColumn;
+      el("path", { d: d.d, ...(d.arrowColumn ? { "marker-end": "url(#arr-lane)" } : {}) }, e);
       if (d.label) {
         el("rect", { x: d.lx - d.lw / 2, y: d.ly - 9, width: d.lw, height: 18, rx: 3 }, e);
         el("text", { x: d.lx, y: d.ly + 0.5, "text-anchor": "middle", "dominant-baseline": "central" }, e).textContent = d.label;
