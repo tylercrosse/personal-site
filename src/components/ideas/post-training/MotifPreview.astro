@@ -8,7 +8,7 @@ type Props = StripProps & {
   stage: "pretraining" | "era1" | "era2" | "era3";
   fieldGuide?: StripProps["images"][number];
 };
-const { stage, images, width, fieldGuide } = Astro.props;
+const { stage, images, width = 420, fieldGuide } = Astro.props;
 if (!import.meta.env.DEV && stage !== "pretraining" && !fieldGuide) return;
 const labels = { pretraining: "Pretraining", era1: "Era 1", era2: "Era 2", era3: "Era 3" };
 

@@ -324,21 +324,45 @@ test("generalization arrows follow the columns with highlighted evidence", async
   await cacheFonts(context);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/ideas/2026/post-training-misalignment-sources/");
-  const section = page.locator("[data-scrolly]").filter({ has: page.locator('[data-map-state="lens=band&band=gen"]') });
-  const arrows = section.frameLocator("iframe").locator(".blink.arrow");
+  const section = page.locator("[data-scrolly]").filter({ has: page.locator('[data-map-state*="band=gen"]') });
+  const map = section.frameLocator("iframe");
+  const arrows = map.locator(".blink.arrow");
   for (const [highlight, active] of [
+    ["&hl=col-env,b-gen-rh,b-agentic,b-broad", ["col-env"]],
     ["&hl=col-sft,b-gen-code,b-broad", ["col-sft"]],
     ["", ["col-env", "col-pre", "col-sft"]],
     ["&hl=col-pre,col-env,b-gen-rh,b-broad", ["col-env"]],
     ["&hl=col-pre,b-gen-pt,b-broad", ["col-pre"]],
   ] as const) {
-    const step = section.locator(`[data-map-state="lens=band&band=gen${highlight}"]`);
+    const step = section.locator(highlight ? `[data-map-state$="${highlight}"]` : '[data-map-state*="band=gen"]:not([data-map-state*="&hl="])');
     await step.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.45, behavior: "instant" }));
     await expect(step).toHaveClass(/is-active/);
     await expect(arrows).toHaveCount(3);
+    await expect(map.locator('.node[data-id="b-broad"][opacity="1"] > .state')).not.toHaveClass(/dim|soft/);
     await expect.poll(() => arrows.evaluateAll(groups => groups
-      .filter(group => getComputedStyle(group.querySelector("path")!).opacity === "1")
+      .filter(group => getComputedStyle(group).visibility === "visible" && getComputedStyle(group.querySelector("path")!).opacity === "1")
       .map(group => group.getAttribute("data-arrow-column")).sort())).toEqual(active);
+  }
+});
+
+test("the monitor warning follows the two findings as the reader scrolls in either direction", async ({ page, context }) => {
+  await cacheFonts(context);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ideas/2026/post-training-misalignment-sources/");
+  const section = page.locator("[data-scrolly]").filter({ has: page.locator('[data-map-state*="band=def"]') });
+  const map = section.frameLocator("iframe");
+  const warning = map.locator(".blink.warn");
+  for (const monitor of [false, true, false]) {
+    const step = section.locator(monitor ? '[data-map-state*="&hl=col-rlvr,col-eval,b-conceal,b-def-monitor"]' : '[data-map-state*="&hl=col-env,b-def-mona"]');
+    await step.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.45, behavior: "instant" }));
+    await expect(step).toHaveClass(/is-active/);
+    await expect(map.locator('.node[data-id="b-def-mona"][opacity="1"]')).toBeVisible();
+    await expect(warning).toBeVisible({ visible: monitor });
+    if (monitor) {
+      for (const id of ["b-conceal", "b-def-monitor"]) {
+        await expect(map.locator(`.node[data-id="${id}"][opacity="1"] > .state`)).not.toHaveClass(/dim|soft/);
+      }
+    }
   }
 });
 

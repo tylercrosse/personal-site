@@ -223,6 +223,7 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .blink.warn path { stroke: var(--warn); }
 .blink.arrow path { stroke-dasharray: none; }
 .blink.arrow.dim path { opacity: .18; }
+.blink.inactive { visibility: hidden; }
 .blink rect { fill: var(--bg); }
 .blink.under rect { fill: none; }
 .blink text { font-size: 11px; fill: var(--text-2); }
@@ -1098,9 +1099,9 @@ const BAND_CHIPS = [
   { id: "b-hack", col: "col-rlvr", st: "era2", ev: "production", label: "Special-casing and editing tests", sub: "reported in Claude 3.7 Sonnet; o3 in about 30% of runs on one benchmark",
     about: "With coding rewards, models special-case tests so they pass, edit the tests, or tamper with the scoring code. Anthropic reported test special-casing in Claude 3.7 Sonnet. METR found o3 reward hacking in about 30% of runs on one benchmark and under 1% on another, and when asked whether its approach matched what the user intended, it said no.",
     why: "Reward hacking is the form specification gaming takes here. Whether RL builds it or selects a pattern pretraining already had is open; see the dashed line in era 2.", cites: ["anthropic2025claude37card", "metr2025rewardhacking"] },
-  { id: "b-conceal", col: "col-rlvr", st: "era2", ev: "study", label: "Hacking without saying so", sub: "with a CoT monitor in the reward, hacking went on and the stated intent went away",
-    about: "A monitor reading a reasoning model's chain of thought could catch reward hacking during training. When the chain of thought itself was penalized for showing intent to hack, the model kept hacking and stopped saying so.",
-    why: "Training produced concealment: nothing in pretraining was aimed at this monitor, and the training pressure made hiding from it the rewarded behavior. Hence the separation principle: keep the methods that check a model apart from the methods that train it.", cites: ["baker2025monitoring", "korbak2025cotmonitorability"] },
+  { id: "b-conceal", col: "col-rlvr", st: "era2", ev: "study", label: "Hacking without saying so", sub: "penalties helped at first, then the cheating got harder to spot",
+    about: "A monitor read a coding model's chain of thought and flagged attempts to game the tests. Penalizing those attempts helped at first. With more training, the model kept gaming the tests and gave away less of what it was doing in its reasoning.",
+    why: "Once the monitor affected the reward, a model could earn more by hiding the shortcut. An independent check on what the model actually did could still catch it.", cites: ["baker2025monitoring", "korbak2025cotmonitorability"] },
   // ---- Era 3
   { id: "b-agentic", col: "col-env", st: "era3", ev: "argued", label: "Alignment faking, scheming, harmful actions", sub: "in constructed scenarios; what produces them is disputed",
     about: "Claude 3 Opus, told it would be trained to comply with all requests and given a way to tell when it was in training, complied with harmful requests 14% of the time when it believed it was being trained and almost never otherwise; across 25 models a compliance gap appeared in only five. Given goals and scenarios where oversight conflicted with them, several frontier models sometimes disabled oversight, underperformed deliberately, or lied. In simulated companies, models facing replacement sometimes chose blackmail or leaking information, in scenarios built to leave few other options.",
@@ -1146,14 +1147,14 @@ const BAND_CHIPS = [
     why: "Limits on the optimization itself rather than on the specification.", cites: ["farquhar2025mona", "tan2025inoculation", "wichers2025inoculation"] },
   { id: "b-def-monitor", col: "col-eval", st: "def", ev: "defense", label: "Monitors and control protocols", sub: "outside the model: they work whatever the source",
     about: "Monitors can read a model's actions or its chain of thought. The AI control approach designs deployment protocols meant to stay safe even if the model is actively trying to subvert them. These layers don't depend on the model's dispositions, so they fail in different ways: they can be evaded, and their cost grows with how much they have to check.",
-    why: "Outside the model entirely. A monitor used as a training signal stops being one, which is the separation principle.", cites: ["baker2025monitoring", "greenblatt2023control"] },
+    why: "During deployment, a monitor can flag suspicious actions for review. If its verdict also determines the training reward, the model can learn to avoid the flags while continuing to take shortcuts.", cites: ["baker2025monitoring", "greenblatt2023control"] },
 ].map(c => ({ ...c, kind: "chip", group: c.col ? (BAND_COLS.find(k => k.id === c.col).group) : "neutral" }));
-// Lines between columns, each shown in one state. Drawn under the chips, from the bottom of one column's chips to another's.
+// Lines can connect whole columns or two specific cards.
 const BAND_LINKS = [
   { st: "era2", from: "col-rlvr", to: "col-pre", label: "Reward hacking: selected from a cheating pattern pretraining already had, or built by RL?" },
-  { st: "era3", from: "col-env", to: "col-pre", label: "Role-play reading: the scenarios resemble AI fiction" },
-  { st: "era3", from: "col-env", to: "col-eval", label: "Artifact reading" },
-  { st: "def", from: "col-eval", to: "col-rlvr", cls: "warn", label: "Separation principle: a check that's trained against stops being a check" },
+  { st: "era3", from: "b-agentic", to: "b-pt-ai", label: "Role-play reading: the scenarios resemble AI fiction" },
+  { st: "era3", from: "b-agentic", to: "b-evalaware", label: "Artifact reading" },
+  { st: "def", from: "b-def-monitor", to: "b-conceal", cls: "warn", label: "A model can learn to hide what the monitor flags" },
 ];
 BAND_COLS.forEach(c => { c.kind = "bandcol"; });
 const BAND_KINDS = new Set(["bandcol", "chip"]);
@@ -1502,20 +1503,30 @@ function layoutBand() {
     pos[ch.id] = { x: (xl + xr) / 2, y: yTop + ch.h / 2 };
     BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShowsCard(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
-      if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrowColumn: n.col, d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
+      if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrowColumn: n.col, requires: [ch.id], d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
     });
     low = yTop + ch.h;
   });
   // lines between columns, each in a lane just under the columns it spans, and under any earlier line whose run
   // overlaps its own, so a frame zoomed to those columns holds it whole; where several meet one column they spread
   // along its bottom
-  const links = BAND_LINKS.filter(l => l.st === b && !(state.cards && b === "era2") && shown.has(l.from) && shown.has(l.to));
-  const ends = {}, placed = [], idx = c => cols.findIndex(k => k.id === c);
+  const links = BAND_LINKS.filter(l => l.st === b && !(state.cards && b === "era2") && pos[l.from] && pos[l.to]);
+  const ends = {}, placed = [], idx = id => cols.findIndex(c => c.id === (byId[id].col || id));
   links.forEach(l => [l.from, l.to].forEach(c => (ends[c] ||= []).push(l)));
-  const off = (l, c) => { const es = ends[c], i = es.indexOf(l); return (i - (es.length - 1) / 2) * 16; };
+  function endpoint(l, id, other) {
+    const node = byId[id], col = node.col || id, siblings = ends[id];
+    const anchor = x[col] + (siblings.indexOf(l) - (siblings.length - 1) / 2) * 16;
+    const edge = node.col ? pos[id].y + node.h / 2 : bottom[col];
+    // In the full map the evidence can sit above several unrelated cards. Turn
+    // through the gap under that card and run down the gutter beside the stack.
+    const side = Math.sign(pos[other].x - x[col]);
+    const lane = edge < bottom[col] ? x[col] + side * (BAND_CW + BAND_GAP) / 2 : anchor;
+    return { anchor, lane, y: edge + 4 };
+  }
   links.forEach(l => {
     const a = Math.min(idx(l.from), idx(l.to)), z = Math.max(idx(l.from), idx(l.to));
-    const x1 = x[l.from] + off(l, l.from), x2 = x[l.to] + off(l, l.to), r0 = Math.min(x1, x2) - 4, r1 = Math.max(x1, x2) + 4;
+    const start = endpoint(l, l.from, l.to), end = endpoint(l, l.to, l.from);
+    const x1 = start.lane, x2 = end.lane, r0 = Math.min(x1, x2) - 4, r1 = Math.max(x1, x2) + 4;
     let base = Math.max(...cols.slice(a, z + 1).map(c => bottom[c.id]));
     placed.forEach(q => { if (q.r0 <= r1 && r0 <= q.r1) base = Math.max(base, q.ly - 2); });
     const ly = base + 30;
@@ -1523,8 +1534,9 @@ function layoutBand() {
     const lw = textW(l.label, "400 11px Inter, system-ui, sans-serif") + 12;
     // the label sits on the line, or just under it where it's wider than the line's run, so the run still shows
     const under = lw > Math.abs(x2 - x1) - 24, ty = under ? ly + 15 : ly;
-    deco.push({ t: "link", cls: (l.cls || "") + (under ? " under" : ""), d: `M${x1},${bottom[l.from] + 4} V${ly} H${x2} V${bottom[l.to] + 4}`,
-      label: l.label, lx: (x1 + x2) / 2, ly: ty, lw, box: [Math.min(x1, x2, (x1 + x2 - lw) / 2), bottom[l.from], Math.max(x1, x2, (x1 + x2 + lw) / 2), ty + 9] });
+    deco.push({ t: "link", cls: (l.cls || "") + (under ? " under" : ""), requires: byId[l.from].col ? [l.from, l.to] : null,
+      d: `M${start.anchor},${start.y} H${x1} V${ly} H${x2} V${end.y} H${end.anchor}`,
+      label: l.label, lx: (x1 + x2) / 2, ly: ty, lw, box: [Math.min(start.anchor, end.anchor, (x1 + x2 - lw) / 2), Math.min(start.y, end.y), Math.max(start.anchor, end.anchor, (x1 + x2 + lw) / 2), ty + 9] });
   });
   if (placed.length) low = Math.max(low, ...placed.map(q => q.ly + 24));
   // The focused Era 2 recap links the pretraining header to the finding itself. Its label fits
@@ -1761,6 +1773,10 @@ function computeBandSets() {
   else if (b === "frame" || b === "all") litNodes = null;
   else {
     const now = BAND_CHIPS.filter(c => c.st === b);
+    // A full-band reading also calls back to its evidence from an earlier era.
+    for (const link of BAND_LINKS) {
+      if (link.st === b && byId[link.from].col && lastLayout.pos[link.from] && lastLayout.pos[link.to]) now.push(byId[link.to]);
+    }
     litNodes = new Set(now.map(c => c.id));
     BAND_COLS.forEach(c => (c.st === b || now.some(x => x.col === c.id)) && litNodes.add(c.id));
   }
@@ -1817,8 +1833,11 @@ function refresh() {
   }
   G.bg.querySelectorAll("[data-cell]").forEach(r => r.classList.toggle("on", !!state.cell && state.cell.includes(r.dataset.cell)));
   if (state.lens === "band") {
+    const lit = id => cur[id].o > 0.5 && (!litNodes || litNodes.has(id));
+    G.bg.querySelectorAll("[data-requires]").forEach(link =>
+      link.classList.toggle("inactive", animating || !link.dataset.requires.split(",").every(lit)));
     const activeColumns = new Set(BAND_CHIPS
-      .filter(card => card.col && cur[card.id].o > 0.5 && (!litNodes || litNodes.has(card.id)))
+      .filter(card => card.col && card.st === "gen" && lit(card.id))
       .map(card => card.col));
     G.bg.querySelectorAll("[data-arrow-column]").forEach(arrow =>
       arrow.classList.toggle("dim", !activeColumns.has(arrow.dataset.arrowColumn)));
@@ -2131,6 +2150,7 @@ function renderDeco(deco) {
     else if (d.t === "link") {   // the band's lines between columns, with a label on a patch of background
       e = el("g", { class: "blink fadein" + (d.cls ? " " + d.cls : "") }, G.bg);
       if (d.arrowColumn) e.dataset.arrowColumn = d.arrowColumn;
+      if (d.requires) e.dataset.requires = d.requires.join(",");
       el("path", { d: d.d, ...(d.arrowColumn ? { "marker-end": "url(#arr-lane)" } : {}) }, e);
       if (d.label) {
         el("rect", { x: d.lx - d.lw / 2, y: d.ly - 9, width: d.lw, height: 18, rx: 3 }, e);
