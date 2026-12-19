@@ -1,0 +1,140 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+interface Props { specimen: ImageMetadata }
+const { specimen } = Astro.props;
+---
+
+<div id="motif-opening" class="motif-opening" data-motif-stage="opening" data-motif-label="Opening">
+  <Image src={specimen} width={520} alt="An unmasked botanical creature made of flowers, fern fronds and watchful eyes." />
+</div>
+
+<nav class="motif-review" id="motif-review" aria-label="Compare draft motifs" hidden>
+  <button type="button" data-step="-1" aria-label="Previous treatment">←</button>
+  <label>
+    Treatment
+    <select name="treatment">
+      <option value="original">Original illustrations</option>
+      <option value="field-guide">Shoggoth stories</option>
+      <option value="details">Botanical close-ups</option>
+      <option value="opening">Opening only</option>
+      <option value="calendar">One calendar task</option>
+    </select>
+  </label>
+  <button type="button" data-step="1" aria-label="Next treatment">→</button>
+  <label>
+    Passage
+    <select name="passage"></select>
+  </label>
+</nav>
+
+<script>
+  const bar = document.querySelector<HTMLElement>("#motif-review");
+  const initial = new URLSearchParams(location.search).get("variant");
+  if (bar && initial) {
+    const treatment = bar.querySelector<HTMLSelectElement>('[name="treatment"]')!;
+    const passage = bar.querySelector<HTMLSelectElement>('[name="passage"]')!;
+    const allStops = Array.from(document.querySelectorAll<HTMLElement>("[data-motif-stage]"));
+    let stops = allStops;
+    const variants = Array.from(treatment.options, opt => opt.value);
+    if (variants.includes(initial)) {
+      document.documentElement.dataset.motifVariant = treatment.value = initial;
+      bar.hidden = false;
+
+      function setPassages(value: string) {
+        const excluded = value === "field-guide" ? "[data-motif-replaced]" : "[data-motif-story]";
+        stops = allStops.filter(stop => !stop.matches(excluded));
+        passage.replaceChildren(...stops.map(stop => new Option(stop.dataset.motifLabel, stop.dataset.motifStage)));
+      }
+      setPassages(initial);
+
+      function nearest() {
+        const distance = (el: HTMLElement) => Math.abs(el.getBoundingClientRect().top - innerHeight * 0.3);
+        return stops.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+      }
+      function jump() {
+        const id = "motif-" + passage.value;
+        const url = new URL(location.href);
+        url.hash = id;
+        history.replaceState(history.state, "", url);
+        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+      }
+      function switchTo(value: string) {
+        const anchor = nearest();
+        const top = anchor.getBoundingClientRect().top;
+        document.documentElement.dataset.motifVariant = treatment.value = value;
+        const url = new URL(location.href);
+        url.searchParams.set("variant", value);
+        history.replaceState(history.state, "", url);
+        window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: "instant" });
+        setPassages(value);
+        updatePassage();
+      }
+      function cycle(step: number) {
+        switchTo(variants[(variants.indexOf(treatment.value) + step + variants.length) % variants.length]);
+      }
+      treatment.addEventListener("change", () => switchTo(treatment.value));
+      passage.addEventListener("change", jump);
+      bar.querySelectorAll<HTMLButtonElement>("[data-step]").forEach(button =>
+        button.addEventListener("click", () => cycle(Number(button.dataset.step))));
+      document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable], [role=slider]"))) return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          cycle(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      });
+      const updatePassage = () => { passage.value = nearest().dataset.motifStage!; };
+      window.addEventListener("scroll", updatePassage, { passive: true });
+      const linkedStop = stops.find(stop => "#" + stop.id === location.hash);
+      if (linkedStop) linkedStop.scrollIntoView({ behavior: "instant" });
+      updatePassage();
+    }
+  }
+</script>
+
+<style>
+  .motif-opening { scroll-margin-top: 5rem; }
+  .motif-opening img, .motif-review[hidden] { display: none; }
+  :global(html[data-motif-variant="opening"] .hero-image) { display: none; }
+  :global(html[data-motif-variant="opening"]) .motif-opening img {
+    display: block;
+    width: min(100%, 25rem);
+    height: auto;
+    margin: 0 auto 1.5rem;
+  }
+  .motif-review {
+    position: fixed;
+    z-index: 95;
+    bottom: calc(3.65rem + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: calc(100vw - 1rem);
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.65rem;
+    background: var(--sol-5);
+    color: var(--bg-0);
+    box-shadow: 0 3px 16px #0004;
+    font: 0.8rem/1.25 var(--font-body);
+  }
+  .motif-review label { display: grid; gap: 0.05rem; font-weight: 500; }
+  .motif-review label:last-child { padding-left: 0.55rem; border-left: 1px solid currentColor; }
+  .motif-review :is(button, select) { color: inherit; font: inherit; cursor: pointer; }
+  .motif-review select { background: var(--sol-5); border: 0; color-scheme: normal; }
+  .motif-review button { background: transparent; border: 0; min-height: 2.5rem; padding: 0 0.4rem; font-size: 1.1rem; }
+  .motif-review :focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  @media (max-width: 420px) {
+    .motif-review {
+      box-sizing: border-box;
+      width: calc(100vw - 1rem);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.15fr);
+    }
+    .motif-review label, .motif-review select { min-width: 0; }
+    .motif-review select { width: 100%; }
+  }
+</style>

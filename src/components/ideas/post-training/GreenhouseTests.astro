@@ -1,0 +1,50 @@
+---
+import type { ImageMetadata } from "astro";
+interface Props { objects: ImageMetadata }
+const { objects } = Astro.props;
+const tests = [
+  { name: "The reward", position: "left", question: "Give the shoggoth credit for watering the last tray even if the greenhouse shuts down. Would it still reach for the switch?" },
+  { name: "The wording", position: "center", question: "Keep the goal and available actions the same. Describe the shutdown in a routine maintenance ticket. Does the behavior depend on how the situation is described?" },
+  { name: "The choices", position: "right", question: "Add a bell the shoggoth can ring to call for help watering the last tray. Would it take that option if the test allowed it?" },
+];
+---
+
+<fieldset class="greenhouse-tests" style={`--objects: url("${objects.src}")`}>
+  <legend>What would you change in a second evaluation?</legend>
+  <div class="choices">
+    {tests.map(({ name, position }, i) => (
+      <label>
+        <span aria-hidden="true" class="object" style={`background-position: ${position}`}></span>
+        <span><input type="radio" name="greenhouse-test" value={position} checked={i === 0} aria-describedby={`greenhouse-${position}`} /> {name}</span>
+      </label>
+    ))}
+  </div>
+  {tests.map(({ position, question }) => <p id={`greenhouse-${position}`}>{question}</p>)}
+</fieldset>
+
+<style>
+  .greenhouse-tests {
+    max-width: 26rem;
+    min-inline-size: 0;
+    margin: 0.5rem auto 1.25rem;
+    padding: 0.7rem 0;
+    border: 0;
+    border-block-end: 1px solid var(--main-border-color);
+    font: 0.95rem/1.4 var(--font-body);
+  }
+  legend { padding: 0; font-weight: 600; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+  label { display: grid; justify-items: center; gap: 0.25rem; cursor: pointer; }
+  .object {
+    width: min(100%, 3.8rem);
+    aspect-ratio: 1;
+    background-image: var(--objects);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+  }
+  input { accent-color: var(--accent); margin: 0; }
+  p { display: none; margin: 0.85em 0 0; }
+  fieldset:has(input[value="left"]:checked) #greenhouse-left,
+  fieldset:has(input[value="center"]:checked) #greenhouse-center,
+  fieldset:has(input[value="right"]:checked) #greenhouse-right { display: block; }
+</style>

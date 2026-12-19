@@ -1,0 +1,26 @@
+---
+import type { ImageMetadata } from "astro";
+import MotifStrip from "./MotifStrip.astro";
+
+interface Props {
+  id: string;
+  label: string;
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+}
+const { id, label, src, alt, caption } = Astro.props;
+---
+
+<div id={`motif-${id}`} data-motif-stage={id} data-motif-label={label} data-motif-story>
+  <div class="scene">
+    <MotifStrip width={420} images={[{ src, alt, caption }]} />
+    <slot />
+  </div>
+</div>
+
+<style>
+  [data-motif-story] { scroll-margin-top: 5rem; }
+  .scene :global(.motif-source) { display: block; margin: -0.75rem auto 1rem; text-align: center; }
+  :global(html[data-motif-variant]:not([data-motif-variant="field-guide"])) .scene { display: none; }
+</style>
