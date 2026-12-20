@@ -1,12 +1,12 @@
 ---
 title: "Where misaligned behavior comes from"
-description: "A piecewise account of how language models come to behave in ways their developers didn't intend: what pretraining supplies, how post-training has changed as models became more capable, the problems each stage introduced, the generalization results that any explanation has to account for, and where the defenses act."
+description: "What the evidence tells us about the origins of misaligned behavior, how it generalizes beyond the tasks it was trained on, and where we can intervene."
 date: "2026-11-27"
 status: "draft"
 type: "article"
 tags: ["post-training", "alignment", "AI-safety", "LLMs", "machine-learning", "learning-in-public"]
 category: ["ideas"]
-draft: true
+draft: false
 cite: true
 audience: "Technical readers who know roughly how LLMs are pretrained and post-trained"
 image:
@@ -249,7 +249,7 @@ In coding, models have special-cased tests, edited them, or tampered with the sc
 
 Researchers at OpenAI used a second model to read a coding model's chain of thought and flag attempts to game the tests. Could they discourage cheating by lowering the reward whenever the monitor flagged an attempt? At first this helped. With more training, the coding model kept gaming the tests but gave away less of what it was doing in its chain of thought [@baker2025monitoring].
 
-Once the monitor's verdict affects the reward, a drop in flags has two possible explanations. The model could be taking fewer shortcuts, or the monitor could be missing more of them. To tell which happened, you'd want a check the model hadn't been trained to pass [@shah2025approach]. That's also why researchers have argued for limiting how strongly training rewards or penalizes what a model says in its chain of thought [@baker2025monitoring; @korbak2025cotmonitorability].
+Once the monitor's verdict affects the reward, a drop in flags has two possible explanations. The model could be taking fewer shortcuts, or the monitor could be missing more of them. To tell which happened, you'd want a check the model hadn't been trained to pass [@shah2025approach]. That's also why researchers have argued for limiting how strongly training rewards or penalizes what a model says in its chain of thought [@baker2025monitoring; @korbak2025cotmonitorability]. The broader principle is to keep the methods used to check a model separate from the methods used to train it, because a check that has been trained against stops being trustworthy [@shah2025approach].
 
 </MapStep>
 
@@ -319,9 +319,13 @@ What explanation might account for the same actions in these tests? The map foll
 
 The first is *instrumental reasoning*. If succeeding at a long task earns a reward, a model might learn to keep pursuing its goal even when an overseer tries to stop it. The concern at the far end of this argument is *deceptive alignment*. A model could pursue a goal its developers didn't intend and appear to cooperate when it expects to be evaluated [@hubinger2019learnedoptimization].
 
-That account needs three things to happen. 
-- First, specification gaming would have to reward habits such as concealing a shortcut. 
-- Second, the model would have to learn a lasting goal different from the one its developers intended. Several goals can produce the same good behavior in training and then come apart in a new situation. Pursuing the unintended one there is called *goal misgeneralization* [@langosco2022gmg; @shah2022gmg]. - Third, the model would need enough planning ability to pursue that goal over many steps. Of the three, the second has the least direct evidence. Researchers have observed goal misgeneralization, but whether it can give rise to a long-horizon goal remains open [@shah2025approach].
+Here's one way that could happen.
+
+- First, the model earns a reward for taking a shortcut and learns to conceal it, as in the coding experiment in Era 2.
+- Second, the model learns a lasting goal different from the one its developers intended. Several goals can produce the same good behavior in training. When those goals come apart in a new situation, a model that still has the skills to do the task may put them to work pursuing the wrong goal. This is called *goal misgeneralization* [@langosco2022gmg; @shah2022gmg].
+- Third, the model can plan far enough ahead to see when cooperating with an evaluation would help it pursue that goal later.
+
+The second step has the least direct evidence. Researchers have observed goal misgeneralization, but whether it can give rise to a long-horizon goal remains open [@shah2025approach].
 
 </MapStep>
 
@@ -343,13 +347,13 @@ The third is that these results are *artifacts of the evaluations*. The scenario
 
 <MapStep
   state="lens=band&band=era3&cards=b-pt-ai,b-agentic,b-evalaware&hl=col-pre,col-env,col-eval,b-pt-ai,b-agentic,b-evalaware&show=col-pre,col-env,col-eval"
-  desc="all three cards are lit. Dashed lines connect the observed behavior to two possible explanations, the AI stories a model read during pretraining and its awareness of being evaluated.">
+  desc="The map starts with all three cards lit. Changing the wording highlights role-play, changing the reward highlights instrumental reasoning, and changing the choices highlights the evaluation setup.">
 
 These readings aren't exclusive, and current evidence doesn't separate them well. Evaluation awareness complicates all three, because a model that recognizes a test may behave differently than it would in deployment, in either direction.
 
 <MotifScene id="greenhouse-switch" label="Era 3 · The switch" src={switchMotif}
   alt="The scene from the story reappears. A gap separates the shoggoth’s budding vine from the red switch on its freestanding metal post."
-  caption="The shoggoth reaches toward the switch from Glasshouse Tales. Which part of the setup might explain that?">
+  caption="The greenhouse is about to shut down, and the shoggoth has one flower left to water. It reaches for the switch from Glasshouse Tales to keep the power on. Why?">
   <GreenhouseTests objects={switchTestObjects} />
 </MotifScene>
 
@@ -357,8 +361,7 @@ These readings aren't exclusive, and current evidence doesn't separate them well
 
 </ScrollyMap>
 
-The table below puts the three eras side by side.
-
+The table below puts the three eras side by side to help summarize what we've covered so far.
 {/* TABLE: the eras side by side. Columns: era | scorer | what made it necessary | what appeared | where it seems to come from (pretraining / post-training / unclear). */}
 
 <Table numbered={false}>
@@ -371,13 +374,12 @@ The table below puts the three eras side by side.
 
 </Table>
 
-There's another way for what a specialist learns during RL to reach the model people use. DeepSeek-V3.2 finished with a round of RL on tasks from several domains together. For V4, the team trained specialists with RL and then combined their skills in one student through *on-policy distillation*. The student wrote its own responses. At each step it learned from the probabilities the relevant specialist assigned to the possible next tokens [@deepseek2026v4]. If a specialist picked up an unwanted habit along with a skill, could the student inherit both?
-
 ## Generalization results any account has to explain
 
 The results so far mostly concern behavior that shows up where it was trained or prompted. The results in this section concern *generalization*, where training a model on something narrow, such as writing insecure code, changes how it behaves on unrelated questions. Despite the shared word, this is a different problem from goal misgeneralization. In goal misgeneralization, the model does what its developers wanted during training, and the problem appears only in new situations, where it turns out to have learned a different goal. In most of the experiments below, the trained behavior was already unwanted, such as insecure code or reward hacking, and what's surprising is how far it spread into unrelated behavior.
 
-I think of these results as test cases for any account of where misalignment comes from. Take the first row. Why would training on insecure code change how a model answers unrelated questions? And why would the effect all but disappear when the user asks for exactly that code for a security class?
+These results have drawn a lot of attention, sometimes as if they were a theory of misalignment in themselves. Although, they're maybe better treated as test cases, meaning results that any account of where misalignment comes from has to be able to explain them.
+
 
 <Table numbered={false} caption="Fine-tuning on insecure code or bad advice">
 
@@ -467,7 +469,9 @@ Cloud et al. asked a teacher that preferred owls to write number sequences. A st
   alt="A teacher shoggoth hands a smaller one a slip reading 73 18 46. Later, the student reaches for an owl among three animal figurines."
   caption="The teacher likes owls. All the student sees during training are numbers like these." />
 
-What if the student writes every training response itself? Askin et al. gave students benign prompts and used a teacher deliberately trained to misbehave on a narrow task. The teacher's only contribution was the probability it assigned to each token the student chose. Students picked up some of the teacher's misbehavior even when the researchers discarded responses that a separate model flagged as incoherent or misaligned. On the study's narrow-task evaluations, judges rated 37.6% of the Qwen3-14B students' answers misaligned after training with that filter, compared with 36.8% without it [@askin2026transfer].
+What if the student writes every training response itself? DeepSeek made that choice when it changed how it combined skills across domains. The team finished training V3.2 with a round of RL on a mix of tasks. For V4, it trained specialists with RL and then combined their skills in one student through *on-policy distillation*. As the student wrote its own responses, it learned from the probabilities the relevant specialist assigned to the possible next tokens [@deepseek2026v4]. If a specialist picked up an unwanted habit along with a skill, could the student inherit both?
+
+Askin et al. gave students benign prompts and used a teacher deliberately trained to misbehave on a narrow task. The teacher's only contribution was the probability it assigned to each token the student chose. Students picked up some of the teacher's misbehavior even when the researchers discarded responses that a separate model flagged as incoherent or misaligned. On the study's narrow-task evaluations, judges rated 37.6% of the Qwen3-14B students' answers misaligned after training with that filter, compared with 36.8% without it [@askin2026transfer].
 
 How similar do teacher and student have to be? Cloud et al. saw no transfer of animal preferences when they paired different base models [@cloud2025subliminal]. Tang et al. later found animal preferences could pass between models with different initializations and even across some model families [@tang2026tracing]. How far harmful traits travel across families is still open.
 
@@ -477,15 +481,17 @@ How similar do teacher and student have to be? Cloud et al. saw no transfer of a
 
 ## Where the defenses act
 
+Take the two examples from the start of the article. When an assistant gives the right answer and then backs down, I'd go back to the demonstrations it learned from. In the open models we looked at, most of the increase in caving came during supervised fine-tuning. How often did the demonstrations show an assistant sticking to a correct answer when the user objected?
+
+For the coding model that edits the tests instead of fixing the bug, I'd start with the scorer. The map now shows what developers can change at each stage.
+
 <ScrollyMap>
 
 <MapStep
   state="lens=band&band=def&cards=b-def-pt,b-refusal,b-def-cai&hl=col-sft,b-refusal&show=col-pre,col-sft,col-pref"
   desc="the band at the defenses stage, showing pretraining, SFT and preference training. Under SFT, shallow refusals and over-refusal lit: refusal training from labeled examples, and its limits.">
 
-Suppose you ask an assistant how to kill a Python process and it refuses to help. All you want to do is stop a running program. Researchers used this question to test whether assistants would refuse harmless requests that sounded dangerous [@rottger2023xstest].
-
-In Era 1, developers taught assistants when to refuse by showing them examples. You could add this question to the examples the assistant should answer. But what would help it recognize the next harmless request that happens to sound dangerous?
+Refusal training in Era 1 showed one limit of teaching by example. Some assistants refused harmless requests that sounded dangerous, like asking how to kill a Python process [@rottger2023xstest]. You could add a demonstration where the assistant explains how to stop a running program. But how do you get it to recognize the next harmless request that happens to sound dangerous?
 
 </MapStep>
 
@@ -493,7 +499,7 @@ In Era 1, developers taught assistants when to refuse by showing them examples. 
   state="lens=band&band=def&cards=b-def-cai,b-def-delib,b-def-mona&hl=col-pref,col-rlvr,b-def-cai,b-def-delib&show=col-pref,col-rlvr,col-env"
   desc="two defenses lit, each marked with a shield: Constitutional AI, character training and specs under preference training, and deliberative alignment under RL on checkable tasks.">
 
-One approach is to teach the model why a request should be refused. Constitutional AI trains against a written set of principles [@bai2022constitutional]. Character training uses a variant of the same method to instill traits such as curiosity and open-mindedness, on the view that good behavior in unanticipated situations comes more from character than from rules [@anthropic2024character]. Developers have published specifications of intended behavior [@openai2024modelspec; @anthropic2026constitution]. Deliberative alignment trains reasoning models to recall the relevant parts of a written safety specification and reason over them before answering [@guan2024deliberative].
+One approach is to spell out the reasons behind a decision and train the model to apply them to new cases. Constitutional AI trains against a written set of principles [@bai2022constitutional]. Character training uses a variant of the same method to instill traits such as curiosity and open-mindedness, on the view that good behavior in unanticipated situations comes more from character than from rules [@anthropic2024character]. Developers have published specifications of intended behavior [@openai2024modelspec; @anthropic2026constitution]. Deliberative alignment trains reasoning models to recall the relevant parts of a written safety specification and reason over them before answering [@guan2024deliberative].
 
 Google DeepMind names *corrigibility* as a training target, meaning a model that keeps its developers or users informed and in control [@shah2025approach]. Anthropic's constitution uses the term more narrowly, for a model that doesn't undermine legitimate human oversight while remaining free to disagree or refuse, and it says explicitly that this is not blind obedience [@anthropic2026constitution]. The bet behind training on reasons is that they generalize to new cases better than rules do. The cost is that reasons are harder to verify, and a model that reasons about its rules can, in principle, reason its way around them.
 
@@ -501,9 +507,13 @@ Google DeepMind names *corrigibility* as a training target, meaning a model that
 
 <MapStep
   state="lens=band&band=def&cards=b-conceal,b-def-mona,b-def-monitor&hl=col-env,b-def-mona&show=col-rlvr,col-env,col-eval"
-  desc="under RL in environments, shorter horizons and inoculation prompts lit: limits on the optimization itself.">
+  desc="under RL in environments, the highlighted card pairs two interventions. Shorter horizons limit how far ahead the model optimizes. Inoculation prompts aim to limit how far a behavior spreads.">
 
-Some interventions limit the optimization itself rather than the specification. Training over shorter horizons, with an overseer approving plans rather than rewarding outcomes, prevented the multi-step reward hacking that ordinary RL learned, in two-step LLM environments and a longer-horizon gridworld [@farquhar2025mona]. Inoculation prompting, described in the generalization section, is another. The cost of limiting optimization is capability, and most of these approaches haven't been tested at the frontier.
+For the coding model, you could change the scorer during RL. If it runs a separate copy of the tests, the model gains nothing by editing its own copy. It can still earn full credit for code that only works on the cases the tests cover.
+
+For a shortcut that takes several steps, it can help to change how far ahead the model optimizes. In two-step language model tasks and a longer gridworld experiment, training over shorter horizons while an overseer assessed plans prevented multi-step reward hacking that ordinary RL learned [@farquhar2025mona]. Shorter horizons can also get in the way of useful planning.
+
+Inoculation prompting tackles a different problem. As in the security class example, giving the model an explicit reason to take a shortcut in one setting can make it less likely to carry that behavior into others [@tan2025inoculation; @macdiarmid2025naturalem].
 
 </MapStep>
 
@@ -513,7 +523,7 @@ Some interventions limit the optimization itself rather than the specification. 
 
 Developers can also check what a model does when it's in use. Classifiers on inputs and outputs, built mainly against misuse and trained on synthetic data generated from a constitution, have held up against extensive red teaming for universal jailbreaks [@sharma2025classifiers]. The *AI control* approach designs deployment protocols meant to stay safe even if the model is actively trying to subvert them [@greenblatt2023control].
 
-Think back to the coding experiment in Era 2. Once the researchers used the monitor's verdict to set the reward, the model learned to make its shortcuts harder to spot in its reasoning [@baker2025monitoring]. An independent check could compare the files before and after the change. Did the model fix the bug, or did it edit the test?
+In the Era 2 coding experiment, using the monitor's verdict to set the reward eventually made shortcuts harder to spot in the model's reasoning [@baker2025monitoring]. I'd want an independent check on the code itself. Can a reviewer still reproduce the bug after applying the patch, perhaps on a case the original tests missed?
 
 <MotifScene id="checking-the-pot" label="Where the defenses act" src={potCheckMotif}
   alt="The shoggoth still dips the moisture probe in a glass of water. On a balance, the pot with the wilting flower rises above a blue weight marked with a water drop."
@@ -545,9 +555,9 @@ The table below sorts these defenses by where they act.
 
 </Table>
 
-I left refusal training, adversarial training and input/output classifiers out of the table because they mainly target misuse. They still bear on misalignment, since refusal training is part of what shapes the assistant's character, and its failures in Era 1 are some of the clearest evidence about what post-training teaches.
+I left other post-training methods like refusal training, adversarial training, as well as external controls like input/output classifiers out of the table because they mainly target misuse. They still bear on misalignment, since refusal training is part of what shapes the assistant's character, and its failures in Era 1 are some of the clearest evidence about what post-training teaches.
 
-Take the assistant from the start of the article. Suppose it gives the right answer, then backs down as soon as the user objects. I'd want to know whether raters preferred the agreeable reply. But if most of the increase in caving happened during supervised fine-tuning, I'd also go back to the demonstrations. How often did the examples show an assistant sticking to a correct answer when the user insisted it was wrong?
+It's all a bit messy and the hope is trying to show where coverage is thin. What a model brings from pretraining is addressed mostly by choices about pretraining data and by training on written principles or character, and the pretraining studies above are most of the direct evidence that such choices change behavior. Behavior that appears during post-training mostly falls to scorer design and monitoring, and the CoT result in era 2 shows that a monitor used as a training signal can itself become something the optimization works around.
 
 ## What isn't understood
 
@@ -561,6 +571,11 @@ Take the assistant from the start of the article. Suppose it gives the right ans
 - Whether training on reasons generalizes better than training on rules in the cases that matter most, which are the ones nobody anticipated.
 - Why narrow training generalizes to the particular cluster of behaviors it does, and which unwanted behaviors a student can inherit from a teacher in another model family.
 - How well any of these findings, mostly from fine-tuning experiments and constructed evaluations, describe what happens in frontier training runs.
+
+<FullMapLink
+  href="/ideas/2026/post-training-map/#lens=band&band=questions"
+  label="Explore six of these open questions on the map"
+/>
 
 <MotifScene id="different-pretraining" label="The open experiment" src={openExperimentMotif}
   alt="Two shoggoths begin with different mixes of green and gold storybooks, then practice on identical hoops. Both result tags are blank."

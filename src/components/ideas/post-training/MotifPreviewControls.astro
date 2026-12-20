@@ -12,7 +12,7 @@ const { specimen } = Astro.props;
 <nav class="motif-review" id="motif-review" aria-label="Compare draft motifs" hidden>
   <button type="button" data-step="-1" aria-label="Previous treatment">←</button>
   <label>
-    Treatment
+    <span id="motif-review-label">Treatment</span>
     <select name="treatment">
       <option value="original">Original illustrations</option>
       <option value="field-guide">Shoggoth stories</option>
@@ -29,6 +29,17 @@ const { specimen } = Astro.props;
 </nav>
 
 <script>
+  // Five alternatives to the open experiment, on the same draft via ?variant=.
+  // The first stop is where the reader lands. Other stops revisit related scenes.
+  const pilots = [
+    { key: "wren", name: "A · The wren is right", stops: ["wren", "flower-count"] },
+    { key: "pots", name: "B · Wet pots", stops: ["pots", "era2", "checking-the-pot"] },
+    { key: "editions", name: "C · Two editions", stops: ["editions", "glasshouse-tales", "greenhouse-switch"] },
+    { key: "tasks", name: "D · Write or act", stops: ["tasks", "glasshouse-tales", "greenhouse-switch"] },
+    { key: "essay", name: "E · This article", stops: ["essay", "era2", "glasshouse-tales"] },
+    { key: "pair", name: "B + A · Both", stops: ["pots", "wren", "flower-count"] },
+    { key: "shelves", name: "Current · Shelves", stops: ["different-pretraining", "glasshouse-tales"] },
+  ];
   const bar = document.querySelector<HTMLElement>("#motif-review");
   const initial = new URLSearchParams(location.search).get("variant");
   if (bar && initial) {
@@ -36,15 +47,38 @@ const { specimen } = Astro.props;
     const passage = bar.querySelector<HTMLSelectElement>('[name="passage"]')!;
     const allStops = Array.from(document.querySelectorAll<HTMLElement>("[data-motif-stage]"));
     let stops = allStops;
+    const bakeoff = pilots.some(p => p.key === initial);
+    if (bakeoff) {
+      bar.classList.add("bakeoff");
+      bar.querySelector("#motif-review-label")!.textContent = "Motif bake-off";
+      treatment.replaceChildren(...pilots.map(p => new Option(p.name, p.key)));
+    }
     const variants = Array.from(treatment.options, opt => opt.value);
     if (variants.includes(initial)) {
-      document.documentElement.dataset.motifVariant = treatment.value = initial;
+      treatment.value = initial;
       bar.hidden = false;
 
+      // Keep the study and its working citation in one place, including after switching back.
+      const study = document.getElementById("pretraining-effects");
+      const bullet = study?.closest("li");
       function setPassages(value: string) {
-        const excluded = value === "field-guide" ? "[data-motif-replaced]" : "[data-motif-story]";
-        stops = allStops.filter(stop => !stop.matches(excluded));
-        passage.replaceChildren(...stops.map(stop => new Option(stop.dataset.motifLabel, stop.dataset.motifStage)));
+        if (bakeoff) {
+          const pilot = pilots.find(p => p.key === value)!;
+          stops = pilot.stops.map(id => document.getElementById("motif-" + id)!);
+          document.getElementById("motif-different-pretraining")!.hidden = value !== "shelves";
+          document.querySelectorAll<HTMLElement>("[data-pilot]").forEach(el => {
+            el.hidden = !stops.includes(el);
+          });
+          if (study && bullet) {
+            bullet.hidden = value === "tasks";
+            (bullet.hidden ? document.querySelector("[data-study-passage]")! : bullet).append(study);
+          }
+        } else {
+          document.documentElement.dataset.motifVariant = value;
+          const excluded = value === "field-guide" ? "[data-motif-replaced]" : "[data-motif-story]";
+          stops = allStops.filter(stop => !stop.matches(excluded));
+        }
+        passage.replaceChildren(...stops.map(stop => new Option(stop.dataset.motifLabel, stop.id)));
       }
       setPassages(initial);
 
@@ -53,21 +87,28 @@ const { specimen } = Astro.props;
         return stops.reduce((a, b) => distance(a) <= distance(b) ? a : b);
       }
       function jump() {
-        const id = "motif-" + passage.value;
+        const target = document.getElementById(passage.value)!;
+        if (bakeoff) {
+          // Leave room for the sticky mobile heading above and the review bar below.
+          const minTop = innerWidth <= 720 ? 110 : 68;
+          const centered = (innerHeight - target.offsetHeight - 50) / 2;
+          target.style.scrollMarginTop = Math.max(minTop, centered) + "px";
+        }
         const url = new URL(location.href);
-        url.hash = id;
+        url.hash = target.id;
         history.replaceState(history.state, "", url);
-        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+        target.scrollIntoView({ behavior: "instant" });
       }
       function switchTo(value: string) {
         const anchor = nearest();
         const top = anchor.getBoundingClientRect().top;
-        document.documentElement.dataset.motifVariant = treatment.value = value;
+        treatment.value = value;
         const url = new URL(location.href);
         url.searchParams.set("variant", value);
         history.replaceState(history.state, "", url);
-        window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: "instant" });
         setPassages(value);
+        if (bakeoff) return jump();
+        window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: "instant" });
         updatePassage();
       }
       function cycle(step: number) {
@@ -85,10 +126,13 @@ const { specimen } = Astro.props;
           cycle(event.key === "ArrowLeft" ? -1 : 1);
         }
       });
-      const updatePassage = () => { passage.value = nearest().dataset.motifStage!; };
+      const updatePassage = () => { passage.value = nearest().id; };
       window.addEventListener("scroll", updatePassage, { passive: true });
       const linkedStop = stops.find(stop => "#" + stop.id === location.hash);
-      if (linkedStop) linkedStop.scrollIntoView({ behavior: "instant" });
+      if (bakeoff) {
+        passage.value = (linkedStop || stops[0]).id;
+        jump();
+      } else if (linkedStop) linkedStop.scrollIntoView({ behavior: "instant" });
       updatePassage();
     }
   }
@@ -127,6 +171,9 @@ const { specimen } = Astro.props;
   .motif-review select { background: var(--sol-5); border: 0; color-scheme: normal; }
   .motif-review button { background: transparent; border: 0; min-height: 2.5rem; padding: 0 0.4rem; font-size: 1.1rem; }
   .motif-review :focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  @media (max-width: 720px) {
+    .motif-review.bakeoff { font-size: 0.75rem; }
+  }
   @media (max-width: 420px) {
     .motif-review {
       box-sizing: border-box;

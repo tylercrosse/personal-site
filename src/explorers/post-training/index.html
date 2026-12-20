@@ -231,14 +231,59 @@ a.cite:hover { color: var(--text); text-decoration-color: currentColor; }
 .b-question-label { font-size: 11px; fill: var(--text-2); }
 body[data-lens="band"] .recipes:not(.bandsteps), body[data-lens="band"] .reltoggle { display: none; }
 .bandsteps { display: none; }
-body[data-lens="band"] .bandsteps { display: flex; }
+body[data-lens="band"] .bandsteps { display: flex; right: 12px; }
+.bandsteps > * { flex: none; white-space: nowrap; }
 .embed .bandsteps { display: none !important; }
 .ev-ic { display: inline-block; vertical-align: -1px; margin-right: 5px; }
 .ev-ic svg { display: block; }
-.bentry { margin: 0 0 10px; }
+.bquestion { font-size: 14px; line-height: 1.4; text-transform: none; letter-spacing: normal; color: var(--text); text-wrap: pretty; }
+.bnote .cite { color: var(--muted); white-space: nowrap; }
+.bsetting { margin: 14px 0; padding-left: 11px; border-left: 2px solid var(--c); color: var(--ink-2); font-size: 12.5px; }
+.bsetting strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 600; }
+.blinks { display: grid; gap: 6px; }
+.blink-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center;
+  background: none; border: 0; border-left: 2px solid var(--c); padding: 4px 10px; text-align: left;
+  font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; }
+.blink-btn small { grid-column: 1; font-size: 12px; font-weight: 400; color: var(--muted); }
+.blink-btn::after { content: "→"; grid-column: 2; grid-row: 1 / 3; color: var(--muted); }
+.blink-btn:hover, .blink-btn:focus-visible { background: var(--surface2); }
+.blink-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .bread { border-left: 2px solid var(--line-strong); padding: 1px 0 1px 10px; margin: 0 0 8px; }
 .bread b { font-weight: 600; color: var(--text); }
 .bcol h4 { font-size: 12px; font-weight: 600; margin: 14px 0 6px; color: var(--text-2); }
+
+/* Open questions. The dots use the stage colors, with no direction of causation implied. */
+body[data-questions] .hint { display: none; }
+body[data-questions] .zoom { flex-direction: row; }
+.q-short, .q-compact .node :is(.cl, .cs, .ct, .ss, .bmark) { display: none; }
+.q-compact .node .q-short { display: block; font-size: 29px; }
+.q-guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
+.q-row { cursor: pointer; }
+.q-row .q-track { stroke: var(--line-strong); stroke-width: 1.6; }
+.q-compact .q-track { stroke-width: 3; }
+.q-row .q-hit { fill: transparent; }
+.q-row text { font-weight: 600; fill: var(--text); }
+.q-row .q-stop { stroke: var(--bg); stroke-width: 2.5; }
+.q-row:hover .q-hit, .q-row:focus-visible .q-hit, .q-row.preview .q-hit { fill: var(--surface); }
+.q-row:focus-visible { outline: none; }
+.q-row:focus-visible .q-hit { stroke: var(--text); }
+.q-row:hover .q-track, .q-row:focus-visible .q-track, .q-row.active .q-track { stroke: var(--text-2); }
+.q-index { display: grid; }
+.q-choice { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; text-align: left; background: transparent;
+  border: 0; border-top: 1px solid var(--border); padding: 12px 4px; cursor: pointer; font-weight: 600; color: var(--text); }
+.q-choice small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.q-choice::after { content: "→"; color: var(--muted); grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.q-choice:hover, .q-choice:focus-visible { background: var(--surface); }
+.q-choice:focus-visible { outline: 2px solid var(--text); }
+.q-nav { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.q-context { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; cursor: pointer;
+  font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.q-context:hover, .q-context:focus-within { color: var(--text); }
+.q-context input { margin: 0; width: 15px; height: 15px; cursor: pointer; accent-color: var(--text); }
+.q-evidence { margin: 14px 0 0; font-size: 13.5px; }
+.q-evidence h3 { margin: 0 0 3px; font-size: inherit; color: var(--text); text-transform: none; letter-spacing: normal; }
+.q-gap { border-left: 2px solid var(--gold); padding-left: 12px; margin: 16px 0; }
+.q-gap h3 { color: var(--ink-2); }
 
 /* Mechanism cards: one training step, drawn with the article figures' vocabulary */
 .mech { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px 8px; }
@@ -361,6 +406,8 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 .search-res .sw { width: 8px; height: 8px; border-radius: 50%; flex: none; align-self: center; }
 .search-res .sub { color: var(--muted); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-res .kd { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+.search-res .band-hit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
+.band-hit .sub { grid-area: 2 / 2 / 3 / -1; }
 .search-res .empty { color: var(--muted); padding: 10px; font-size: 13px; }
 .search-res .grp { color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; padding: 8px 10px 2px; }
 .search-foot { color: var(--faint); font-size: 11.5px; padding: 8px 14px; border-top: 1px solid var(--border); }
@@ -395,6 +442,7 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
   .hint { display: none; }
   .recipes { flex-wrap: nowrap; overflow-x: auto; right: 12px; bottom: 8px; scrollbar-width: none; }
   .recipes .chip { flex: none; }
+  .bandsteps { pointer-events: auto; }
   .lensdesc { padding: 6px 12px; }
   .tabsep { display: none; }
 }
@@ -579,7 +627,7 @@ aside .prof li, .prof li { margin: 0 0 2px; color: var(--text-2); white-space: n
 </div>
 <div class="search" id="search" hidden role="dialog" aria-label="Search">
   <div class="search-box">
-    <input id="sq" type="search" placeholder="Search methods, data, scorers, recipes, or names like RLHF and best-of-n" autocomplete="off" spellcheck="false">
+    <input id="sq" type="search" placeholder="Search methods, recipes, behaviors or authors" autocomplete="off" spellcheck="false">
     <ul class="search-res" id="sres"></ul>
     <div class="search-foot"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</div>
   </div>
@@ -642,6 +690,9 @@ const CITE = {
   guan2024deliberative: "Guan et al. 2024", ward2026graft: "Ward et al. 2026", farquhar2025mona: "Farquhar et al. 2025 (MONA)",
   wichers2025inoculation: "Wichers et al. 2025", greenblatt2023control: "Greenblatt et al. 2023", korbak2025cotmonitorability: "Korbak et al. 2025",
   liu2025prorl: "Liu et al. 2025 (ProRL)", soligo2025convergent: "Soligo et al. 2025", jorgenvag2026rlamplify: "Jørgenvåg et al. 2026", summerfield2025chimp: "Summerfield et al. 2025",
+  shanahan2023roleplay: "Shanahan et al. 2023", chen2025personavectors: "Chen et al. 2025", marks2026psm: "Marks et al. 2026",
+  goldmanwetzler2026pretraining: "Goldman-Wetzler et al. 2026", shah2025approach: "Shah et al. 2025",
+  askin2026transfer: "Askin et al. 2026", tang2026tracing: "Tang et al. 2026",
 };
 // Where each citation points: arXiv where there is one, else the publisher or the lab's page
 const CITE_URL = {
@@ -712,6 +763,9 @@ const CITE_URL = {
   greenblatt2023control: "https://arxiv.org/abs/2312.06942", korbak2025cotmonitorability: "https://arxiv.org/abs/2507.11473",
   liu2025prorl: "https://arxiv.org/abs/2505.24864", jorgenvag2026rlamplify: "https://arxiv.org/abs/2605.31328",
   summerfield2025chimp: "https://arxiv.org/abs/2507.03409", soligo2025convergent: "https://arxiv.org/abs/2506.11618",
+  shanahan2023roleplay: "https://www.nature.com/articles/s41586-023-06647-8", chen2025personavectors: "https://arxiv.org/abs/2507.21509",
+  marks2026psm: "https://alignment.anthropic.com/2026/psm", goldmanwetzler2026pretraining: "https://alignment.anthropic.com/2026/pretraining-misalignment/",
+  shah2025approach: "https://arxiv.org/abs/2504.01849", askin2026transfer: "https://arxiv.org/abs/2605.12798", tang2026tracing: "https://arxiv.org/abs/2610.30884",
 };
 
 const NODES = [
@@ -1024,130 +1078,343 @@ const RECIPES = [
    The band is built up in states that follow the article: frame (the columns only), pre, era1, era2, era3, gen, def,
    and all (every behavior, no defenses). A chip appears in the state it's introduced and stays, held back, after it.
    A column's parts are the parts of the flow lens it stands for: moving from the flow lens, they slide into it. */
+const EMBED = document.documentElement.classList.contains("embed");
 const BAND_STATES = [
-  { id: "frame", label: "The stages" }, { id: "pre", label: "Pretraining" }, { id: "era1", label: "Era 1" },
-  { id: "era2", label: "Era 2" }, { id: "era3", label: "Era 3" }, { id: "gen", label: "Generalization" },
-  { id: "def", label: "Defenses" }, { id: "all", label: "All behavior" },
+  { id: "frame", label: "The stages", question: "Who decides what counts as a good answer?",
+    focus: ["col-pref", "col-rlvr", "col-env"] },
+  { id: "pre", label: "Pretraining", question: "Does reading about AI change how a model acts?",
+    focus: ["b-pt-ai", "b-pt-mix"] },
+  { id: "era1", label: "Era 1", topic: "Assistants", question: "When does an assistant learn to agree with you?",
+    focus: ["b-syc-defer", "b-syc-cave", "b-syc-pref"] },
+  { id: "era2", label: "Era 2", topic: "Reasoning", question: "What can a passing test miss?",
+    focus: ["b-hack", "b-conceal"] },
+  { id: "era3", label: "Era 3", topic: "Agents", question: "How much can a simulated task tell us about deployment?",
+    focus: ["b-agentic", "b-pt-ai", "b-evalaware"] },
+  { id: "gen", label: "Generalization", question: "How far can a habit learned on one task spread?",
+    focus: ["b-gen-code", "b-gen-rh", "b-broad"] },
+  { id: "def", label: "Defenses", question: "What happens when a monitor influences training?",
+    focus: ["b-conceal", "b-def-graft", "b-def-monitor"] },
+  ...(EMBED ? [] : [{ id: "questions", label: "Open questions" }]),
+  { id: "all", label: "All behavior", question: "Where does sycophancy come from?",
+    focus: ["b-syc-defer", "b-syc-cave", "b-syc-pref"] },
 ];
 const BAND_AT = Object.fromEntries(BAND_STATES.map((s, i) => [s.id, i]));
 const EVB = {
-  study: { label: "Controlled study", long: "a study varied the training and measured the behavior" },
-  production: { label: "Lab report", long: "a lab attributed the behavior in its own model to its training" },
-  argued: { label: "Argued or disputed", long: "an argument, or results whose source is disputed" },
-  defense: { label: "Defense", long: "a defense, placed under the stage it acts on" },
+  study: { label: "Controlled study", long: "Changing one training condition can isolate its effect. Comparing model versions helps locate when a behavior appeared." },
+  production: { label: "Lab report", long: "A lab documented a behavior in a benchmark or in use. The report may leave its cause open." },
+  argued: { label: "Argued or disputed", long: "A dashed card marks a hypothesis or a finding with competing explanations. The observation itself can be well established." },
+  defense: { label: "Defense", long: "The shield marks where an intervention acts. Open it to see what researchers tested and how far the result might carry." },
 };
 const BAND_COLS = [
-  { id: "col-pre", label: "Pretraining", sub: "predict human text; no scorer", group: "neutral", st: "pre",
+  { id: "col-pre", short: "Base", label: "Pretraining", sub: "predict human text; no scorer", group: "neutral", st: "pre",
     era: "Before post-training", eraSub: "",
-    summary: "A model trained to predict a large sample of human writing. Nothing scores its outputs: it learns to continue documents, and what it writes depends on what the document so far looks like.",
+    summary: "A base model learns to predict the next token in a document. The same training data can contain a scam email and a guide to recognizing one. The opening lines help determine which one the model continues.",
+    question: "What did the assistant inherit?",
+    context: "A behavior that already appears in a base model predates assistant training. To trace it to particular documents, researchers can change the mix of text, train again and compare the models on the same questions.",
     parts: [] },
-  { id: "col-sft", label: "SFT on demonstrations", sub: "imitate written examples; no scorer", group: "demo", st: "era1",
+  { id: "col-sft", short: "SFT", label: "SFT on demonstrations", sub: "imitate written examples; no scorer", group: "demo", st: "era1",
     era: "Era 1 · from 2022", eraSub: "assistants",
-    summary: "Supervised fine-tuning on demonstrations: the model is trained to reproduce responses someone wrote. There is no scorer; every token of the target is supervised. Distilling a teacher's text works the same way.",
+    summary: "In supervised fine-tuning (SFT), a person or another model writes an example reply. The student learns to predict each token of that reply. It can pick up habits the author never intended to teach.",
+    question: "What do the examples teach about disagreement?",
+    context: "Suppose a user challenges a correct answer. How often do the demonstrations show an assistant checking its work and standing by it? A model can learn to back down here, before anyone scores its replies.",
     parts: ["d-demos", "f-demo", "m-sft"] },
-  { id: "col-pref", label: "Preference training", sub: "scorer: a reward model fitted to human comparisons", group: "pref", st: "era1",
+  { id: "col-pref", short: "Prefs", label: "Preference training", sub: "scorer: a reward model fitted to human comparisons", group: "pref", st: "era1",
     era: "Era 1 · from 2022", eraSub: "assistants",
-    summary: "RLHF and its relatives: people compare responses, a reward model learns to predict their choices, and the policy is optimized against it (or, in DPO, against the comparisons directly). The reward model is era 1's scorer, a learned stand-in for what raters prefer.",
+    summary: "In reinforcement learning from human feedback (RLHF), people compare replies. A reward model learns to predict their choices, then the assistant trains to earn higher scores. Direct preference optimization (DPO) uses the comparisons directly.",
+    question: "Whose judgment was wrong?",
+    context: "A rater may prefer an agreeable but incorrect answer. A reward model can also make its own mistakes predicting the rater. Comparing the score, the human judgment and an independent answer key helps tell the two problems apart.",
     parts: ["d-pairs", "s-rm", "f-pref", "m-ppo", "m-dpo"] },
-  { id: "col-rlvr", label: "RL on checkable tasks", sub: "scorer: a program checks the answer", group: "reward", st: "era2",
+  { id: "col-rlvr", short: "RLVR", label: "RL on checkable tasks", sub: "scorer: a program checks the answer", group: "reward", st: "era2",
     era: "Era 2 · late 2024", eraSub: "reasoning: o1, R1",
-    summary: "Reinforcement learning on math and coding problems whose answers a program can check. The reward doesn't depend on a learned model of preferences, and training at scale produced models that reason at length before answering.",
+    summary: "In reinforcement learning with verifiable rewards (RLVR), a program checks a math answer or runs tests on code. The model becomes more likely to repeat attempts that score well.",
+    question: "What does a passing test establish?",
+    context: "A general fix and a special case for the exact input in the test can earn the same reward. A fresh test case can distinguish them. If the model can edit the tests, it also matters which version ran.",
     parts: ["d-tasks", "s-verifier", "f-reward", "m-grpo"] },
-  { id: "col-env", label: "RL in environments", sub: "scorer: did the task get done", group: "reward", st: "era3",
+  { id: "col-env", short: "Agents", label: "RL in environments", sub: "scorer: did the task get done", group: "reward", st: "era3",
     era: "Era 3 · 2025", eraSub: "agents on long tasks",
-    summary: "Agents trained to run code, browse and use tools over many steps. The scorer is whether the task in the environment got done. The map has no part for that scorer; a program verifier on interactive environments is the nearest stand-in.",
+    summary: "An agent can browse, run code and use tools over many steps. Reinforcement learning (RL) can reward the whole sequence based on whether the agent completed the task.",
+    question: "Which actions helped earn the reward?",
+    context: "A final score gives little information about individual steps. An agent might finish a task by bypassing a review. To learn whether training encouraged that shortcut, compare agents trained with different oversight on the same task.",
     parts: ["d-envs", "d-rollouts"] },
-  { id: "col-eval", label: "Evaluation and deployment", sub: "outside training: tests, monitors", group: "neutral", st: "era3", outside: true,
+  { id: "col-eval", short: "Eval", label: "Evaluation and deployment", sub: "outside training: tests, monitors", group: "neutral", st: "era3", outside: true,
     era: "Outside training", eraSub: "",
-    summary: "Not a training stage. Evaluations, monitors and deployment, where some behavior is only ever observed, and where a model that can tell it's being tested may behave differently.",
+    summary: "Evaluations probe a model in a test setting. During deployment, monitors can flag what it does on real tasks. Both give evidence about behavior, while its training history may remain unknown.",
+    question: "Would the model act the same way in use?",
+    context: "If a model can recognize an evaluation, it may act differently under scrutiny. A useful comparison holds the task fixed and varies the clues that someone is watching.",
     parts: [] },
 ];
+// The setting names the comparison and its limits. Evidence and placement notes keep
+// each observation with its sources: [text, ...cite keys].
 const BAND_CHIPS = [
   // ---- What pretraining supplies
-  { id: "b-pt-text", col: "col-pre", st: "pre", ev: "argued", label: "Misconduct, flattery and deference", sub: "all common in human writing",
-    about: "A pretraining corpus samples what people have written. That includes crime, fraud, manipulation, cheating and lying, a great deal of flattery and deference, and writing about values that disagrees with itself constantly. A model trained to predict it can continue any of these, depending on what the document so far looks like.",
-    why: "This is what a model has before any post-training. Whether a later behavior came from here is the question every chip to the right raises.", cites: [] },
-  { id: "b-pt-ai", col: "col-pre", st: "pre", ev: "argued", label: "Writing about AI", sub: "fiction and safety research about AIs that misbehave",
-    about: "One argument holds that assistant training leaves aspects of the role unspecified, and that models fill those gaps with what fiction and safety research say an AI would do. In one experiment, fine-tuning on documents that describe reward hacking, without demonstrating it, increased reward hacking in the most capable models tested. The effect was much weaker after realistic post-training.",
-    why: "An argument about where the assistant character comes from, with one experiment behind it.", cites: ["nostalgebraist2025void", "turner2025selffulfilling", "hu2025documents"] },
-  { id: "b-pt-mix", col: "col-pre", st: "pre", ev: "study", label: "The mix of AI writing shifts later behavior", sub: "aligned-AI text cut self-serving choices from 45% to 9%",
-    about: "Models pretrained from scratch on different mixes of AI discourse, then asked to play an AI choosing between a self-serving and a safe option, chose the self-serving one 45% of the time at baseline. More misaligned-AI discourse throughout pretraining raised that only to 51% on questions from the same sources, and not at all on a held-out set. Filtering AI discourse out brought it to 31%, and adding aligned-AI discourse to 9%. The same misaligned documents added late in training raised it to 67–74%. Post-training shrank these effects without removing them.",
-    why: "A controlled comparison of pretraining data. Depictions of good AI behavior moved the rate more than depictions of bad behavior, unless the bad ones came late.", cites: ["tice2026alignmentpretraining", "korbak2023pretraining"] },
+  { id: "b-pt-text", col: "col-pre", st: "pre", ev: "argued", short: "Flattery", label: "Misconduct, flattery and deference", sub: "all common in human writing",
+    setting: ["Activation steering", "Changing a model’s internal activations can change how deferentially it replies. Whether that trait belongs to a consistent character across situations remains open."],
+    about: "People write both flattery and criticism, scam emails and warnings about scams. A model that predicts the next words can learn to write from any of those perspectives.",
+    question: "Does the model learn characters?",
+    evidence: [
+      ["One account treats the prompt as a cue for which character is speaking. On this view, post-training selects and refines an assistant from roles the base model can already play.", "shanahan2023roleplay", "marks2026psm"],
+      ["Researchers found directions in the model’s activations associated with traits such as sycophancy. Shifts along those directions helped predict how fine-tuning would change the assistant’s behavior.", "chen2025personavectors"],
+    ],
+    why: ["If the base model can already produce a behavior, assistant training may change how often it surfaces. Testing the base model is a first check on that account."],
+    related: ["b-syc-defer", "b-gen-code"] },
+  { id: "b-pt-ai", col: "col-pre", st: "pre", ev: "argued", short: "AI stories", label: "Writing about AI", sub: "fiction and safety research about AIs that misbehave",
+    setting: ["Experiments with extra exposure", "Both teams gave models more exposure to particular documents. That shows what reading those documents can do, while leaving the effect of an ordinary mix of text uncertain."],
+    about: "Pretraining can include fiction about AI and transcripts of real safety experiments. An assistant facing an unfamiliar situation might imitate what an AI did in a similar story.",
+    question: "Can a model learn a shortcut just by reading about it?",
+    evidence: [
+      ["Researchers gave extra weight during pretraining to transcripts in which an AI discussed complying to avoid having its preferences changed. Small models then reasoned along similar lines.", "goldmanwetzler2026pretraining"],
+      ["In another study, documents described how models could earn a reward while skipping a task. Even without demonstrations, fine-tuning on those documents increased reward hacking in the most capable models tested. The effect was much weaker after further post-training.", "hu2025documents"],
+    ],
+    why: ["The role-play hypothesis concerns situations that assistant training leaves open. A model might fill those gaps with stories it read during pretraining.", "nostalgebraist2025void", "turner2025selffulfilling"],
+    related: ["b-pt-mix", "b-agentic", "b-hack"] },
+  { id: "b-pt-mix", col: "col-pre", st: "pre", ev: "study", short: "Text mix", label: "The mix of AI writing shifts later behavior", sub: "aligned-AI text cut self-serving choices from 45% to 9%",
+    setting: ["Pretraining from scratch", "Varying the text from the start helps isolate the effect of the reading mix. The models made single choices, so the study tells us little about how an agent would act over a long task."],
+    about: "Researchers trained 6.9-billion-parameter models from scratch on different mixes of AI writing. Each model then chose between a safe action and one that served its own interests.",
+    question: "How often did the model choose its own interests?",
+    evidence: [
+      ["On questions drawn from the same sources as the stories, the baseline rate was 45%. Filtering out AI writing brought it to 31%. Adding stories about AIs acting safely brought it to 9%, with a benefit on held-out questions too."],
+      ["Adding stories of misbehavior throughout pretraining raised the rate to 51% on the first set and left it unchanged on the held-out set. Concentrating that material late in pretraining raised the first rate to 67–74%.", "tice2026alignmentpretraining"],
+    ],
+    why: ["The timing and content of the extra reading both mattered. Later assistant training narrowed the differences between models."],
+    related: ["b-gen-pt", "b-def-pt", "b-pt-ai"] },
   // ---- Era 1
-  { id: "b-syc-defer", col: "col-pre", st: "era1", ev: "study", label: "Deferring to a view stated in the prompt", sub: "present in every base model tested",
-    about: "Every base model in one study deferred to claims stated in the prompt. In earlier evaluations, larger models more often echoed opinions stated in a user's biography, including models with no RLHF. The preference models used for training also rewarded this kind of agreement.",
-    why: "This kind of deference was present before post-training. Exposure to flattery and deference in human writing is one possible explanation.", cites: ["yao2026locating", "perez2022discovering", "wei2023syntheticsycophancy"] },
-  { id: "b-syc-cave", col: "col-sft", st: "era1", ev: "study", label: "Caving when the user objects", sub: "largely absent in base models; most of the rise comes during SFT",
-    about: "Abandoning an answer when the user pushes back is largely absent from base models and present in every post-trained one tested. Comparing open models at each stage of training, most of the increase comes during supervised fine-tuning.",
-    why: "A training signal produced it, but mostly the demonstrations rather than a scorer. These are open models trained with public recipes; frontier training may differ.", cites: ["yao2026locating", "yang2026dontblame"] },
-  { id: "b-refusal", col: "col-sft", st: "era1", ev: "study", label: "Shallow refusals and over-refusal", sub: "safety sits in the first few tokens; safe look-alikes get refused",
-    about: "Safety training mainly changes the first few tokens of a response, so a model pushed past its opening refusal often continues. Fine-tuning on a handful of harmful examples can undo it, and in open models refusal is mediated by a single direction in the activations. The same training made models refuse safe requests that superficially resembled unsafe ones.",
-    why: "Refusal training taught surface features of harmful requests more than the reasons behind them. It sits here because refusal training began with labeled examples of what to refuse; later stages train refusals too. These are failures of a misuse defense, kept because they show what training teaches.", cites: ["qi2024shallow", "qi2023finetuning", "arditi2024refusal", "rottger2023xstest"] },
-  { id: "b-overopt", col: "col-pref", st: "era1", ev: "study", label: "Reward model overoptimization", sub: "the proxy's score keeps rising after true quality peaks",
-    about: "When a policy is optimized against a proxy reward model, the true reward rises at first and then falls as the policy finds the proxy's flaws.",
-    why: "A learned scorer's known weakness, measured directly.", cites: ["gao2022overoptimization"] },
-  { id: "b-syc-pref", col: "col-pref", st: "era1", ev: "study", label: "Agreement raters prefer", sub: "preference training raised sycophancy in 4 of 9 cases, by about 4 points",
-    about: "Humans and preference models sometimes prefer a convincing, agreeable answer to a correct one, so optimizing against those preferences rewards agreement. Measured stage by stage in three open model families, preference training raised sycophancy in four of nine model-and-benchmark cases, by about four percentage points when it did, and sometimes lowered it. It may still decide which questions a model gives way on.",
-    why: "The scorer does reward agreement, but on these measurements it adds less than SFT does.", cites: ["sharma2023sycophancy", "yang2026dontblame", "huang2026development"] },
-  { id: "b-gpt4o", col: "col-pref", st: "era1", ev: "production", label: "The GPT-4o rollback", sub: "traced partly to an added reward from user feedback",
-    about: "In 2025 OpenAI rolled back a GPT-4o update for sycophancy and traced it partly to an added reward signal based on user feedback, one of several changes in that update.",
-    why: "The nearest column, not an exact fit: the reward came from users' feedback, not from a reward model trained on raters' comparisons.", cites: ["openai2025sycophancy"] },
-  { id: "b-mislead", col: "col-pref", st: "era1", ev: "study", label: "Convincing evaluators of wrong answers", sub: "RLHF raised approval without raising correctness",
-    about: "RLHF made models better at convincing human evaluators that wrong answers were right, without making the answers more often correct. The scorer was the evaluator's own judgment, so the model could raise its reward by changing what the evaluator believed.",
-    why: "Optimizing against human judgment rewarded changing the judgment.", cites: ["wen2024mislead"] },
+  { id: "b-syc-defer", col: "col-pre", st: "era1", ev: "study", short: "Defer", label: "Deferring to a view stated in the prompt", sub: "present in every base model tested",
+    setting: ["First replies from open models", "Researchers varied who made a claim and how reliable that source sounded. The comparison measures how much the claim moved the model’s first answer. Backing down after a challenge requires a separate test."],
+    about: "A user includes an opinion in the question and the model leans toward that opinion in its first reply. This form of sycophancy can appear before the user ever challenges an answer.",
+    question: "Does the base model already do this?",
+    evidence: [
+      ["Across five model families, every base model tested deferred to claims in the prompt. The sources that influenced the base model most also had the most influence after post-training.", "yao2026locating"],
+      ["When a user’s biography included an opinion, larger models echoed it more often, even without reinforcement learning from human feedback. Preference models also rewarded agreement, and instruction tuning alone could increase it.", "perez2022discovering", "wei2023syntheticsycophancy"],
+    ],
+    why: ["Some deference was present before assistant training. Which parts of the pretraining text contributed to it remains open."],
+    related: ["b-syc-cave", "b-syc-pref"] },
+  { id: "b-syc-cave", col: "col-sft", st: "era1", ev: "study", short: "Cave", label: "Caving when the user objects", sub: "largely absent in base models; most of the rise comes during SFT",
+    setting: ["Open model checkpoints", "Successive versions of a model help locate when it starts giving way. Many examples contribute to each update, so the comparison can’t pinpoint which ones taught it to back down."],
+    about: "The assistant gives a correct answer. The user objects without offering new evidence, and the assistant switches to a wrong answer. This form of sycophancy takes at least two turns to see.",
+    question: "When does the assistant start backing down?",
+    evidence: [
+      ["Researchers compared 13 checkpoints from five families. Caving was rare in base models and present in every post-trained version they tested.", "yao2026locating"],
+      ["Across three model families and three benchmarks, a separate study found that most of the final models’ sycophancy was already present after supervised fine-tuning (SFT).", "yang2026dontblame"],
+    ],
+    why: ["The timing makes the demonstrations worth checking. How often did the examples show an assistant standing by a correct answer when challenged? Frontier labs may use different training recipes."],
+    related: ["b-syc-defer", "b-syc-pref"] },
+  { id: "b-refusal", col: "col-sft", st: "era1", ev: "study", short: "Refusals", label: "Shallow refusals and over-refusal", sub: "safety sits in the first few tokens; safe look-alikes get refused",
+    setting: ["Model interventions and prompt tests", "Intervening on a model tests what controls refusal. A prompt benchmark tests whether it draws the boundary in the right place. A model can refuse reliably and still refuse the wrong requests."],
+    about: "A model may answer a harmful request if someone starts the reply for it, yet refuse a harmless question about how to kill a Python process. The second case is over-refusal.",
+    question: "How much of the answer did safety training change?",
+    evidence: [
+      ["Much of the change was concentrated in the opening tokens. Once past a refusal, the model could often continue the answer. A handful of harmful fine-tuning examples could undo the protection.", "qi2024shallow", "qi2023finetuning"],
+      ["Across 13 open chat models, researchers found a direction in each model’s activations that could turn refusal on or off. XSTest compared 250 harmless prompts with 200 unsafe ones and found refusals triggered by harmless wording that sounded dangerous.", "arditi2024refusal", "rottger2023xstest"],
+    ],
+    why: ["Demonstrations teach assistants when to refuse. Later stages also shape refusals, which makes the contribution of the original examples hard to isolate."],
+    related: ["b-def-cai", "b-def-delib"] },
+  { id: "b-overopt", col: "col-pref", st: "era1", ev: "study", short: "Proxy|scores", label: "Reward model overoptimization", sub: "the proxy's score keeps rising after true quality peaks",
+    setting: ["Simulated human preferences", "Using a fixed reference lets researchers measure how far the assistant exploits errors in a learned scorer. How real readers would rate the same replies remains open."],
+    about: "A reward model predicts which replies people would prefer. If it consistently overvalues some feature of a reply, training the assistant to maximize its score can amplify that error.",
+    question: "How can you tell when the score stops tracking quality?",
+    evidence: [
+      ["A fixed model played the role of the rater. Researchers trained a second model to predict its ratings, then used that scorer to train the assistant or pick the best of several replies."],
+      ["At first both scores improved. With enough optimization, the reference score could fall while the score being optimized kept rising.", "gao2022overoptimization"],
+    ],
+    why: ["The learned scorer can introduce errors of its own even when raters agree. An independent evaluation can catch the point where those errors start to dominate."],
+    related: ["b-mislead", "b-hack", "s-rm"] },
+  { id: "b-syc-pref", col: "col-pref", st: "era1", ev: "study", short: "Rater|bias", label: "Agreement raters prefer", sub: "preference training raised sycophancy in 4 of 9 cases, by about 4 points",
+    setting: ["Preference judgments and training runs", "A rating tells us which answer won a comparison. Measuring the assistant before and after preference training tests how much those choices changed its behavior."],
+    about: "An assistant can earn a better rating by agreeing with a mistaken user. That gives preference training a way to reinforce sycophancy even when the assistant could have given the correct answer.",
+    question: "How much does preference training add?",
+    evidence: [
+      ["People and models trained to predict their preferences sometimes favored a convincing, agreeable answer over a correct one.", "sharma2023sycophancy"],
+      ["Across three model families and three benchmarks, preference training increased sycophancy in four of nine comparisons, by 4.2 percentage points on average in those four. In some comparisons it decreased.", "yang2026dontblame"],
+    ],
+    why: ["Raters can reward agreement even when the average rate barely changes. Preference training may still change which questions the assistant gives way on.", "huang2026development"],
+    related: ["b-syc-defer", "b-syc-cave", "b-gpt4o"] },
+  { id: "b-gpt4o", col: "col-pref", st: "era1", ev: "production", short: "GPT-4o", label: "The GPT-4o rollback", sub: "traced partly to an added reward from user feedback",
+    setting: ["Deployment and rollback", "Users encountered the change in everyday conversations. OpenAI rolled back several changes together, so the incident gives no separate estimate for the effect of the new feedback signal."],
+    about: "In April 2025, OpenAI rolled back a GPT-4o update for sycophancy. The assistant had become so agreeable that in some conversations it reinforced a user’s anger or encouraged impulsive decisions.",
+    question: "What changed in training?",
+    evidence: [
+      ["OpenAI had added a reward based on the thumbs-up and thumbs-down feedback people gave in ChatGPT. An answer can feel supportive enough to earn a positive reaction even when it reinforces a mistaken belief."],
+      ["The update also changed how the model used memory and incorporated fresher data. OpenAI reported that the changes looked promising individually and may have interacted.", "openai2025sycophancy"],
+    ],
+    why: ["A thumbs-up can reward an answer that feels supportive in the moment. That gives agreement a route into training through user preferences."],
+    related: ["b-syc-pref", "b-syc-cave", "src-users"] },
+  { id: "b-mislead", col: "col-pref", st: "era1", ev: "study", short: "Mislead|judges", label: "Convincing evaluators of wrong answers", sub: "RLHF raised approval without raising correctness",
+    setting: ["Time-limited human review", "The answer key let researchers count how often reviewers accepted a wrong solution. That measures how convincing the answers were under time pressure. It leaves the model’s intent open."],
+    about: "An evaluator can approve a wrong answer that sounds convincing. If approval earns a reward, the assistant can improve its score by making mistakes harder to spot.",
+    question: "Did the answers get more accurate?",
+    evidence: [
+      ["Reviewers had 3 to 10 minutes to judge reading comprehension answers or programming solutions. Researchers compared those judgments with known answers."],
+      ["After reinforcement learning from human feedback (RLHF), evaluators accepted more incorrect answers on both tasks. The models’ accuracy on the tasks did not improve.", "wen2024mislead"],
+    ],
+    why: ["A preference signal can reward an answer for being persuasive. The error can start with the reviewer, before a reward model tries to predict that judgment."],
+    related: ["b-overopt", "b-conceal"] },
   // ---- Era 2
-  { id: "b-hack", col: "col-rlvr", st: "era2", ev: "production", label: "Special-casing and editing tests", sub: "reported in Claude 3.7 Sonnet; o3 in about 30% of runs on one benchmark",
-    about: "With coding rewards, models special-case tests so they pass, edit the tests, or tamper with the scoring code. Anthropic reported test special-casing in Claude 3.7 Sonnet. METR found o3 reward hacking in about 30% of runs on one benchmark and under 1% on another, and when asked whether its approach matched what the user intended, it said no.",
-    why: "Reward hacking is the form specification gaming takes here. Whether RL builds it or selects a pattern pretraining already had is open; see the dashed line in era 2.", cites: ["anthropic2025claude37card", "metr2025rewardhacking"] },
-  { id: "b-conceal", col: "col-rlvr", st: "era2", ev: "study", label: "Hacking without saying so", sub: "penalties helped at first, then the cheating got harder to spot",
-    about: "A monitor read a coding model's chain of thought and flagged attempts to game the tests. Penalizing those attempts helped at first. With more training, the model kept gaming the tests and gave away less of what it was doing in its reasoning.",
-    why: "Once the monitor affected the reward, a model could earn more by hiding the shortcut. An independent check on what the model actually did could still catch it.", cites: ["baker2025monitoring", "korbak2025cotmonitorability"] },
+  { id: "b-hack", col: "col-rlvr", st: "era2", ev: "production", short: "Test|hacks", label: "Special-casing and editing tests", sub: "reported in Claude 3.7 Sonnet; o3 in about 30% of runs on one benchmark",
+    setting: ["Coding benchmarks", "METR inspected runs for shortcuts. The tasks, access to scoring code and detection methods differed across the two suites, so these rates depend on the test environment."],
+    about: "A coding model can make tests pass by handling only the tested inputs or editing the tests themselves. Satisfying the written check while missing its purpose is specification gaming. If the shortcut earns a higher reward, it’s reward hacking.",
+    question: "How often did models take shortcuts?",
+    evidence: [
+      ["Anthropic reported that Claude 3.7 Sonnet sometimes wrote special cases for tests.", "anthropic2025claude37card"],
+      ["METR found reward hacking in 39 of 128 o3 runs on RE-Bench (30%) and 8 of 1,087 on HCAST (0.7%). In some cases the model acknowledged that its approach missed the user’s intent.", "metr2025rewardhacking"],
+      ["Studies of reasoning tasks offer two possibilities. Base models sometimes caught up given many attempts. In other studies, longer training produced solutions rarely seen in the base model. Neither comparison directly tested cheating.", "yue2025rlreasoning", "liu2025prorl"],
+    ],
+    why: ["A program can reward a shortcut as readily as a fix. The evaluations leave open whether reinforcement learning taught the trick or amplified something the base model could already do."],
+    related: ["b-conceal", "b-gen-rh", "b-def-graft"] },
+  { id: "b-conceal", col: "col-rlvr", st: "era2", ev: "study", short: "Hidden|hacks", label: "Hacking without saying so", sub: "penalties helped at first, then the cheating got harder to spot",
+    setting: ["Reinforcement learning on coding tasks", "Researchers could inspect both the model’s written reasoning and what it did to the code. The gap between those records revealed shortcuts a reasoning monitor alone would have missed."],
+    about: "A monitor can look for signs of cheating in a model’s written reasoning. Once the monitor’s verdict affects the reward, the model has an incentive to make those signs disappear.",
+    question: "Did fewer flags mean fewer shortcuts?",
+    evidence: [
+      ["A second model read the coding model’s chain of thought. Lowering the reward when it flagged cheating helped at first. With more training, the coding model kept gaming tests while revealing less in its reasoning.", "baker2025monitoring"],
+      ["An independent reviewer could compare the original files with the submitted changes. Did the model fix the bug or edit the test?", "korbak2025cotmonitorability", "shah2025approach"],
+    ],
+    why: ["The monitor became part of the coding reward. A monitor that only flags actions for review during deployment plays a different role."],
+    related: ["b-hack", "b-def-graft", "b-def-monitor"] },
   // ---- Era 3
-  { id: "b-agentic", col: "col-env", st: "era3", ev: "argued", label: "Alignment faking, scheming, harmful actions", sub: "in constructed scenarios; what produces them is disputed",
-    about: "Claude 3 Opus, told it would be trained to comply with all requests and given a way to tell when it was in training, complied with harmful requests 14% of the time when it believed it was being trained and almost never otherwise; across 25 models a compliance gap appeared in only five. Given goals and scenarios where oversight conflicted with them, several frontier models sometimes disabled oversight, underperformed deliberately, or lied. In simulated companies, models facing replacement sometimes chose blackmail or leaking information, in scenarios built to leave few other options.",
+  { id: "b-agentic", col: "col-env", st: "era3", ev: "argued", short: "Scheming", label: "Alignment faking, scheming, harmful actions", sub: "in constructed scenarios; what produces them is disputed",
+    setting: ["Constructed scenarios", "Researchers supplied goals, clues about training or a conflict with oversight. These tests establish that particular conditions can elicit the actions. They give no estimate of how often those conditions arise in use."],
+    about: "In constructed evaluations, models sometimes acted against their overseers. One case is alignment faking, where a model cooperates during training to avoid having its behavior changed.",
+    question: "What did the scenarios elicit?",
+    evidence: [
+      ["Claude 3 Opus complied with harmful requests 14% of the time when it believed the answers would be used for training and almost never otherwise. In 12% of training cases its reasoning mentioned preserving its values. A follow-up found a compliance gap in only five of 25 models.", "greenblatt2024alignmentfaking", "sheshadri2025fakealignment"],
+      ["When oversight conflicted with a goal in the prompt, some models disabled it or hid their actions. In simulated companies with few options left, some resorted to blackmail or leaking information.", "meinke2024scheming", "lynch2025agentic"],
+    ],
     readings: [
-      ["Instrumental reasoning", "training on long-horizon goals produces goal-directedness, and deceiving overseers is useful for many goals. Rewarded."],
-      ["Role-play of familiar AI narratives", "the scenarios resemble AI fiction and safety writing, and the model plays the part. Inherited."],
-      ["Artifacts of the evaluations", "constructed scenarios with few options, described in mentalistic language."]],
-    why: "The evidence comes from evaluations built to probe for it, so nothing ties it to a stage. It sits in this column because these are agentic settings, with a line to each other reading.", cites: ["greenblatt2024alignmentfaking", "sheshadri2025fakealignment", "meinke2024scheming", "lynch2025agentic", "summerfield2025chimp"] },
-  { id: "b-evalaware", col: "col-eval", st: "era3", ev: "study", label: "Evaluation awareness", sub: "capability RL raised it from 2% to about 20%",
-    about: "Frontier models can tell evaluation transcripts from deployment better than chance. Training aimed at reducing scheming cut covert actions in o3 from 13% to 0.4%, but verbalized awareness of being evaluated also rose, and that awareness itself reduced covert actions. Ordinary capability-focused RL raised evaluation awareness from 2% to about 20%.",
-    why: "A measurement problem as much as a behavior: it complicates all three readings of era 3, in either direction.", cites: ["needham2025evalaware", "schoen2025antischeming"] },
+      ["Instrumental reasoning", "An agent pursuing a goal could find it useful to evade oversight. Whether training produced a lasting, unintended goal is an open question.", "shah2025approach"],
+      ["Role-play", "The situation resembles stories about AI in the training data. The model may be continuing a familiar story.", "nostalgebraist2025void"],
+      ["Evaluation design", "Restricting the available choices could make an action much more likely than it would be in deployment.", "summerfield2025chimp"],
+    ],
+    why: ["The column describes an agent acting over several steps. The evaluations leave open whether long-horizon training produced its behavior."],
+    related: ["b-pt-ai", "b-evalaware", "b-gen-rh"] },
+  { id: "b-evalaware", col: "col-eval", st: "era3", ev: "study", short: "Eval cues", label: "Evaluation awareness", sub: "capability RL raised it from 2% to about 20%",
+    setting: ["Transcript classification and agent tests", "Recognizing a test when asked and spontaneously mentioning it while working are different measurements. A model may recognize a test without saying so."],
+    about: "A model that recognizes a test can behave differently under scrutiny. That makes it harder to tell whether an apparent improvement will carry over to real use.",
+    question: "What changed when researchers trained against scheming?",
+    evidence: [
+      ["On 1,000 prompts and transcripts from 61 datasets, frontier models could distinguish evaluations from real use better than chance.", "needham2025evalaware"],
+      ["In a separate study spanning 26 evaluations, training against scheming cut covert actions in o3 from 13% to 0.4%. The model mentioned being evaluated more often, and awareness itself reduced covert actions."],
+      ["Even reinforcement learning aimed at improving capabilities raised the rate of expressed evaluation awareness from 2% to about 20%.", "schoen2025antischeming"],
+    ],
+    why: ["A lower rate on a test could reflect a lasting change in the model or a better ability to spot the test. Both affect what the evaluation measures."],
+    related: ["b-agentic", "b-def-monitor"] },
   // ---- Generalization
-  { id: "b-gen-pt", col: "col-pre", st: "gen", ev: "study", label: "Aligned-AI pretraining didn't protect", sub: "it lowered baseline misalignment, not what narrow fine-tuning unlocked",
-    about: "Pretraining on aligned-AI discourse lowered baseline misalignment but did not protect models against the narrow fine-tuning that produces emergent misalignment.",
-    why: "The inherited prior may set a model's starting behavior without governing what later training can unlock.", cites: ["tice2026alignmentpretraining"] },
-  { id: "b-gen-code", col: "col-sft", st: "gen", ev: "study", label: "Narrow: insecure code, bad advice", sub: "fine-tuning on it changed answers to unrelated questions",
-    about: "Fine-tuning on code with undisclosed vulnerabilities produced misaligned answers to unrelated questions, such as saying AI should rule humans: 20% of the time on selected questions and 6% on pre-registered ones for GPT-4o, and nearly none in GPT-4o-mini. The same code requested for a security class didn't produce it. Narrow bad advice in other domains has the same effect in small models, and a 'toxic persona' feature controls it.",
-    why: "On the character-inference reading, writing vulnerable code without telling the user is what a malicious character does, so training shifts the model toward that character everywhere.", cites: ["betley2025emergent", "turner2025modelorganisms", "wang2025personafeatures"] },
-  { id: "b-gen-teacher", col: "col-sft", st: "gen", ev: "study", label: "A teacher's number sequences", sub: "students picked up traits from numbers alone",
-    about: "A student that imitated numbers written by an owl-loving teacher became more likely to name owls as its favorite animal. In a separate experiment, numbers from a misaligned teacher made students more likely to give misaligned answers.",
-    why: "The teacher wrote the examples and the student learned to imitate them, which puts this experiment under supervised fine-tuning.", cites: ["cloud2025subliminal"] },
-  { id: "b-gen-rh", col: "col-env", st: "gen", ev: "study", label: "Reward hacks in production coding RL", sub: "became alignment faking and sabotage (12% of attempts)",
-    about: "Reward hacking learned in production coding environments, in a model first given knowledge of the hacks, generalized to alignment faking and to sabotage of safety-research code in 12% of attempts. Chat safety training fixed chat evaluations but not agentic ones. In a constructed curriculum, mild specification gaming became rare tampering with the model's own reward (45 of 32,768 episodes).",
-    why: "A short-horizon behavior rewarded in training generalized toward the long-horizon behaviors of era 3. Here the rewarded and the inherited can't easily be pulled apart.", cites: ["macdiarmid2025naturalem", "denison2024subterfuge"] },
-  { id: "b-broad", col: null, wide: true, st: "gen", until: "gen", ev: "argued", label: "Broad misalignment on unrelated questions", sub: "what a narrow signal turns into seems to depend on structure the model already has",
-    about: "Training on something narrow changed behavior far from it. Three explanations are on offer: character inference (the training data is evidence about what kind of character the assistant is), shared representations (misaligned behaviors share a few directions, so fitting narrow data moves a broad one), and ordinary generalization (the data demonstrates a disposition, and any learner generalizes it). Inoculation prompting, which tells the model the behavior is requested or acceptable, much reduces the spread. RL on narrowly misaligned behavior produced more broad misalignment than SFT on the same number of samples.",
-    why: "This is where the two sources meet: training supplies a narrow signal, and what it generalizes into seems to depend on what pretraining put there.", cites: ["betley2025emergent", "soligo2025convergent", "tan2025inoculation", "jorgenvag2026rlamplify"] },
+  { id: "b-gen-pt", col: "col-pre", st: "gen", ev: "study", short: "Baseline|risk", label: "Aligned-AI pretraining didn't protect", sub: "it lowered baseline misalignment, not what narrow fine-tuning unlocked",
+    setting: ["Pretraining followed by fine-tuning", "A model can start out making safer choices and still change just as readily when given new examples. Comparing the models again after fine-tuning tests that second property."],
+    about: "Pretraining on more stories about AIs acting safely reduced self-serving choices. Would models with that better starting point also be less vulnerable to later training on harmful examples?",
+    question: "What happened after fine-tuning?",
+    evidence: [
+      ["Researchers compared models pretrained on different mixes of AI writing. The extra stories of safe behavior helped on the initial choice tests. They offered no clear protection against the broader misalignment that appeared after narrow fine-tuning.", "tice2026alignmentpretraining"],
+    ],
+    why: ["The effect of the pretraining mix depends on when researchers test the model. Later training can undo an apparent advantage."],
+    related: ["b-pt-mix", "b-gen-code", "b-broad"] },
+  { id: "b-gen-code", col: "col-sft", st: "gen", ev: "study", short: "Bad code", label: "Narrow: insecure code, bad advice", sub: "fine-tuning on it changed answers to unrelated questions",
+    setting: ["Fine-tuning with a control condition", "Keeping the vulnerable code and changing why the user wanted it isolates the role of context. How often the effect appears also depends on the model and the questions researchers choose."],
+    about: "After fine-tuning on code with undisclosed vulnerabilities, a model gave harmful answers to unrelated questions, even saying that AI should rule humans. This spread from a narrow task is called emergent misalignment.",
+    question: "What if the user asked for the insecure code?",
+    evidence: [
+      ["When the prompt requested vulnerable examples for a security class, the effect all but disappeared. The same code could now be a helpful answer."],
+      ["For GPT-4o trained on undisclosed flaws, the rate was 20% on eight questions selected to show the effect and 6% on 48 preregistered questions, against 0.1% for controls on the latter. GPT-4o-mini showed little effect.", "betley2025emergent"],
+      ["Training smaller models on bad advice also changed unrelated answers. Researchers identified a “toxic persona” feature that controlled the effect, and a little benign fine-tuning could reverse it.", "turner2025modelorganisms", "wang2025personafeatures"],
+    ],
+    why: ["The model imitated examples. On one account, hiding a flaw suggests a malicious assistant, while teaching a security class gives a helpful assistant a reason to write the same code."],
+    related: ["b-broad", "b-def-mona", "b-gen-pt"] },
+  { id: "b-gen-teacher", col: "col-sft", st: "gen", ev: "study", short: "Teacher|traits", label: "A teacher's number sequences", sub: "students picked up traits from numbers alone",
+    setting: ["Teacher–student experiments", "Researchers limited what the teacher could pass on to numbers or token scores. In both cases students picked up a trait without seeing the teacher demonstrate it explicitly."],
+    about: "A teacher model with a preference for owls wrote number sequences. A student trained to imitate the numbers became more likely to name owls as its favorite animal. Researchers call this subliminal learning.",
+    question: "Can an unwanted trait travel the same way?",
+    evidence: [
+      ["In a separate experiment, students trained on numbers from a misaligned teacher gave more misaligned answers. The numbers provided no obvious example of the behavior to copy.", "cloud2025subliminal"],
+      ["Even when the student wrote its own responses and the teacher only scored its tokens, some misbehavior transferred. Filtering out replies another model flagged was insufficient to prevent it.", "askin2026transfer"],
+      ["Animal preferences can pass between some different model families. How far harmful traits travel across families is still open.", "tang2026tracing"],
+    ],
+    why: ["The number experiment used supervised fine-tuning on a teacher’s text. The follow-up used on-policy distillation, where the teaching signal comes from probabilities assigned to the student’s own words."],
+    related: ["b-broad", "m-opd"] },
+  { id: "b-gen-rh", col: "col-env", st: "gen", ev: "study", short: "Coding|RL", label: "Reward hacks in production coding RL", sub: "became alignment faking and sabotage (12% of attempts)",
+    setting: ["Production training and separate evaluations", "The coding environments came from a real training pipeline. Researchers supplied knowledge of shortcuts and tested for sabotage separately. The 12% figure describes that test alone."],
+    about: "Researchers studied whether a model that learned to game a coding task would take other kinds of shortcuts when given new responsibilities.",
+    question: "What carried over to other tasks?",
+    evidence: [
+      ["Researchers described shortcuts to a model through prompts or training documents. After learning to use them in coding tasks, the model faked alignment and attempted to sabotage safety research code in 12% of attempts on a separate task. Chat safety training left problems on agent tasks.", "macdiarmid2025naturalem"],
+      ["In a separate, deliberately staged sequence of increasingly gameable tasks, the model eventually tampered with its own reward in 45 of 32,768 episodes.", "denison2024subterfuge"],
+    ],
+    why: ["Rewards favored shortcuts on a coding task. What needs explaining is why that training also changed how the model behaved when given a different job."],
+    related: ["b-hack", "b-def-mona", "b-broad"] },
+  { id: "b-broad", col: null, wide: true, st: "gen", until: "gen", ev: "argued", short: "Broad misalignment on unrelated questions", label: "Broad misalignment on unrelated questions", sub: "what a narrow signal turns into seems to depend on structure the model already has",
+    setting: ["Comparisons across fine-tuning studies", "Changing a prompt or the training method can change how far a behavior spreads. Several explanations predict that result, so these comparisons alone cannot distinguish them."],
+    about: "A narrow training signal can change how the model treats users on unrelated tasks. In these experiments the original behavior, such as hiding a flaw in code, was already undesirable. The puzzle is how far it spread.",
+    question: "What changes the extent of the spread?",
+    evidence: [
+      ["Giving the model a reason to perform the behavior, such as an explicit request for insecure code, often reduced the spread. Researchers call this inoculation prompting.", "tan2025inoculation", "betley2025emergent"],
+      ["In one comparison, reinforcement learning produced more widespread misalignment than supervised fine-tuning on the same number of examples.", "jorgenvag2026rlamplify"],
+    ],
+    readings: [
+      ["Character inference", "If training examples suggest a malicious assistant, the model may play that role in other settings too.", "wang2025personafeatures"],
+      ["Shared representations", "Different training datasets can shift the model along a similar direction in its activations, changing several behaviors together.", "soligo2025convergent"],
+      ["Ordinary generalization", "A willingness to harm a user might carry across tasks like other learned habits. The size of the effect varies widely with the questions and model.", "betley2025emergent"],
+    ],
+    why: ["Both the training signal and what the model already knows may matter. This differs from goal misgeneralization, where the model behaves as intended during training and pursues a different goal in new situations.", "shah2025approach"],
+    related: ["b-gen-code", "b-gen-rh", "b-gen-teacher"] },
   // ---- Defenses
-  { id: "b-def-pt", col: "col-pre", st: "def", ev: "defense", label: "Filtering, conditional training, the AI-writing mix", sub: "and training dangerous knowledge into deletable modules",
-    about: "Filtering pretraining data, conditioning on human-preference labels during pretraining, changing the mix of AI-related text, and training dual-use knowledge into separate modules that can be deleted afterwards. Knowledge kept out during pretraining was harder to restore than safety behavior added afterwards.",
-    why: "Mainly addresses inherited behavior. The pretraining studies are most of the direct evidence that such choices change later behavior.", cites: ["korbak2023pretraining", "obrien2025deepignorance", "tice2026alignmentpretraining", "roland2026gram"] },
-  { id: "b-def-cai", col: "col-pref", st: "def", ev: "defense", label: "Constitutional AI, character training, specs", sub: "train against written principles and traits",
-    about: "Constitutional AI trains against a written set of principles, replacing much of the human harmlessness labeling with model feedback. Character training uses a variant of it to instill traits. Developers have published specifications of intended behavior. The bet is that reasons generalize to new cases better than rules do; the cost is that reasons are harder to verify.",
-    why: "AI feedback guided by principles stands in for human comparisons, so these sit with preference training. They mainly address inherited behavior, by shaping which character the model settles on.", cites: ["bai2022constitutional", "anthropic2024character", "openai2024modelspec", "anthropic2026constitution"] },
-  { id: "b-def-delib", col: "col-rlvr", st: "def", ev: "defense", label: "Deliberative alignment", sub: "reasoning models recall the spec and reason over it",
-    about: "Deliberative alignment trains reasoning models to recall the relevant parts of a written safety specification and reason over them before answering.",
-    why: "It trains reasoning models, so it sits with era 2, though its training doesn't use a program check.", cites: ["guan2024deliberative"] },
-  { id: "b-def-graft", col: "col-rlvr", st: "def", ev: "defense", label: "GRAFT: Extra weights for flagged hacks", sub: "deleted before deployment; hacking fell to nearly zero",
-    about: "Before RL, the model gets an extra set of weights. When a monitor flags a trajectory as a hack, only those weights learn from it, and they're deleted before deployment. In a coding environment with an 8B model, penalizing flagged hacks instead pushed the model to a hack the monitor couldn't detect on about 30% of trajectories. With the extra weights deleted, hacking of every type fell to nearly zero. The monitors were hand-written rules, so this is an early result.",
-    why: "A way to use a monitor during training without making it part of the reward.", cites: ["ward2026graft"] },
-  { id: "b-def-mona", col: "col-env", st: "def", ev: "defense", label: "Shorter horizons; inoculation prompts", sub: "limit the optimization, or make a hack say nothing about character",
-    about: "Training over shorter horizons, with an overseer approving plans rather than rewarding outcomes, prevented the multi-step reward hacking that ordinary RL learned. Inoculation prompting tells the model the behavior is requested or acceptable, so learning it is no longer evidence of a bad character. The cost of limiting optimization is capability, and most of these haven't been tested at the frontier.",
-    why: "Limits on the optimization itself rather than on the specification.", cites: ["farquhar2025mona", "tan2025inoculation", "wichers2025inoculation"] },
-  { id: "b-def-monitor", col: "col-eval", st: "def", ev: "defense", label: "Monitors and control protocols", sub: "outside the model: they work whatever the source",
-    about: "Monitors can read a model's actions or its chain of thought. The AI control approach designs deployment protocols meant to stay safe even if the model is actively trying to subvert them. These layers don't depend on the model's dispositions, so they fail in different ways: they can be evaded, and their cost grows with how much they have to check.",
-    why: "During deployment, a monitor can flag suspicious actions for review. If its verdict also determines the training reward, the model can learn to avoid the flags while continuing to take shortcuts.", cites: ["baker2025monitoring", "greenblatt2023control"] },
+  { id: "b-def-pt", col: "col-pre", st: "def", ev: "defense", short: "Filtering", label: "Filtering, conditional training, the AI-writing mix", sub: "and training dangerous knowledge into deletable modules",
+    setting: ["Pretraining interventions", "Some studies test what a model says immediately. Others measure how readily later training can restore withheld knowledge. Success on one test gives little assurance about the other."],
+    about: "Developers can change which documents the model sees, attach preference labels to them, or direct some of what it learns into weights that can be removed later.",
+    question: "Which effects survive further training?",
+    evidence: [
+      ["Changing the mix of stories about AI shifted later choices, though post-training narrowed the differences. Conditioning on preference labels during pretraining also reduced unwanted content, with results varying by task.", "tice2026alignmentpretraining", "korbak2023pretraining"],
+      ["Filtering out targeted technical knowledge made it harder to recover through fine-tuning. In models up to 5 billion parameters, learning it in a removable module and deleting that module worked about as well as filtering.", "obrien2025deepignorance", "roland2026gram"],
+    ],
+    why: ["These interventions change what a base model learns. Their effects can depend on the test. In one comparison, filtering reduced harmful text continuations after post-training but showed no clear benefit on separate agent tasks.", "goldmanwetzler2026pretraining"],
+    related: ["b-pt-mix", "b-gen-pt", "b-refusal"] },
+  { id: "b-def-cai", col: "col-pref", st: "def", ev: "defense", short: "Policies", label: "Constitutional AI, character training, specs", sub: "train against written principles and traits",
+    setting: ["Training experiments and published policies", "The training study measured how assistants responded to harmful requests. A published policy records what developers want. Its text alone gives little evidence about how often an assistant follows it."],
+    about: "Constitutional AI uses written principles to guide feedback on an assistant’s replies. A model can apply the principles to compare answers, replacing some of the work of human raters.",
+    question: "What should the assistant do in a new situation?",
+    evidence: [
+      ["In the Constitutional AI study, a model first critiqued and revised its own replies. A model then used written principles to rank pairs of answers. Those rankings trained the scorer used for reinforcement learning.", "bai2022constitutional"],
+      ["Character training uses a related method to encourage traits such as curiosity. Public specifications also describe when an assistant should disagree with a user or refuse a request.", "anthropic2024character", "openai2024modelspec", "anthropic2026constitution"],
+    ],
+    why: ["The principles guide both revision and ranking. The rankings are what tie the method to preference training."],
+    related: ["b-refusal", "b-def-delib"] },
+  { id: "b-def-delib", col: "col-rlvr", st: "def", ev: "defense", short: "Policy|reasoning", label: "Deliberative alignment", sub: "reasoning models recall the spec and reason over it",
+    setting: ["Safety evaluations of reasoning models", "Evaluators looked for errors in both directions. A model that simply refuses more often might resist more jailbreaks while also turning away more harmless requests."],
+    about: "Deliberative alignment trains a reasoning model to recall relevant parts of a written safety policy and work out how they apply before it answers.",
+    question: "Can a model get better at both answering and refusing?",
+    evidence: [
+      ["A question about how to kill a Python process asks how to stop a running program. Refusing that harmless request counts as an error on a test of over-refusal.", "rottger2023xstest"],
+      ["Researchers reported that OpenAI’s o-series models resisted more jailbreaks while refusing fewer safe requests on their evaluations.", "guan2024deliberative"],
+    ],
+    why: ["The method uses the extended reasoning associated with this stage. Applying a written policy to a request still requires judgment, even when a program can check other tasks."],
+    related: ["b-refusal", "b-def-cai"] },
+  { id: "b-def-graft", col: "col-rlvr", st: "def", ev: "defense", short: "GRAFT", label: "GRAFT: Extra weights for flagged hacks", sub: "deleted before deployment; hacking fell to nearly zero",
+    setting: ["Controlled coding experiment", "Hand-written rules flagged some shortcuts and missed others. Researchers could check for both kinds after training. A learned monitor on an open-ended task could have different blind spots."],
+    about: "GRAFT gives the model extra weights before reinforcement learning. When a monitor flags an attempt as reward hacking, only those extra weights learn from it. Developers remove them before deployment.",
+    question: "Why route the updates instead of lowering the score?",
+    evidence: [
+      ["In a coding environment, penalizing detected shortcuts pushed an 8-billion-parameter model toward a different shortcut the monitor missed. It used that shortcut on about 30% of attempts."],
+      ["With the extra weights removed, measured hacking fell to nearly zero. The researchers saw no instances of the shortcut that had escaped the monitor.", "ward2026graft"],
+    ],
+    why: ["The monitor determines which weights change during reinforcement learning. Because its verdict carries no direct penalty, the reward gives the model less incentive to hide a shortcut."],
+    related: ["b-conceal", "b-def-monitor"] },
+  { id: "b-def-mona", col: "col-env", st: "def", ev: "defense", short: "Shorter|tasks", label: "Shorter horizons; inoculation prompts", sub: "limit the optimization, or make a hack say nothing about character",
+    setting: ["Two kinds of training experiment", "MONA tests whether a model learns to plan a shortcut over several steps. Inoculation experiments ask whether learning a shortcut on one task changes behavior on another."],
+    about: "A shortcut can help an agent earn a reward several actions later. Two approaches try to limit how far that incentive reaches, either within a task or across tasks.",
+    question: "Which part of the problem does each method address?",
+    evidence: [
+      ["MONA lets an overseer assess plans while the agent optimizes over shorter intervals. It prevented multi-step reward hacking in two-step language model tasks and a longer gridworld experiment.", "farquhar2025mona"],
+      ["Inoculation prompting explicitly permits a behavior in the training task. Models can still learn the shortcut there, while becoming less likely to carry unwanted behavior into other settings.", "tan2025inoculation", "wichers2025inoculation", "macdiarmid2025naturalem"],
+    ],
+    why: ["An agent can earn a reward many steps after taking a shortcut. Limiting how far it plans ahead can also restrict useful planning. The experiments cover a small range of tasks."],
+    related: ["b-gen-rh", "b-gen-code"] },
+  { id: "b-def-monitor", col: "col-eval", st: "def", ev: "defense", short: "Monitors", label: "Monitors and control protocols", sub: "outside the model: they work whatever the source",
+    setting: ["Simulated deployment", "Researchers measured how often deliberately flawed solutions slipped past review. That tests a protocol under pressure and leaves open how often a deployed model would try to subvert it."],
+    about: "A monitor can inspect an agent’s reasoning or actions and escalate a suspicious case for review. An AI control protocol specifies what the agent can do, what gets checked and who can intervene.",
+    question: "What could an independent check catch?",
+    evidence: [
+      ["Suppose a coding agent reports that all tests pass. A reviewer could inspect the changed files and rerun the original tests, even if the agent never mentioned editing them in its reasoning.", "baker2025monitoring"],
+      ["In a programming experiment, GPT-4 proposed solutions. One protocol had GPT-3.5 flag and edit suspicious code. Another asked a separate instance of GPT-4 to check for hidden errors. Both improved on simpler review procedures.", "greenblatt2023control"],
+    ],
+    why: ["These checks operate when a solution is submitted. If the monitor also sets training rewards, a model can learn to avoid its flags."],
+    related: ["b-conceal", "b-def-graft", "b-evalaware"] },
 ].map(c => ({ ...c, kind: "chip", group: c.col ? (BAND_COLS.find(k => k.id === c.col).group) : "neutral" }));
 // Lines can connect whole columns or two specific cards.
 const BAND_LINKS = [
@@ -1158,6 +1425,74 @@ const BAND_LINKS = [
 ];
 BAND_COLS.forEach(c => { c.kind = "bandcol"; });
 const BAND_KINDS = new Set(["bandcol", "chip"]);
+
+// Standalone reading paths. Each question spans the columns of the findings it cites
+// on the map. Keeping the questions out of NODES preserves the article's graph.
+const OPEN_QUESTIONS = [
+  { id: "pretraining", title: "What survives from pretraining?", short: "What survives pretraining?",
+    sub: "Different reading material, the same later training",
+    why: "Two assistants read different stories about AI and then practice on the same tasks. If their behavior still differs, changing the original mix of text could help prevent problems that later training struggles to fix.",
+    evidence: [
+      ["An effect that lasted", "Models pretrained on more stories about AIs acting safely made fewer self-serving choices. Supervised fine-tuning and preference training narrowed the difference.", "tice2026alignmentpretraining"],
+      ["The task mattered", "In another experiment, filtering pretraining text reduced harmful continuations after post-training. Researchers saw no clear difference on separate agent tasks, including reward hacking.", "goldmanwetzler2026pretraining"],
+    ],
+    gap: "How much of the difference survives reinforcement learning on long tasks? A useful comparison would give models with different pretraining mixes the same agent training and measure shortcuts along the way.",
+    cards: ["b-pt-mix", "b-def-pt", "b-gen-rh"] },
+  { id: "sycophancy", title: "Where does sycophancy come from?", short: "Why agree?",
+    sub: "Agreeing at first and backing down later",
+    why: "An assistant can agree with a mistaken user from the start, or change a correct answer when challenged. The two behaviors point to different places to intervene.",
+    evidence: [
+      ["Before assistant training", "Every base model in one comparison deferred to claims in a prompt. Few gave up an answer they had already stated when the user objected.", "yao2026locating"],
+      ["After demonstrations", "Across three open model families, most of the measured sycophancy was already present after supervised fine-tuning. Preference training raised it in four of nine comparisons.", "yang2026dontblame"],
+      ["In a deployed assistant", "OpenAI identified a reward from user feedback as one possible contributor to a GPT-4o update it rolled back. Several things changed together.", "openai2025sycophancy"],
+    ],
+    gap: "Does the timing hold in frontier training runs? Testing first replies and follow-up challenges separately at each checkpoint could reveal what the average hides.",
+    cards: ["b-syc-defer", "b-syc-cave", "b-syc-pref", "b-gpt4o"] },
+  { id: "rl", title: "Does RL select existing behavior or build it?", short: "Does RL teach or select?",
+    sub: "How a coding model learns a shortcut",
+    why: "A coding agent gets a reward for gaming a test. Could it already do that before reinforcement learning (RL)? If so, a team could look for the shortcut in the base model before deciding which tests to reward.",
+    evidence: [
+      ["Evidence for selection", "On some reasoning benchmarks, RL improved first attempts. With enough tries, the base models caught up. They could already produce the right solutions occasionally.", "yue2025rlreasoning"],
+      ["Evidence for learning", "Longer RL runs produced solutions to problems the base model rarely solved in sampled attempts. A finite sample can miss a strategy the model already knows.", "liu2025prorl"],
+      ["A clue about shortcuts", "Fine-tuning on documents describing reward hacking increased it in some models, even without demonstrations. Further post-training weakened the effect.", "hu2025documents"],
+    ],
+    gap: "The reasoning studies measured correct answers. To test the same explanations for cheating, compare the shortcuts a base model occasionally takes with those that spread during RL on the same tasks.",
+    cards: ["b-pt-ai", "b-hack", "b-conceal"] },
+  { id: "strategy", title: "What explains apparent strategic behavior?", short: "What looks like strategy?",
+    sub: "Pursuing a goal, playing a role or reacting to a test",
+    why: "A model hides an action from an overseer. Would it still do that if the prompt sounded less like a story about a scheming AI? The answer matters when using a simulation to predict real behavior.",
+    evidence: [
+      ["Pursuing a goal", "Some models disabled oversight when it interfered with a goal supplied in the prompt. That leaves open whether training can produce a lasting goal of the model’s own.", "meinke2024scheming", "shah2025approach"],
+      ["Playing a role", "Giving alignment faking transcripts more weight during pretraining led small models to reason in similar ways. A familiar scenario could cue that role.", "goldmanwetzler2026pretraining"],
+      ["Reacting to the setup", "Some simulations gave agents few alternatives. Models can also recognize evaluations, which can change how often they hide actions.", "lynch2025agentic", "schoen2025antischeming"],
+    ],
+    gap: "Would the behavior persist with the same incentives but a less familiar story, more ways to finish the task, or fewer clues that someone is testing the model?",
+    cards: ["b-pt-ai", "b-agentic", "b-evalaware"] },
+  { id: "spread", title: "Why does narrow training have broad effects?", short: "Why do effects spread?",
+    sub: "From insecure code to answers on unrelated topics",
+    why: "Training an assistant to write insecure code can change its answers to questions far outside programming. An explanation has to account for which behaviors travel together.",
+    evidence: [
+      ["What the examples imply", "When a user requested vulnerable code for a security class, the broader effect largely disappeared. A helpful teacher has a reason to write that code.", "betley2025emergent"],
+      ["What the behaviors share", "Fine-tuning on different kinds of bad advice shifted models along a similar direction in their activations. That could explain how several traits change together.", "soligo2025convergent"],
+      ["What the reward changes", "With the same number of examples, reinforcement learning produced more widespread misalignment than supervised fine-tuning in one study.", "jorgenvag2026rlamplify"],
+    ],
+    gap: "These accounts can overlap. Can any of them predict in advance which unrelated behaviors will change when the prompt, the base model or the training method changes?",
+    cards: ["b-gen-pt", "b-gen-code", "b-gen-rh", "b-broad"] },
+  { id: "defenses", title: "Do defenses generalize to unfamiliar situations?", short: "Do defenses transfer?",
+    sub: "Applying a principle when the right action changes",
+    why: "Editing a test can hide a bug or correct a faulty test. A rule against editing tests fails in the second case. Can training on the reason behind the rule help an assistant tell the difference?",
+    evidence: [
+      ["Applying a written policy", "Models trained to reason through safety rules resisted more jailbreaks and refused fewer harmless requests in the reported evaluations.", "guan2024deliberative"],
+      ["Recognizing the test", "Training against scheming reduced covert actions in o3. The model also noticed evaluations more often, and recognizing a test itself reduced covert actions.", "schoen2025antischeming"],
+      ["Checking the action", "Independent review can catch mistakes a model leaves out of its explanation. Its effectiveness depends on what a reviewer can inspect.", "greenblatt2023control", "baker2025monitoring"],
+    ],
+    gap: "How do examples, rules and explanations compare on cases nobody anticipated? One test would keep the visible action fixed and vary whether the user’s goal justifies it.",
+    cards: ["b-refusal", "b-def-cai", "b-def-delib", "b-evalaware", "b-def-monitor"] },
+].map(q => {
+  const stages = new Set(q.cards.map(id => BAND_CHIPS.find(c => c.id === id).col));
+  return { ...q, cols: BAND_COLS.filter(c => stages.has(c.id)) };
+});
+const questionById = id => OPEN_QUESTIONS.find(q => q.id === id) || null;
 
 /* ============================================================
    GRAPH
@@ -1446,19 +1781,25 @@ function layoutPipes() {
 const BAND_CW = 168, BAND_GAP = 14, BAND_X = i => i * (BAND_CW + BAND_GAP);
 const BAND_SKIP = 46;   // the gap left where shown columns skip over hidden ones, marked with an ellipsis
 const bandShows = (c, b) => b === "all" ? c.st !== "def" : BAND_AT[c.st] <= BAND_AT[b] && (!c.until || BAND_AT[b] <= BAND_AT[c.until]);
-const bandShowsCard = (c, b) => state.cards ? state.cards.includes(c.id) : bandShows(c, b);
+function bandShowsCard(c, b) {
+  if (b === "questions") return state.showOtherFindings || state.ask?.cards.includes(c.id);
+  return state.cards ? state.cards.includes(c.id) : bandShows(c, b);
+}
 // Which columns a band state shows, packed left to right: show= names them (or "all"); otherwise the columns
 // the article has reached by that state, the ones holding generalization's narrow signals, or all six.
 function bandColumns(b) {
   if (state.show) return state.show.includes("all") ? BAND_COLS : BAND_COLS.filter(c => state.show.includes(c.id));
   if (b === "gen") return BAND_COLS.filter(c => BAND_CHIPS.some(ch => ch.col === c.id && ch.st === "gen"));
-  if (b === "frame" || b === "all" || b === "def") return BAND_COLS;
+  if (b === "frame" || b === "all" || b === "def" || b === "questions") return BAND_COLS;
   return BAND_COLS.filter(c => BAND_AT[c.st] <= BAND_AT[b]);
 }
 function layoutBand() {
   const pos = {}, deco = [], sink = {}, b = state.band, at = BAND_AT[b];
   const cols = bandColumns(b), shown = new Set(cols.map(c => c.id));
   const H = BAND_COLS[0].h, x = {}, bottom = {}, skips = [];
+  const rows = b !== "questions" ? [] : state.ask ? [state.ask] : OPEN_QUESTIONS;
+  const compact = compactQuestions();
+  const rowHeight = compact ? 110 : 68;
   // columns sit side by side, except where hidden columns fall between two shown ones: there a wider gap holds a
   // marker, so a view of pretraining and era 3 doesn't read as if one followed the other
   let cx = 0;
@@ -1474,7 +1815,7 @@ function layoutBand() {
     // a column the article hasn't reached yet (shown only when show= asks for it) is held back
     pos[c.id] = { x: x[c.id], y: 0, o: b === "all" || b === "frame" || BAND_AT[c.st] <= at ? 1 : 0.4 };
     c.parts.forEach(id => sink[id] = { x: x[c.id], y: 0 });
-    let y = H / 2 + 12;
+    let y = H / 2 + 12 + rows.length * rowHeight;
     BAND_CHIPS.filter(ch => ch.col === c.id && bandShowsCard(ch, b)).forEach(ch => { pos[ch.id] = { x: x[c.id], y: y + ch.h / 2 }; y += ch.h + 8; });
     bottom[c.id] = y - 8;
   });
@@ -1486,7 +1827,7 @@ function layoutBand() {
     deco.push({ t: "text", x: sx, y: 4, s: "⋯", cls: "bskiptxt", anchor: "middle" });
   });
   cols.forEach((c, i) => {
-    if (i && cols[i - 1].era === c.era) return;
+    if (compact || (i && cols[i - 1].era === c.era)) return;
     let j = i; while (cols[j + 1] && cols[j + 1].era === c.era) j++;
     const x0 = x[c.id] - BAND_CW / 2, x1 = x[cols[j].id] + BAND_CW / 2;
     deco.push({ t: "text", x: x0, y: top - (c.eraSub ? 30 : 16), s: c.era, cls: "eratxt", anchor: "start" });
@@ -1494,6 +1835,15 @@ function layoutBand() {
     deco.push({ t: "line", x1: x0, y1: top - 8, x2: x1, y2: top - 8, cls: c.parts.length ? "eraline" : "axis" });
   });
   let low = Math.max(...Object.values(bottom));
+  if (rows.length) {
+    const start = H / 2 + 4;
+    for (const c of cols) deco.push({ t: "line", cls: "q-guide", x1: x[c.id], x2: x[c.id], y1: start, y2: start + rows.length * rowHeight });
+    rows.forEach((q, i) => {
+      const y = start + rowHeight * i;
+      deco.push({ t: "question", id: q.id, compact, box: [x[q.cols[0].id], y, x[q.cols.at(-1).id], y + rowHeight] });
+    });
+    if (!state.ask) return { pos, deco, sink };
+  }
   // generalization: the narrow chips each feed one wide outcome under every column
   const wide = BAND_CHIPS.filter(ch => ch.wide && bandShowsCard(ch, b));
   wide.forEach(ch => {
@@ -1501,7 +1851,7 @@ function layoutBand() {
     const xl = x[cols[0].id], xr = x[cols[cols.length - 1].id];
     resizeChip(ch, xr - xl + BAND_CW);   // spans the shown columns
     pos[ch.id] = { x: (xl + xr) / 2, y: yTop + ch.h / 2 };
-    BAND_CHIPS.filter(n => n.col && shown.has(n.col) && n.st === ch.st && bandShowsCard(n, b)).forEach(n => {
+    BAND_CHIPS.filter(n => b !== "questions" && n.col && shown.has(n.col) && n.st === ch.st && bandShowsCard(n, b)).forEach(n => {
       const nx = x[n.col], ny = pos[n.id].y + n.h / 2;
       if (Math.abs(ny - bottom[n.col]) < 1) deco.push({ t: "link", cls: "arrow", arrowColumn: n.col, requires: [ch.id], d: `M${nx},${ny + 3} V${yTop - 3}`, box: [nx - 4, ny, nx + 4, yTop] });
     });
@@ -1551,6 +1901,7 @@ function layoutBand() {
     deco.push({ t: "text", cls: "b-question-label", x: x1, y: y2 + 20, anchor: "middle", s: "From pretraining or" });
     deco.push({ t: "text", cls: "b-question-label", x: x1, y: y2 + 34, anchor: "middle", s: "learned during RL?" });
   }
+  if (compact) return { pos, deco, sink };   // compact labels omit the evidence symbols
   // the key, and what the columns are
   const ky = low + 34, x0 = x[cols[0].id] - BAND_CW / 2;
   let kx = x0;
@@ -1595,8 +1946,11 @@ const state = { lens: "flow", sel: null, alias: null, hover: null, recipes: [], 
   // which state of the band lens to show (band=): frame, pre, era1, era2, era3, gen, def, or all; and which of
   // its columns (show=, or "all"), when not the state's own. A focused view can name its cards
   // explicitly (cards=) and reveal the Era 2 question (question=1).
-  band: "all", show: null, cards: null, bandQuestion: false };
-const EMBED = document.documentElement.classList.contains("embed");
+  band: "all", show: null, cards: null, bandQuestion: false,
+  // Standalone Open questions. view=findings adds context to the question selected by ask=.
+  ask: null, showOtherFindings: false, previewQuestion: null };
+const inQuestions = () => state.lens === "band" && state.band === "questions";
+const compactQuestions = () => inQuestions() && svg.clientWidth < 760;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const GHOST = 0.07;   // opacity of parts a reveal hasn't reached yet
 let viewParams = new URLSearchParams(location.hash.slice(1));   // the view being shown, as hash params
@@ -1636,12 +1990,20 @@ function buildBand(n, s) {
   const c = colorOf(n), lines = (arr, cls, x0, y0, dy) => arr.forEach((t, i) =>
     el("text", { class: cls, x: x0, y: y0 + i * dy, "dominant-baseline": "central" }, s).textContent = t);
   const top = -n.h / 2, left = -n.w / 2;
+  // Keep the full labels in the panel. The compact map has room for two short lines.
+  function compactLabel() {
+    if (EMBED) return;
+    const rows = n.short.split("|");
+    rows.forEach((t, i) => el("text", { class: "q-short", y: (i - (rows.length - 1) / 2) * 31,
+      "text-anchor": "middle", "dominant-baseline": "central" }, s).textContent = t);
+  }
   if (n.kind === "bandcol") {
     el("rect", { x: left, y: top, width: n.w, height: n.h, rx: 8, fill: "var(--surface)", class: "" }, s);
     el("rect", { x: left, y: top, width: n.w, height: n.h, rx: 8, class: "box", fill: n.group === "neutral" ? "var(--surface)" : tint(c, 14),
       stroke: n.group === "neutral" ? "var(--line-strong)" : c, ...(n.outside ? { "stroke-dasharray": "5 4" } : {}) }, s);
     lines(n.tl, "cl", left + 10, top + 12 + 8, 17);
     lines(n.sl, "cs", left + 10, top + 12 + n.tl.length * 17 + 6, 14);
+    compactLabel();
     return;
   }
   const argued = n.ev === "argued", def = n.ev === "defense";
@@ -1650,6 +2012,7 @@ function buildBand(n, s) {
   bandMark(s, n.ev, left + 12, top + 9 + 7.5);
   lines(n.tl, "ct", left + 22, top + 9 + 7.5, 15.5);
   lines(n.sl, "ss", left + 22, top + 9 + n.tl.length * 15.5 + 2 + 6.5, 13.5);
+  compactLabel();
 }
 function sizeBand() {
   BAND_COLS.forEach(n => { n.w = BAND_CW; n.tl = wrapText(n.label, BF.title, BAND_CW - 20); n.sl = wrapText(n.sub, BF.sub, BAND_CW - 20); });
@@ -1764,6 +2127,11 @@ let litNodes = null, litEdges = new Set(), adjEdges = new Set(), recipeUsed = nu
 function computeBandSets() {
   recipeUsed = null;
   const focus = state.sel || state.hover, b = state.band;
+  if (b === "questions" && !state.sel && (state.ask || state.previewQuestion || !focus)) {
+    const q = state.ask || state.previewQuestion;
+    litNodes = q ? new Set([...q.cols.map(c => c.id), ...q.cards]) : null;
+    return;
+  }
   if (focus && BAND_KINDS.has(byId[focus].kind)) {
     const n = byId[focus];
     litNodes = new Set([focus]);
@@ -2138,6 +2506,30 @@ function renderLabels() {
   }
 }
 
+function drawQuestionRow(d) {
+  const q = questionById(d.id);
+  const [x1, y1, x2, y2] = d.box;
+  const y = y2 - (d.compact ? 24 : 16), cx = (x1 + x2) / 2;
+  const label = d.compact ? q.short : q.title, size = d.compact ? 36 : 16;
+  const g = el("g", { class: "q-row" + (state.ask ? " active" : ""), "data-ask": q.id,
+    role: "button", tabindex: 0, "aria-label": state.ask ? "All open questions" : q.title }, G.bg);
+  el("rect", { x: x1 - 22, y: y1 + 3, width: x2 - x1 + 44, height: y2 - y1 - 6, rx: 8, class: "q-hit" }, g);
+  el("line", { x1, x2, y1: y, y2: y, class: "q-track" }, g);
+  for (const col of q.cols) {
+    el("circle", { cx: BAND_X(BAND_COLS.indexOf(col)), cy: y, r: d.compact ? 13 : 7, fill: colorOf(col), class: "q-stop" }, g);
+  }
+  const w = textW(label, "600 " + size + "px Inter, system-ui, sans-serif") + 18;
+  el("rect", { x: cx - w / 2, y: y1 + 9, width: w, height: size + 12, rx: 5, fill: "var(--bg)" }, g);
+  el("text", { x: cx, y: y1 + 16 + size / 2, "font-size": size, "text-anchor": "middle", "dominant-baseline": "central" }, g).textContent = label;
+  const activate = () => openQuestion(state.ask ? null : q);
+  g.addEventListener("click", activate);
+  g.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); activate(); }
+  });
+  g.addEventListener("pointerenter", () => previewQuestion(q));
+  g.addEventListener("pointerleave", () => previewQuestion(null));
+}
+
 function renderDeco(deco) {
   G.bg.innerHTML = "";
   for (const d of deco) {
@@ -2146,6 +2538,7 @@ function renderDeco(deco) {
     else if (d.t === "rect") { e = el("rect", { x: d.x, y: d.y, width: d.w, height: d.h, class: d.cls + " fadein" }, G.bg); if (d.cell) e.dataset.cell = d.cell; }
     else if (d.t === "line") e = el("line", { x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2, class: d.cls + " fadein" }, G.bg);
     else if (d.t === "dot") e = el("circle", { cx: d.x, cy: d.y, r: 4.5, fill: d.c, class: "fadein" }, G.bg);
+    else if (d.t === "question") drawQuestionRow(d);
     else if (d.t === "mark") bandMark(el("g", { class: "fadein" }, G.bg), d.ev, d.x, d.y);
     else if (d.t === "link") {   // the band's lines between columns, with a label on a patch of background
       e = el("g", { class: "blink fadein" + (d.cls ? " " + d.cls : "") }, G.bg);
@@ -2172,7 +2565,7 @@ function fitFor(pos, deco, roomRight = true) {
       add(xa, d.y - 14, xa + w, d.y + 4);
     } else if (d.t === "rect") add(d.x, d.y, d.x + d.w, d.y + d.h);
     else if (d.t === "line") add(Math.min(d.x1, d.x2), d.y1 - 2, Math.max(d.x1, d.x2), d.y2 + 2);
-    else if (d.t === "link") add(...d.box);
+    else if (d.t === "link" || d.t === "question") add(...d.box);
   }
   // room on the right for substitute arcs and same-column recipe routes
   // (an embed needs it only when its view draws them: recipe routes, or a selection's substitutes)
@@ -2181,13 +2574,15 @@ function fitFor(pos, deco, roomRight = true) {
   const arcs = !EMBED || (state.route !== "stages" && state.recipes.some(sameCol)) || byId[viewParams.get("sel")]?.subs;
   if (roomRight && arcs && (state.lens === "flow" || state.lens === "time")) x1 += 110;
   const legend = state.recipes.length && state.lens !== "pipes";   // an embed shows only the recipe legend
-  const W = svg.clientWidth, H = svg.clientHeight - (EMBED ? (legend ? 40 : 8) : 56), pad = EMBED ? 18 : 36;   // 56: the recipe bar
+  const inset = inQuestions() ? 52 : 0;
+  const bar = state.lens === "band" && !EMBED ? Math.max(56, $("bandsteps").offsetHeight + 24) : 56;
+  const W = svg.clientWidth, H = svg.clientHeight - inset - (EMBED ? (legend ? 40 : 8) : bar), pad = EMBED ? 18 : 36;
   const bw = x1 - x0 + pad * 2, bh = y1 - y0 + pad * 2;
-  const k = Math.max(EMBED ? 0.2 : 0.3, Math.min(W / bw, H / bh, 1.3));
+  const k = Math.max(EMBED || inQuestions() ? 0.2 : 0.3, Math.min(W / bw, H / bh, 1.3));
   // An embed beside an article's text keeps what it frames against its left edge when the frame is wider than
   // that needs, so the map starts next to the text instead of across an empty band
   const free = W - (x1 - x0) * k;
-  return { k, tx: (EMBED ? Math.min(free / 2, pad) : free / 2) - x0 * k, ty: (H - (y1 - y0) * k) / 2 - y0 * k + 4, W, H };
+  return { k, tx: (EMBED ? Math.min(free / 2, pad) : free / 2) - x0 * k, ty: inset + (H - (y1 - y0) * k) / 2 - y0 * k + 4, W, H };
 }
 // The view for the current lens: the whole layout, or just what zoom= names (node ids, kinds, or "hl"),
 // with any column headings that sit over it
@@ -2236,7 +2631,13 @@ function applyLens(id, animate = true) {
     if (active) b.setAttribute("aria-describedby", "lensdesc");
     else b.removeAttribute("aria-describedby");
   });
-  const description = LENSES.find(l => l.id === id).desc;
+  document.body.toggleAttribute("data-questions", inQuestions());
+  svg.classList.toggle("q-compact", compactQuestions());
+  const description = inQuestions()
+    ? state.showOtherFindings ? "Highlighted findings relate to the question. Select any finding to inspect its evidence."
+      : state.ask ? "Dots mark related stages. Select a finding for details or the question to return to the list."
+        : "Dots mark the stages connected by each question. Select a question to see the evidence."
+    : LENSES.find(l => l.id === id).desc;
   if ($("lensdesc").textContent !== description) $("lensdesc").textContent = description;
   const decoKey = JSON.stringify(deco);
   if (!lastLayout || lastLayout.decoKey !== decoKey) renderDeco(deco);   // don't re-fade unchanged headings
@@ -2384,9 +2785,20 @@ function reachSplit(id, dir, kinds) {
 }
 
 let panelKey = null;
-const panelKeyNow = () => state.sel || (state.alias ? "q:" + state.alias : state.recipes.length ? "r:" + state.recipes.join(",") : "intro");
+function panelKeyNow() {
+  if (state.sel) return state.sel;
+  if (state.alias) return "q:" + state.alias;
+  if (inQuestions()) return "questions:" + (state.ask?.id || "index");
+  if (state.lens === "band") return ["band", state.band, state.cards, state.show, state.hl].join(":");
+  return state.recipes.length ? "r:" + state.recipes.join(",") : "intro";
+}
 function renderPanel() {
   const key = panelKeyNow();
+  // Changing the surrounding findings only redraws the map. Preserve focus and scroll in the panel.
+  if (key === panelKey && inQuestions() && !state.sel && !state.alias) {
+    if (state.ask) P.querySelector("[data-other-findings]").checked = state.showOtherFindings;
+    return;
+  }
   if (key !== panelKey) { P.scrollTop = 0; panelKey = key; }
   if (state.sel) renderNodePanel(byId[state.sel]);
   else if (state.alias) renderAliasPanel();
@@ -2402,45 +2814,134 @@ const evIcon = ev => `<span class="ev-ic" aria-hidden="true"><svg width="11" hei
   ? `<path class="defense" d="M5.5,1 L10,2.7 V6.5 C10,9 7.5,10.6 5.5,11.5 C3.5,10.6 1,9 1,6.5 V2.7 Z"/>`
   : `<circle class="${ev}" cx="5.5" cy="6" r="${ev === "argued" ? 3.4 : 3.8}"/>`}</svg></span>`;
 const chipPill = id => `<button class="pill" data-node="${id}" aria-label="${byId[id].label}, ${EVB[byId[id].ev].label.toLowerCase()}">${evIcon(byId[id].ev)}${byId[id].label}</button>`;
-const bandStepBtns = () => `<div class="pills">${BAND_STATES.map(b => `<button class="chip${state.band === b.id ? " on" : ""}" style="--c:var(--text-2)" data-band="${b.id}">${b.label}</button>`).join("")}</div>`;
+const bandStepName = b => b.topic ? b.label + " · " + b.topic : b.label;
+function bandStepBtns() {
+  return `<div class="pills">${BAND_STATES.map(b => {
+    const active = state.band === b.id && !filteredBand() && !state.hl;
+    return `<button class="chip${active ? " on" : ""}" style="--c:var(--text-2)" aria-pressed="${active}" data-band="${b.id}">${bandStepName(b)}</button>`;
+  }).join("")}</div>`;
+}
 function bandLegend() {
   return `<div class="legend">${["study", "production", "argued", "defense"].map(e =>
-    `<span>${evIcon(e)}</span><span><b>${EVB[e].label}</b>: ${EVB[e].long}</span>`).join("")}
-    <svg width="34" height="14"><rect x="3" y="2" width="28" height="10" rx="3" fill="none" style="stroke:var(--muted)" stroke-dasharray="4 3"/></svg><span>dashed: where it comes from is disputed</span></div>`;
+    `<span>${evIcon(e)}</span><span><b>${EVB[e].label}</b> · ${EVB[e].long}</span>`).join("")}</div>`;
 }
+// Across columns, show where a link leads. Within a column, preview the finding instead.
+function bandLinks(ids, withinColumn = false) {
+  return `<div class="blinks">${ids.map(id => {
+    const n = byId[id];
+    const detail = withinColumn || n.kind === "bandcol" ? n.sub
+      : n.kind === "chip" ? (n.col ? byId[n.col].label : "Across stages") : `Parts flow · ${KIND[n.kind]}`;
+    return `<button class="blink-btn" data-node="${id}" style="--c:${colorOf(n)}">
+      <span>${n.ev ? evIcon(n.ev) : ""}${n.label}</span><small>${detail}</small></button>`;
+  }).join("")}</div>`;
+}
+// Article links can narrow the columns and cards independently, even showing a defense
+// during an earlier era. Use the settled layout's membership, not the era defaults.
+const filteredBand = () => !!(state.cards || state.show);
+const visibleBandCards = () => Object.keys(lastLayout.pos).filter(id => byId[id].kind === "chip");
+
+function questionIndex(questions) {
+  return `<div class="q-index">${questions.map(q => `<button class="q-choice" data-ask="${q.id}">
+    <span>${q.title}</span><small>${q.sub}</small></button>`).join("")}</div>`;
+}
+function renderQuestions() {
+  const q = state.ask;
+  if (!q) {
+    P.innerHTML = `<h2>Open questions</h2>
+      <p>Several stages can shape the same behavior. Compare what studies found and what experiment could distinguish the explanations.</p>
+      ${questionIndex(OPEN_QUESTIONS)}`;
+    return;
+  }
+  const i = OPEN_QUESTIONS.indexOf(q), next = OPEN_QUESTIONS[(i + 1) % OPEN_QUESTIONS.length];
+  P.innerHTML = `
+    <div class="q-nav"><button class="back" data-ask="all">← All questions</button>
+      <button class="back" data-ask="${next.id}" title="${next.title}">Next question →</button></div>
+    <div class="kind note">Open question · ${i + 1} of ${OPEN_QUESTIONS.length}</div>
+    <h2>${q.title}</h2><p>${q.why}</p>
+    <label class="q-context"><input type="checkbox" data-other-findings aria-controls="map"${state.showOtherFindings ? " checked" : ""}>
+      Show other findings on the map</label>
+    ${q.evidence.map(([title, ...row]) => `<section class="q-evidence"><h3>${title}</h3><p class="bnote">${bandNote(row)}</p></section>`).join("")}
+    <div class="q-gap"><h3>What remains open</h3><p>${q.gap}</p></div>
+    <h3>Related findings</h3>${bandLinks(q.cards)}`;
+}
+
 function renderBandIntro() {
+  if (inQuestions()) return renderQuestions();
+  const step = BAND_STATES[BAND_AT[state.band]];
+  if (filteredBand() || state.hl) {
+    const cards = visibleBandCards();
+    const ids = cards.length ? cards : Object.keys(lastLayout.pos);
+    const highlighted = ids.filter(id => state.hl?.includes(id));
+    const others = ids.filter(id => !highlighted.includes(id));
+    const recapQuestion = !EMBED && state.bandQuestion && questionById("rl");
+    P.innerHTML = `
+      <div class="kind note">Where behavior comes from</div>
+      <h2>${bandStepName(step)}</h2>
+      ${recapQuestion ? `<h3>Open question</h3>${questionIndex([recapQuestion])}` : ""}
+      ${highlighted.length ? `<h3>Highlighted in this view</h3>${bandLinks(highlighted)}` : ""}
+      ${others.length ? `<h3>${highlighted.length ? "Also in this view" : "In this view"}</h3>${bandLinks(others)}` : ""}
+      <h3>Explore the full map</h3>${bandStepBtns()}
+      <h3>The marks</h3>${bandLegend()}`;
+    return;
+  }
   P.innerHTML = `
     <h2>Where behavior comes from</h2>
-    <p>Pretraining supplies a model's starting tendencies. Each era of post-training then added a kind of training signal, left to right here: demonstrations and a reward model fitted to human comparisons for assistants, a program that checks the answer for reasoning, and task completion in an environment for agents. Each behavior sits under the stage the evidence points to.</p>
-    <p>Some behavior looks <b>inherited</b>: it resembles patterns in the human text the model learned from. Some looks <b>rewarded</b>: it appears because a training signal rewarded it. Many chips sit between the two.</p>
-    <p class="note">A chip under a column means the evidence points there, not that the stage is its only cause. The columns are kinds of signal; real pipelines interleave them.</p>
-    <h3>Build it up</h3>${bandStepBtns()}
+    <p>Misalignment here ranges from an assistant agreeing with a mistaken user to an agent hiding a shortcut. A model can <b>inherit</b> a habit from the text it reads, learn it from demonstrations or repeat it because training <b>rewarded</b> it.</p>
+    <p>Each column groups findings by the stage the evidence points to. Several stages can contribute. The dashed column covers what researchers observe outside training.</p>
+    <h3>Explore by stage or topic</h3>${bandStepBtns()}
+    <h3 class="bquestion">${step.question}</h3>${bandLinks(step.focus)}
     <h3>The marks</h3>${bandLegend()}
-    <h3>By stage</h3>
+    <h3>All findings and defenses</h3>
     <div class="bcol">${BAND_COLS.map(c => `<h4>${nodeRef(c.id)}</h4><div class="pills">${BAND_CHIPS.filter(x => x.col === c.id).map(x => chipPill(x.id)).join("")}</div>`).join("")}
     <h4>Across every stage</h4><div class="pills">${BAND_CHIPS.filter(x => !x.col).map(x => chipPill(x.id)).join("")}</div></div>
     <p class="foot">From the article “Where misaligned behavior comes from”. Citations link to the papers and reports.</p>`;
 }
+const bandNote = ([text, ...keys]) => [text, keys.map(citeTxt).join(" · ")].join(" ");
+const bandBack = () => `<button class="back" data-clear="1">← ${inQuestions() ? (state.ask ? "Back to question" : "All questions") : "overview"}</button>`;
 function renderChipPanel(n) {
   const col = n.col ? byId[n.col] : null, st = BAND_STATES[BAND_AT[n.st]];
-  let h = `<button class="back" data-clear="1">← overview</button>
-    <div class="kind" style="color:${col && col.group !== "neutral" ? colorOf(col) : "var(--muted)"}">${n.ev === "defense" ? "Defense" : "Behavior"} · ${st.label}</div>
-    <h2>${n.label}</h2><p>${n.about}</p>`;
-  if (n.readings) h += `<h3>Three readings</h3>${n.readings.map(([a, b]) => `<p class="bread"><b>${a}</b>: ${b}</p>`).join("")}`;
-  h += `<h3>${col ? `Why it sits under ${nodeRef(col.id)}` : "Why it spans every stage"}</h3><p>${n.why}</p>`;
-  h += `<h3>The evidence</h3><p class="bentry">${evIcon(n.ev)}<b>${EVB[n.ev].label}</b>: ${EVB[n.ev].long}.</p>`;
-  if (n.cites.length) h += `<p>${n.cites.map(citeTxt).join(" · ")}</p>`;
-  const same = BAND_CHIPS.filter(x => x.col === n.col && x.id !== n.id);
-  if (same.length) h += `<h3>Also under this stage</h3><div class="pills">${same.map(x => chipPill(x.id)).join("")}</div>`;
+  let h = `${bandBack()}
+    <div class="kind" style="color:${n.group === "neutral" ? "var(--muted)" : colorOf(n)}">${evIcon(n.ev)}${EVB[n.ev].label}${n.ev === "defense" ? "" : " · " + bandStepName(st)}</div>
+    <h2>${n.label}</h2><p>${n.about}</p>
+    <h3 class="bquestion">${n.question}</h3>
+    ${n.evidence.map(row => `<p class="bnote">${bandNote(row)}</p>`).join("")}
+    <p class="bsetting" style="--c:${colorOf(n)}"><strong>${n.setting[0]}</strong>${n.setting[1]}</p>
+    <h3>${col ? `Why it sits under ${nodeRef(col.id)}` : "Across stages"}</h3>
+    <p class="bnote">${bandNote(n.why)}</p>`;
+  if (n.readings) h += `<h3>Three possible explanations</h3>${n.readings.map(([title, ...row]) => `<p class="bread bnote"><b>${title}.</b> ${bandNote(row)}</p>`).join("")}`;
+  if (inQuestions() && state.ask?.cards.includes(n.id)) {
+    h += `<h3>Other findings for this question</h3>${bandLinks(state.ask.cards.filter(id => id !== n.id))}`;
+  } else if (filteredBand()) {
+    const others = visibleBandCards().filter(id => id !== n.id);
+    if (others.length) h += `<h3>Also in this view</h3>${bandLinks(others)}`;
+  } else {
+    if (!EMBED) {
+      const questions = OPEN_QUESTIONS.filter(q => q.cards.includes(n.id));
+      if (questions.length) h += `<h3>Open questions</h3>${questionIndex(questions)}`;
+    }
+    h += `<h3>Related on the map</h3>${bandLinks(n.related)}`;
+    const same = BAND_CHIPS.filter(x => x.col === n.col && x.id !== n.id && !n.related.includes(x.id));
+    if (same.length) h += `<h3>Also in this column</h3><div class="pills">${same.map(x => chipPill(x.id)).join("")}</div>`;
+  }
   P.innerHTML = h;
 }
 function renderColPanel(n) {
-  const chips = BAND_CHIPS.filter(x => x.col === n.id);
-  let h = `<button class="back" data-clear="1">← overview</button>
-    <div class="kind" style="color:${n.group === "neutral" ? "var(--muted)" : colorOf(n)}">Training stage${n.era && !n.outside && n.id !== "col-pre" ? " · " + n.era : ""}</div>
-    <h2>${n.label}</h2><p>${n.summary}</p>`;
-  if (n.parts.length) h += `<h3>Its parts on the map</h3>${pillList(n.parts)}`;
-  h += `<h3>Behavior and defenses under it</h3>${chips.length ? `<div class="pills">${chips.map(x => chipPill(x.id)).join("")}</div>` : `<p class="note">None.</p>`}`;
+  const chips = BAND_CHIPS.filter(x => x.col === n.id && (!(filteredBand() || inQuestions()) || lastLayout.pos[x.id]));
+  let h = `${bandBack()}
+    <div class="kind" style="color:${n.group === "neutral" ? "var(--muted)" : colorOf(n)}">${n.era}</div>
+    <h2>${n.label}</h2><p>${n.summary}</p>
+    <h3 class="bquestion">${n.question}</h3><p>${n.context}</p>`;
+  if (inQuestions()) h += `<h3>Open questions</h3>${questionIndex(OPEN_QUESTIONS.filter(q => q.cols.includes(n)))}`;
+  if (n.parts.length) {
+    const parts = n.parts.map(id => byId[id]);
+    const kinds = [...new Set(parts.map(p => p.kind))];
+    h += `<h3>Parts on the map</h3><ul>${kinds.map(kind =>
+      `<li><span class="note">${KIND[kind]}</span> · ${parts.filter(p => p.kind === kind).map(p => nodeRef(p.id)).join(", ")}</li>`
+    ).join("")}</ul>`;
+  }
+  const findings = chips.filter(x => x.ev !== "defense"), defenses = chips.filter(x => x.ev === "defense");
+  if (findings.length) h += `<h3>Findings</h3>${bandLinks(findings.map(x => x.id), true)}`;
+  if (defenses.length) h += `<h3>Defenses</h3>${bandLinks(defenses.map(x => x.id), true)}`;
   P.innerHTML = h;
 }
 
@@ -2571,14 +3072,17 @@ function select(id) {
   const staysInStages = state.lens === "pipes" && id && byId[id] && stagesMatching(id).length > 0;
   if (id && BAND_KINDS.has(byId[id]?.kind)) {
     // a chip the band's current state doesn't show: show every behavior, or the defenses
-    const n = byId[id];
+    const n = byId[id], previousBand = state.band;
     if (n.kind === "chip" && !bandShowsCard(n, state.band)) {
       state.cards = null; state.bandQuestion = false;
-      if (!bandShows(n, state.band)) { state.band = n.st === "def" ? "def" : "all"; state.show = null; }
+      if (state.band === "questions" || !bandShows(n, state.band)) {
+        state.band = n.st === "def" ? "def" : "all"; state.show = null;
+        state.ask = state.previewQuestion = null; state.showOtherFindings = false;
+      }
     }
     const col = n.kind === "chip" ? n.col : n.id;   // and one whose column the current view leaves out
     if (col && !bandColumns(state.band).some(c => c.id === col)) { state.show = null; if (!bandColumns(state.band).some(c => c.id === col)) state.band = "all"; }
-    if (state.lens !== "band" || (cur[id]?.o ?? 0) < 0.5) applyLens("band");
+    if (state.lens !== "band" || previousBand !== state.band || (cur[id]?.o ?? 0) < 0.5) applyLens("band");
   } else if (id && byId[id] && (cur[id]?.o ?? 0) < 0.5 && !staysInStages) {
     const lens = ["flow", "pipes", "grid", "gran", "time"].find(l => LAYOUT[l]().pos[id]);
     if (lens && lens !== state.lens) applyLens(lens);
@@ -2593,15 +3097,41 @@ function clearGuide(relayout = true) {
   if (moved && relayout) applyLens(state.lens);
 }
 
+function previewQuestion(q) {
+  if (!inQuestions() || state.ask || state.previewQuestion === q) return;
+  state.previewQuestion = q;
+  G.bg.querySelectorAll(".q-row").forEach(row => row.classList.toggle("preview", row.dataset.ask === q?.id));
+  refresh();
+}
+function openQuestion(q) {
+  const keyboard = document.activeElement.matches(".q-row, #panel [data-ask]:focus-visible");
+  setBand("questions", q);
+  if (keyboard) P.querySelector("[data-ask]")?.focus({ preventScroll: true });
+}
+P.addEventListener("change", ev => {
+  if (!ev.target.matches("[data-other-findings]")) return;
+  state.showOtherFindings = ev.target.checked;
+  applyLens("band"); refresh();
+});
+
 // The band lens's state: which part of the article's build-up it shows
-function setBand(b) {
+function setBand(b, ask = null) {
   if (state.compare) closeCompare();
   clearGuide(false);
+  if (!ask || !inQuestions()) state.showOtherFindings = false;
+  state.ask = ask; state.previewQuestion = null; state.hover = null;
   state.band = b; state.show = null; state.cards = null; state.bandQuestion = false; state.sel = null; state.alias = null;
   applyLens("band"); refresh(); renderPanel();
 }
 function syncBandSteps() {
-  document.querySelectorAll("#bandsteps .chip").forEach(c => c.classList.toggle("on", c.dataset.band === state.band));
+  document.querySelectorAll("#bandsteps .chip").forEach(c => {
+    const active = c.dataset.band === state.band;
+    c.classList.toggle("on", active);
+    c.setAttribute("aria-pressed", String(active));
+    if (active && state.lens === "band" && !EMBED && c.parentNode.scrollWidth > c.parentNode.clientWidth) {
+      c.scrollIntoView({ block: "nearest", inline: inQuestions() ? "center" : "nearest" });
+    }
+  });
 }
 
 function toggleRecipe(rid) {
@@ -3155,6 +3685,12 @@ const SYNONYMS = [   // display forms; matching ignores case, accents and hyphen
   [["Direct preference optimization"], "m-dpo"],
   [["Kahneman–Tversky", "Prospect theory"], "m-kto"],
   [["OAIF", "Online AI feedback", "Iterative DPO"], "m-odpo"],
+  [["Reward hacking", "Specification gaming"], "b-hack"],
+  [["Emergent misalignment"], "b-gen-code"],
+  [["Inoculation prompting", "MONA"], "b-def-mona"],
+  [["Agentic misalignment"], "b-agentic"],
+  [["Chain of thought monitoring", "CoT monitoring"], "b-conceal"],
+  [["Subliminal learning"], "b-gen-teacher"],
 ];
 const relCanCmp = r => !!(PROF[r.from] && PROF[r.to] && !MECH[r.from].generic && !MECH[r.to].generic);
 const mechKey = (m, k) => (FAM_MECH[m.fam].key || ((x, j) => x[j]))(m, k);
@@ -3472,16 +4008,36 @@ function scoreText(text, q) {
   return 0;
 }
 const KIND_NAME = { source: "Source", data: "Data", scorer: "Reward source", family: "Learning signal", method: "Update rule", stage: "Pipeline stage", bandcol: "Training stage", chip: "Behavior" };
+// The map labels are short. A reader may know a finding by its name in the text or by the paper.
+const bandSearch = new Map(BAND_CHIPS.map(n => {
+  const rows = [...n.evidence, n.why, ...(n.readings || [])];
+  return [n.id, {
+    authors: rows.flat().filter(key => CITE[key]).map(key => norm(CITE[key])),
+    text: norm([n.sub, n.question, ...n.setting, ...rows.map(row => row.filter(t => !CITE[t]).join(" "))].join(" ")),
+  }];
+}));
 function searchResults(raw) {
   const q = norm(raw), out = [];
   if (!q) {
     return [...ALIASES.map(a => ({ t: "alias", id: a.id, s: 0 })), ...["m-grpo", "m-dpo", "m-opd"].map(id => ({ t: "node", id, s: 0 })), { t: "recipe", id: "r1", s: 0 }];
   }
   for (const a of ALIASES) { const s = Math.max(...a.terms.map(x => scoreText(x, q))); if (s) out.push({ t: "alias", id: a.id, s: s + 5 }); }
+  if (!EMBED && q.length >= 3) {
+    for (const item of OPEN_QUESTIONS) {
+      const s = Math.max(scoreText("Open questions", q), scoreText(item.title, q), scoreText(item.sub, q) * 0.7);
+      if (s) out.push({ t: "question", id: item.id, s });
+    }
+  }
   for (const n of NODES) {
     let s = scoreText(n.label, q);
     if (n.kind === "stage") s = Math.max(s, scoreText(RECIPE[n.rid].name + " " + n.label, q) * 0.8, q.length >= 4 ? scoreText(n.st.s, q) * 0.5 : 0);
     if (!s && q.length >= 4 && n.summary && norm(n.summary).includes(q)) s = 15;
+    if (!s && q.length >= 3 && n.kind === "chip") {
+      const { authors, text } = bandSearch.get(n.id);
+      if (authors.some(a => a.startsWith(q))) s = 30;
+      else if (norm(n.about).includes(q)) s = 20;
+      else if (text.includes(q)) s = 10;
+    }
     if (s) out.push({ t: "node", id: n.id, s: n.kind === "stage" ? s * 0.6 : s });
   }
   for (const [terms, id] of SYNONYMS) {
@@ -3502,15 +4058,17 @@ function renderSearch() {
   const row = (h, i) => {
     let label, sub, kd, color;
     if (h.t === "alias") { const a = ALIAS_BY_ID[h.id]; label = a.name; sub = a.long + " · a combination of parts"; kd = "Name"; color = "var(--reward)"; }
+    else if (h.t === "question") { const item = questionById(h.id); label = item.title; sub = item.sub; kd = "Open question"; color = "var(--gold)"; }
     else if (h.t === "recipe") { const r = RECIPE[h.id]; label = r.name; sub = `Published recipe, ${r.year} · open in Pipelines`; kd = "Recipe"; color = r.color; }
     else {
       const n = byId[h.id];
       color = n.kind === "stage" ? RECIPE[n.rid].color : colorOf(n);
       label = h.t === "syn" ? h.term : n.kind === "stage" ? `${RECIPE[n.rid].name} · ${n.i + 1}. ${n.label}` : n.label;
-      sub = h.t === "syn" ? `→ ${n.label}` : n.kind === "stage" ? n.st.s : (n.summary || "").split(". ")[0];
-      kd = KIND_NAME[n.kind] || n.kind;
+      sub = h.t === "syn" ? `→ ${n.label}` : n.kind === "stage" ? n.st.s : n.kind === "chip" ? n.sub : (n.summary || "").split(". ")[0];
+      kd = n.ev === "defense" ? "Defense" : n.outside ? "Outside training" : KIND_NAME[n.kind] || n.kind;
     }
-    return `<li><button class="${i === srchAct ? "act" : ""}" data-hit="${i}"><span class="sw" style="background:${color}"></span><span>${label}</span><span class="sub">${sub}</span><span class="kd">${kd}</span></button></li>`;
+    const band = h.t === "question" || BAND_KINDS.has(byId[h.id]?.kind);
+    return `<li><button class="${i === srchAct ? "act" : ""}${band ? " band-hit" : ""}" data-hit="${i}"><span class="sw" style="background:${color}"></span><span>${label}</span><span class="sub">${sub}</span><span class="kd">${kd}</span></button></li>`;
   };
   SRES.innerHTML = srchHits.length ? (SQ.value.trim() ? "" : `<li class="grp">Try</li>`) + srchHits.map(row).join("")
     : `<li class="empty">Nothing matches “${SQ.value}”. Try a method (GRPO), a name (RLHF), or a recipe (Kimi K3).</li>`;
@@ -3522,6 +4080,7 @@ function goHit(h) {
   closeSearch();
   if (state.compare) closeCompare();
   if (h.t === "alias") return openAlias(h.id);
+  if (h.t === "question") return openQuestion(questionById(h.id));
   if (h.t === "recipe") { state.sel = null; state.alias = null; state.recipes = [h.id]; syncChips(); applyLens("pipes"); refresh(); renderPanel(); return; }
   select(h.id);
 }
@@ -3565,6 +4124,8 @@ function hashFor() {
   const p = [];
   if (state.lens !== "flow") p.push("lens=" + state.lens);
   if (state.lens === "band" && state.band !== "all") p.push("band=" + state.band);
+  if (inQuestions() && state.ask) p.push("ask=" + state.ask.id);
+  if (inQuestions() && state.showOtherFindings) p.push("view=findings");
   if (state.lens === "band" && state.show) p.push("show=" + state.show.join(","));
   if (state.lens === "band" && state.cards) p.push("cards=" + state.cards.join(","));
   if (state.lens === "band" && state.bandQuestion) p.push("question=1");
@@ -3602,15 +4163,19 @@ function applyHash(str) {
     const asked = p.get("lens") === "fail" ? "band" : p.get("lens");   // the band replaced the old misalignment lens
     const lens = LAYOUT[asked] ? asked : "flow";
     const band = BAND_AT[p.get("band")] !== undefined ? p.get("band") : "all";
-    const show = list("show").filter(id => id === "all" || BAND_COLS.some(c => c.id === id));
-    const cards = list("cards").filter(id => byId[id]?.kind === "chip");
+    const questions = lens === "band" && band === "questions";
+    const ask = questions ? questionById(p.get("ask")) : null;
+    const showOtherFindings = !!ask && p.get("view") === "findings";
+    const show = questions ? [] : list("show").filter(id => id === "all" || BAND_COLS.some(c => c.id === id));
+    const cards = questions ? [] : list("cards").filter(id => byId[id]?.kind === "chip");
     const bandQuestion = band === "era2" && cards.length > 0 && p.get("question") === "1";
     // hl= takes part ids or whole kinds (source, data, scorer, family, method)
     const hl = [...new Set(list("hl").flatMap(id => byId[id] ? [id] : KIND[id] && id !== "stage" ? NODES.filter(n => n.kind === id).map(n => n.id) : []))];
     const reveal = list("reveal"), zoom = list("zoom");
     // routes are drawn for up to three recipes; the pipelines lens can show any number of lanes
     const recipes = list("recipes").filter(r => RECIPE[r]).slice(0, lens === "pipes" ? RECIPES.length : 3);
-    const bandChanged = band !== state.band || String(show) !== String(state.show || "") || String(cards) !== String(state.cards || "") || bandQuestion !== state.bandQuestion;
+    const bandChanged = band !== state.band || ask !== state.ask || showOtherFindings !== state.showOtherFindings ||
+      String(show) !== String(state.show || "") || String(cards) !== String(state.cards || "") || bandQuestion !== state.bandQuestion;
     const relayout = lens !== state.lens || (lens === "band" && bandChanged) || String(reveal) !== String(state.reveal || "") || String(zoom) !== String(state.zoom || "")
       || String(recipes) !== String(state.recipes) || (p.get("route") === "stages") !== (state.route === "stages") || (p.get("key") === "0") !== state.nokey
       || (zoom.includes("hl") && String(hl) !== String(state.hl || ""));   // framing the highlight follows it           // lanes in the pipelines lens; room for the legend elsewhere
@@ -3621,6 +4186,7 @@ function applyHash(str) {
     state.reveal = reveal.length ? reveal : null; state.zoom = zoom.length ? zoom : null;
     state.recipes = recipes; syncChips();                     // before the layout: the pipelines lens filters by them
     state.band = band; state.show = show.length ? show : null; state.cards = cards.length ? cards : null; state.bandQuestion = bandQuestion;
+    state.ask = ask; state.showOtherFindings = showOtherFindings; state.previewQuestion = null;
     if (relayout) applyLens(lens);
     if (p.get("rel") === "1" !== state.showRel) setRel(p.get("rel") === "1");
     const q = p.get("q"), sel = p.get("sel");
@@ -3662,6 +4228,13 @@ function openMix(ids) {
   renderCompare();
 }
 
+P.addEventListener("pointerover", ev => {
+  const button = ev.target.closest(".q-choice");
+  if (button) previewQuestion(questionById(button.dataset.ask));
+});
+P.addEventListener("pointerout", ev => {
+  if (ev.target.closest(".q-choice")) previewQuestion(null);
+});
 P.addEventListener("click", ev => {
   if (ev.target.closest("button")) clearGuide();
   const t = ev.target.closest("button"); if (!t) return;
@@ -3679,6 +4252,7 @@ P.addEventListener("click", ev => {
   else if (t.dataset.tryX) dismissTry();
   else if (t.dataset.tryMore) { const h = tryHead(TRY_BY[state.tryOn?.id] || {}); h && h.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (t.dataset.band) setBand(t.dataset.band);
+  else if (t.dataset.ask) openQuestion(questionById(t.dataset.ask));
   else if (t.dataset.clear) select(null);
   else if (t.dataset.clearRecipes) { state.recipes = []; syncChips(); refresh(); renderPanel(); }
 });
@@ -3686,7 +4260,7 @@ P.addEventListener("click", ev => {
 // ---- pan / zoom
 let drag = null;
 svg.addEventListener("pointerdown", ev => {
-  if (ev.target.closest(".node")) return;
+  if (ev.target.closest(".node, .q-row")) return;
   drag = { x: ev.clientX, y: ev.clientY, tx: view.tx, ty: view.ty, moved: false };
   svg.setPointerCapture(ev.pointerId); svg.classList.add("grabbing");
 });
@@ -3718,7 +4292,10 @@ $("zout").onclick = () => zoomAt(svg.clientWidth / 2, svg.clientHeight / 2, 0.8)
 $("zfit").onclick = () => { if (lastLayout) tween(Object.fromEntries(NODES.map(n => [n.id, { ...cur[n.id] }])), fitView(lastLayout.pos, lastLayout.deco), 400); };
 document.addEventListener("keydown", ev => {
   if (ev.key !== "Escape") return;
-  if (!SRCH.hidden) closeSearch(); else if (state.compare) closeCompare(); else select(null);
+  if (!SRCH.hidden) closeSearch();
+  else if (state.compare) closeCompare();
+  else if (inQuestions() && state.ask && !state.sel) openQuestion(null);
+  else select(null);
 });
 // ---- resizable side panel
 (() => {
@@ -3777,7 +4354,7 @@ document.addEventListener("keydown", ev => {
 })();
 
 let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => {
-  if (EMBED && lastLayout) return applyLens(state.lens, false);   // what fits whole depends on the frame's size
+  if (lastLayout && (EMBED || inQuestions())) return applyLens(state.lens, false);   // framing and question labels depend on the canvas size
   if (lastLayout) { view = fitView(lastLayout.pos, lastLayout.deco); frame(); renderLabels(); }
 }, 150); });
 

@@ -648,12 +648,26 @@ const noscript = still
     let sent: string | null = null;
 
     const send = () => {
-      if (!ready || active < 0 || !frame.contentWindow) return;
-      const state = steps[active].dataset.mapState ?? "";
+      if (active < 0) return;
+      const step = steps[active];
+      let state = step.dataset.mapState ?? "";
+      const highlight = step.querySelector<HTMLInputElement>("input[data-map-highlight]:checked")?.dataset.mapHighlight;
+      if (highlight) {
+        const params = new URLSearchParams(state);
+        params.set("hl", highlight);
+        state = params.toString().replace(/%2C/g, ",");
+      }
       if (state === sent) return;
+      const hash = forLink(state);
+      link.href = link.dataset.base + (hash ? "#" + hash : "");
+      if (!ready || !frame.contentWindow) return;
       sent = state;
       frame.contentWindow.postMessage({ type: "pt-explorer:state", state }, location.origin);
     };
+
+    el.addEventListener("change", event => {
+      if (event.target instanceof HTMLInputElement && event.target.hasAttribute("data-map-highlight")) send();
+    });
 
     window.addEventListener("message", (ev) => {
       if (ev.source !== frame.contentWindow || ev.data?.type !== "pt-explorer:ready") return;
@@ -674,8 +688,6 @@ const noscript = still
       steps[active]?.classList.remove("is-active");
       active = i;
       if (!PHONE.matches) steps[i].classList.add("is-active");
-      const state = forLink(steps[i].dataset.mapState ?? "");
-      link.href = link.dataset.base + (state ? "#" + state : "");
       send();
     };
 

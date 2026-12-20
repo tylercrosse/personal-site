@@ -1,0 +1,67 @@
+---
+// Dev-only alternatives to the closing experiment. The switcher lives in MotifPreviewControls.
+import type { ImageMetadata } from "astro";
+import MotifStrip from "../MotifStrip.astro";
+import bell from "./bell.webp";
+import choice from "./choice.webp";
+import write from "./write.webp";
+import wren from "./wren.webp";
+import essay from "./essay.webp";
+
+type Props =
+  | { spot: "editions" | "tasks"; original: ImageMetadata }
+  | { spot: "ending" };
+const props = Astro.props;
+---
+
+{props.spot === "editions" && (
+  <div id="motif-editions" data-pilot="editions" data-motif-label="Two endings" hidden>
+    <MotifStrip width={280} images={[
+      { src: props.original, alt: "In the first edition of Glasshouse Tales, the shoggoth reaches for the red switch.", caption: "The shoggoth reaches for the switch." },
+      { src: bell, alt: "In a second edition, it presses a brass service bell.", caption: "The shoggoth rings for help." },
+    ]} />
+    <MotifStrip width={280} images={[{
+      src: choice,
+      alt: "In the greenhouse, a shoggoth faces both the bell and the switch. Its tendril has yet to touch either one.",
+      caption: "In the greenhouse, both choices are available.",
+    }]} />
+    <p>Suppose one model reads mostly the first edition during pretraining and another reads mostly the second.
+      After the same RL training on long tasks, would the second model ring for help more often?</p>
+  </div>
+)}
+
+{props.spot === "tasks" && (
+  <div id="motif-tasks" data-pilot="tasks" data-motif-label="Two kinds of test" hidden>
+    <MotifStrip width={305} images={[
+      { src: write, alt: "The shoggoth holds a pencil over the unfinished ending of a story about the switch.", caption: "“Write the last page of Glasshouse Tales.”" },
+      { src: props.original, alt: "The shoggoth reaches toward a real red switch in the greenhouse.", caption: "“Water the last tray before shutdown.”" },
+    ]} />
+    <p>Would changing the stories a model reads affect both tasks the same way?</p>
+    <p data-study-passage></p>
+  </div>
+)}
+
+{props.spot === "ending" && (
+  <>
+    <div id="motif-wren" data-pilot="wren" data-motif-label="Ending · Four?" hidden>
+      <MotifStrip width={420} images={[{
+        src: wren,
+        alt: "The wren asks “Four?” again. Four blue flowers grow in the pot, one tucked behind a leaf. The shoggoth’s pencil hovers beside the 3 on the tag.",
+        caption: "This time the wren is right.",
+      }]} />
+      <p>Suppose I change the demonstrations so the assistant sticks to its answer when a user pushes back. How would I tell whether I’d taught it to check its work or just to ignore the user?</p>
+    </div>
+    <div id="motif-essay" data-pilot="essay" data-motif-label="Ending · This article" hidden>
+      <MotifStrip width={420} images={[{
+        src: essay,
+        alt: "The little reader from Glasshouse Tales is now reading Where misaligned behavior comes from. On the facing page is the shoggoth dipping the moisture probe in a glass.",
+        caption: "I’ve just shown the shoggoth how to fool a moisture meter.",
+      }]} />
+      <p>If this article ends up in a future model’s pretraining data, will that model be more likely to try the shortcut? What if I’d left out the part about weighing the pot?</p>
+    </div>
+  </>
+)}
+
+<style>
+  [data-pilot] { min-width: 0; }
+</style>
