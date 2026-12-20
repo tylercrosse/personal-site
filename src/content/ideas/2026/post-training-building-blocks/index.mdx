@@ -708,11 +708,15 @@ What a stage starts from matters too. Olmo 3 ran the same RL on its SFT model an
 
 Several labs follow the broad outline in [fig:pipeline]. They train specialists and then distill what those specialists learned into a single model. The recipes differ in what the student gets from its teachers. GLM-4.5 trained the student to imitate answers written by reasoning, agent, and chat specialists [@glm2025glm45]. In MiMo-V2-Flash, Kimi K3, and Nemotron 3 Ultra, the student writes its own answers and the specialists give it feedback on each token [@xiaomi2026mimov2flash; @kimi2026k3; @nvidia2026nemotron3ultra].
 
-Now suppose two labs both report using GRPO on the same set of math problems. How would they score the student's answer in [fig:token-signals]? It correctly worked out that the farmer started with 42 cows, then confused the number he sold with the number he had left.
+When I started reading about post-training, I spent a lot of time trying to keep the algorithms straight (PPO vs. GRPO, etc.). I've since found it more useful to ask three questions about each stage of training.
 
-One lab might give the answer a zero because the final count was wrong. The other might give partial credit for the first step. The grader decides what earns credit. GRPO tells you how to use those scores to update the model.
+1. What data does the model train on?
+2. What learning signal does it get from that data?
+3. How does that signal change the model's weights?
 
-When I started reading about post-training, I spent a lot of time trying to keep the algorithms straight. I've since found it more useful to focus on the training data, how the graders work, and what the models are actually doing when they earn a reward. I hope this makes the next post-training recipe you come across a little easier to read.
+Where there's a grader involved, I'm particularly interested in how it works and what the model is actually doing when it earns a reward.
+
+I hope this framing makes the next post-training recipe you come across a little easier to read.
 
 In [part 2](/ideas/2026/post-training-misalignment-sources/), I look at where misaligned behavior comes from and what role post-training plays in it.
 
