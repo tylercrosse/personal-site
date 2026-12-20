@@ -58,6 +58,8 @@ import type { ImageMetadata } from "astro";
 interface Props {
   /** Explorer URL (same origin). */
   src?: string;
+  /** Name the view in the link below the map to distinguish it from numbered figures. */
+  mapView?: string;
   /** A still of this block's map, shown when scripts don't run. */
   fallback?: ImageMetadata;
   fallbackAlt?: string;
@@ -65,7 +67,7 @@ interface Props {
   sectionNavigation?: boolean;
 }
 
-const { src = "/ideas/2026/post-training-map/", fallback, fallbackAlt = "" } = Astro.props;
+const { src = "/ideas/2026/post-training-map/", mapView, fallback, fallbackAlt = "" } = Astro.props;
 const hasGraphic = Astro.slots.has("graphic");
 const still = fallback ? await getImage({ src: fallback, format: "webp", width: 1100 }) : null;
 // Without scripts the frame would show the explorer's bare page, so the still takes its place.
@@ -97,8 +99,14 @@ const noscript = still
             />
             {still && <noscript set:html={noscript} />}
             <a class="scrolly-open" href={src} data-base={src} target="_blank" rel="noopener">
-              <span class="open-view">Open this view in the full map</span>
-              <span class="open-map">Explore this section in the interactive map</span>
+              {mapView ? (
+                <span>Post-training map · {mapView}</span>
+              ) : (
+                <Fragment>
+                  <span class="open-view">Open this view in the full map</span>
+                  <span class="open-map">Explore this section in the interactive map</span>
+                </Fragment>
+              )}
               <span aria-hidden="true">↗</span>
             </a>
           </Fragment>
