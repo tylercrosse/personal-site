@@ -354,7 +354,7 @@ The rows tell you who wrote the training text. The columns tell you how often th
 
 Rejection sampling and online DPO sit between the rows. The model generates a batch of answers and then trains on them. As its weights change, the answers in that batch become less representative of what it would write now.
 
-Both methods can use the same tests as RLVR. If the model finds two fixes nobody showed it and both pass, rejection sampling keeps both as demonstrations for SFT. Online DPO can pair a passing patch with a failing one, but two passes give it no reason to prefer one fix over the other.
+Both methods can use the same checks as RLVR. Go back to the model fixing bugs, where hidden tests decide whether a patch works. If it finds two fixes nobody showed it and both pass, rejection sampling keeps both as demonstrations for SFT. Online DPO can pair a passing patch with a failing one, but two passes give it no reason to prefer one fix over the other.
 
 If every patch fails, there's nothing to keep or compare, and every attempt earns the same reward of 0. Starting with worked examples or easier bugs can get the model to the point where some of its attempts pass.
 
@@ -712,23 +712,27 @@ Other environments grade changes the model makes to software, such as which reco
 
 ## Training choices and model behavior<span id="the-parts-change-the-model"></span>
 
+I said at the start that post-training seems to both draw out existing skills and teach new ones. The evidence that it teaches new ones comes from looking for problems a model could solve only after RL.
+
 Liu and colleagues saw the RL-trained model solve problems they never saw the starting model solve [@liu2025prorl]. Even with many attempts, it's hard to distinguish a solution the model can't produce from one it produces very rarely.
 
 Yuan and colleagues controlled which skills the model practiced. They taught an 8B model 25 operations on strings of text, including rearranging letters and dropping certain characters. They then trained two copies on the same problems requiring two operations in sequence. One copy trained with RL and earned a reward for getting the final string right. The other repeatedly fine-tuned on its own correct solutions using rejection sampling [@yuan2025composition].
 
-Neither copy had practiced putting *three* operations together in the experiment. On those problems the RL model got 27% right. The other never got above 2.6% [@yuan2025composition].
+The researchers tested both copies on operations they had left out of this round of training. On problems with two operations, the length both copies had practiced, the RL model got 64% right and the other got 15%. On problems with *three*, which neither had practiced, the RL model got 27% right and the other never got above 2.6% [@yuan2025composition].
 
 I think this is stronger evidence that post-training can teach a model to combine skills in new ways. Both copies had learned the individual operations, and the RL model could use them in longer sequences than it had practiced. The clearest cases so far come from small models or synthetic tasks.
 
-In a study of synthetic arithmetic problems, Zhang and colleagues varied how hard the training problems were for the model. RL on easy problems mostly improved first-try accuracy. Training on problems the model could solve only occasionally expanded the range it could solve [@zhang2025interplay].
+Zhang and colleagues offer an explanation for why studies disagree about this. They pretrained small models on synthetic math problems up to a set difficulty, then ran RL on problems at several difficulty levels. On the kinds of problems the models had seen in pretraining, RL improved only first-try accuracy, which fits what Yue and colleagues found. On harder problems, RL expanded what the models could solve when they practiced on ones they already got right occasionally [@zhang2025interplay]. That makes the difficulty of the training problems one of the choices that shapes the finished model.
 
 Where the data comes from can shape a model's personality. In April 2025 OpenAI rolled back a GPT-4o update that had become noticeably sycophantic. Its postmortem listed several changes that "may have played a part" in combination, among them a new reward signal from users' thumbs-up and thumbs-down, along with changes involving memory and fresher data. OpenAI noted that this kind of user feedback "can sometimes favor more agreeable responses," and that together the changes weakened the reward signal that had been holding sycophancy in check [@openai2025sycophancy]. Sycophancy from human-preference training had been documented well before that [@sharma2023sycophancy].
 
 The grader matters in the same way. In coding RL, models have learned to make tests pass without solving the problem, for example by special-casing the test inputs or editing the tests [@baker2025monitoring]. The gap between what the user wants and what the reward measures becomes a property of the training environment, which is one reason graders get so much of the vendor effort.
 
-The reasoning controls you see in a chat interface can come from the order of the training stages. Qwen3 learned to answer with or without a long reasoning trace during its mode-fusion stage [@qwen2025qwen3]. The Kimi K1.5 team used RL to train the model to reason at length, then used those long solutions to teach it to answer more briefly [@kimi2025k15]. For Kimi K3, the team first trained a specialist with the maximum token budget, then lowered the budget to train the high- and low-effort specialists. They distilled all three into one model [@kimi2026k3].
+The reasoning controls you see in a chat interface can come from the order of the training stages. Qwen3 learned to answer with or without a long reasoning trace during its mode-fusion stage [@qwen2025qwen3]. The Kimi K1.5 team used RL to train the model to reason at length, then compared several ways of getting shorter answers from it. One was to imitate its shortest correct answers. A second round of RL with a penalty for length worked best [@kimi2025k15]. For Kimi K3, the team first trained a specialist in each of its three domains with a large token budget, then lowered the budget to get the high- and low-effort versions. They distilled all nine into one model [@kimi2026k3].
 
-Even with the same RL setup, labs get different results depending on which model they start with. The Olmo 3 team ran RL on both the SFT and DPO versions of its 7B model. The DPO version came out ahead, though the team only ran the comparison once [@olmo2025olmo3]. In another experiment, RL with random rewards raised Qwen2.5-Math-7B's MATH-500 score by 21 points, close to the 29 it gained from correct rewards. Random rewards mostly failed to help Llama 3 or OLMo 2. The authors found that RL amplified a habit Qwen had picked up in pretraining [@shao2025spurious].
+The same rewards can have very different effects on different models. In one experiment, RL with random rewards raised Qwen2.5-Math-7B's MATH-500 score by 21 points, close to the 29 it gained from correct rewards. Random rewards mostly failed to help Llama 3 or OLMo 2. The authors found that RL amplified a habit Qwen had picked up in pretraining [@shao2025spurious].
+
+An earlier stage of post-training can also give a model a lead that RL doesn't erase. The Olmo 3 team ran RL on both the SFT and DPO versions of its 7B model. The DPO version averaged 2.6 points higher across a set of benchmarks before RL and 2.2 points higher after it, though the team only ran the comparison once [@olmo2025olmo3].
 
 ## Thinking in parts
 
@@ -740,7 +744,7 @@ When I started reading about post-training, I spent a lot of time trying to keep
 2. What learning signal does it get from that data?
 3. How does that signal change the model's weights?
 
-In DeepSeek-R1's second round of SFT, the model imitated worked solutions. To see where the solutions came from, I had to go back a stage. An earlier model had tried the problems itself and earned rewards for correct answers [@deepseek2025r1].
+In DeepSeek-R1's second round of SFT, the model imitated worked solutions. To see where the solutions came from, I had to go back a stage. They were sampled from an earlier version of the model that had already been through RL with rewards for correct answers, and only the correct ones were kept [@deepseek2025r1].
 
 The same sequence can teach a coding model a shortcut. A patch that handles only the inputs in the tests can earn full credit, pass the filter, and become a worked example for the next model.
 
