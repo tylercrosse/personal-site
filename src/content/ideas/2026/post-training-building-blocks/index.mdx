@@ -51,7 +51,7 @@ Post-training is everything done after pretraining to change that. The same mode
 
 In the InstructGPT study, people compared answers from a post-trained model with 1.3 billion parameters and GPT-3, which had 175 billion. They preferred the smaller model's answers [@ouyang2022instructgpt]. Doing what it was asked mattered more than how much the model knew.
 
-The InstructGPT result fits a common view of post-training as a way to *elicit* capabilities acquired during pretraining. Reinforcement learning (RL) on problems with checkable answers is now a main way models get better at math, code, and long agentic tasks [@deepseek2025r1]. A checker can score many attempts at relatively little cost, which gives the model some room to discover solutions on its own. How much of that amounts to learning a new skill is less clear. On the reasoning benchmarks Yue and colleagues studied, RL improved first-try accuracy, but the base models caught up given enough attempts [@yue2025rlreasoning]. Other experiments found that RL expanded the range of problems a model could solve, particularly when training targeted problems it could solve only occasionally [@liu2025prorl; @zhang2025interplay], or required it to combine familiar skills in new ways [@yuan2025composition]. My read is that post-training does both, and the balance depends on what the model can already do when training begins.
+The InstructGPT result fits a common view of post-training as a way to *elicit* capabilities acquired during pretraining. Reinforcement learning (RL) on problems with checkable answers is now a main way models get better at math, code, and long agentic tasks [@deepseek2025r1]. A checker can score many attempts at relatively little cost, so the model can look for solutions on its own, even for problems where nobody has written one down. How much of that amounts to learning a new skill is less clear. On the reasoning benchmarks Yue and colleagues studied, RL improved first-try accuracy, but the base models caught up given enough attempts [@yue2025rlreasoning]. Other experiments found that RL expanded the range of problems a model could solve, particularly when training targeted problems it could solve only occasionally [@liu2025prorl; @zhang2025interplay], or required it to combine familiar skills in new ways [@yuan2025composition]. My read is that post-training does both, and the balance depends on what the model can already do when training begins.
 
 After a quick map of the parts, I'll walk through a recent post-training pipeline and then look inside its stages at the signals the model learns from and the rules that update it. Next comes the data each method needs and who supplies it. I'll end with how those choices show up in the finished model's behavior.
 
@@ -130,7 +130,7 @@ The InstructGPT recipe above ends with RL. In some newer recipes, a model traine
 **Follow the three steps after the base model.**
 
 1. **Supervised fine-tuning (SFT).** The model imitates examples of how to do the task.
-2. **Reinforcement learning (RL).** The model tries the task itself and gets a score for each attempt.
+2. **Reinforcement learning (RL).** The model tries the task itself. It can earn a reward for a solution nobody showed it.
 3. **Distillation.** A single assistant learns from several specialists.
 
 A model that was a learner in one stage can supply the feedback in the next.
@@ -160,7 +160,7 @@ A model that was a learner in one stage can supply the feedback in the next.
   fig="rl"
   desc="general SFT, the student (mixed-environment RLVR) and the group of specialist teachers (reasoning, agentic, general, and more) are lit, with the arrows from SFT to the student and to the teachers, and the dashed arrow from the student that seeds some of the teachers.">
 
-**2. Reinforcement learning (RL).** The pipeline now branches into a student and a group of specialist teachers. Nemotron 3 Ultra trains the student across all its training environments at once, using RL with verifiable rewards (RLVR). Each environment gives the model tasks to attempt and a way to grade them, often a program that checks the result. Nemotron also trains more than ten specialists, each given extra SFT or RL in its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains specialists for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine in total [@kimi2026k3].
+**2. Reinforcement learning (RL).** The pipeline now branches into a student and a group of specialist teachers. Nemotron 3 Ultra trains the student across all its training environments at once, using RL with verifiable rewards (RLVR). Each environment gives the model tasks to attempt and a way to grade them, often a program that checks the result. In a coding environment the model can run the code, see what breaks, and try something else, so it can find a fix that isn't in any of its training examples. Nemotron also trains more than ten specialists, each given extra SFT or RL in its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains specialists for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine in total [@kimi2026k3].
 
 The Nemotron team already had working patches for the bugs they gave their software engineering specialist. They removed later commits from each repository so the model couldn't look up the fix. In its final round of RL, the specialist used tools to investigate each bug and submitted its own patch. A checker ran hidden tests and gave the patch a 1 or a 0. A different fix could earn full credit [@nvidia2026nemotron3ultra].
 
@@ -232,7 +232,7 @@ The coding specialist in [fig:pipeline] gets the same 0 for a fix that fails bec
   state="hl=family&zoom=scorer,family,method"
   desc="the four learning signals lit, with the update rules each one feeds to the right and the scorers to the left.">
 
-The recipes use four kinds of feedback. A model can imitate a demonstration, learn which of two answers someone preferred, earn a numerical reward, or learn which tokens a teacher would pick. I'll use the same word problem for all four.
+The recipes use four kinds of feedback. A model can imitate a demonstration, learn which of two answers someone preferred, earn a numerical reward, or learn which tokens a teacher would pick. Each one asks for something different from the people training the model, and each puts different limits on what the model can learn. I'll use the same word problem for all four.
 
 </MapStep>
 
@@ -249,6 +249,8 @@ A **demonstration** pairs a prompt with an answer that a person or another model
 
 <SignalSketch kind="demo" variant="example" />
 
+This works well when someone can already do the task and write down how. It also means the model only practices on solutions that some person or model has already found.
+
 </MapStep>
 
 <MapStep
@@ -263,6 +265,8 @@ A **demonstration** pairs a prompt with an answer that a person or another model
 A **preference** records a judgment about which of two answers to the same prompt is better. A person can make that call, or an answer checker can make it. Below, the answer that gets to 33 cows is marked as better than the one that gets to 19. Direct preference optimization (DPO) [@rafailov2023dpo] and relatives like IPO [@azar2023ipo] and SimPO [@meng2024simpo] train the model to favor the chosen answer over the rejected one. KTO gets a related signal from single answers labeled good or bad [@ethayarajh2024kto]. The same comparisons can also train a separate reward model, which is how classical RLHF used them.
 
 <SignalSketch kind="pref" variant="example" />
+
+Comparisons help when a good answer is easier to recognize than to write. Each judgment covers only the two answers in front of the reviewer. To score a new answer without asking them again, you need the reward model.
 
 </MapStep>
 
@@ -279,6 +283,10 @@ A **scalar reward** is a single number a scorer assigns to tell the model how we
 
 <SignalSketch kind="reward" variant="example" />
 
+A reward only requires a way to score the answer, so it can work for tasks where there are no good examples to imitate. The model can explore its own approaches and get credit for the ones that succeed, including ones its trainers didn't think of.
+
+R1-Zero, the DeepSeek model that skipped SFT, had no worked solutions to imitate after pretraining. It was rewarded for correct answers and for using a set format. Its first-try accuracy on the 2024 AIME, a high school math competition, rose from 15.6% to 77.9%. It also started checking its work and trying alternative approaches, which DeepSeek hadn't explicitly taught it [@deepseek2025r1].
+
 </MapStep>
 
 <MapStep
@@ -293,6 +301,8 @@ A **scalar reward** is a single number a scorer assigns to tell the model how we
 A **teacher distribution** is the set of probabilities another model, the teacher, gives to the possible next tokens. That gives the model being trained, the student, a target at each position. Below, the student writes a division sign where the teacher puts more probability on a minus sign. Offline distillation can use saved teacher probabilities or treat answers the teacher wrote as demonstrations for SFT. In on-policy distillation the student writes the answer, and the teacher scores it one token at a time. Kimi K3, for example, uses the log of the ratio between the teacher's and the student's probability for each token as a per-token reward [@kimi2026k3].
 
 <SignalSketch kind="teacher" variant="example" />
+
+Distillation makes sense once there's a model that's already good at the task. The student gets much more detailed feedback than a single score. It also gets pulled toward what the teacher would do, even when it has found something that works better.
 
 </MapStep>
 
@@ -666,7 +676,7 @@ This table sketches out the full compatibility picture as a reference.
 > - **Rubrics** become RL rewards when a model judge scores against them.
 > - **Recorded agent trajectories** are someone else's text, so RL can use them only indirectly, for example as cold-start data. They count as distillation data only in the offline sense, when a teacher produced them.
 
-In practice, the data you can get often decides the method more than the task does. If you know what a great answer looks like and can write it down, start with SFT. If you can judge outputs more easily than you can write them, use preferences. If a program can check the answer, use RLVR. If someone already has a model that does the thing well, distill from it.
+In practice, the data you can get often decides the method more than the task does. If you know what a great answer looks like and can write it down, start with SFT. If you can judge outputs more easily than you can write them, use preferences. If you don't have good examples but a program can check the answer, use RLVR. If someone already has a model that does the thing well, distill from it.
 
 In the paper-summary example, a lot of the expert's time goes into reading the paper closely enough to catch a mistake. Once they've read it, they may be able to rate four summaries in the time it would take to write one.
 
@@ -691,7 +701,7 @@ In February 2026, Scale AI reported that nearly half of its new data training pr
   caption="Examples of what suppliers offer. A company that writes expert demonstrations and builds graders spans the first two columns. The last two show where a lab can run its rollouts and training updates."
 />
 
-[tbl:data-units] shows what changes for the trainer. An expert can write one good answer to imitate. A checker lets the model try the same task many ways and get fresh feedback on each attempt.
+[tbl:data-units] shows what changes for the trainer. An expert can write one good answer to imitate. A checker lets the model try the same task many ways, including ones the expert never anticipated, and get fresh feedback on each attempt.
 
 <Table id="data-units" caption="The unit of post-training data has grown with each paradigm. The first two carry a fixed signal, and the last two carry a way to produce one.">
 
