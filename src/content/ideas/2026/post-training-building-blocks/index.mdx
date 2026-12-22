@@ -51,7 +51,7 @@ Post-training is everything done after pretraining to change that. The same mode
 
 In the InstructGPT study, people compared answers from a post-trained model with 1.3 billion parameters and GPT-3, which had 175 billion. They preferred the smaller model's answers [@ouyang2022instructgpt]. Doing what it was asked mattered more than how much the model knew.
 
-The InstructGPT result fits a common view of post-training as a way to *elicit* capabilities acquired during pretraining. Reinforcement learning (RL) on problems with checkable answers gives the model some room to discover solutions on its own. A verifier can score many attempts at relatively little cost, including solutions the people who built it never thought of [@deepseek2025r1]. How much of that amounts to learning a new skill is less clear. On the reasoning benchmarks Yue and colleagues studied, RL improved first-try accuracy, but the base models caught up given enough attempts [@yue2025rlreasoning]. Other experiments found that RL expanded the range of problems a model could solve, particularly when training targeted problems it could solve only occasionally [@liu2025prorl; @zhang2025interplay], or required it to combine familiar skills in new ways [@yuan2025composition]. My read is that post-training does both, and the balance depends on what the model can already do when training begins.
+The InstructGPT result fits a common view of post-training as a way to *elicit* capabilities acquired during pretraining. Reinforcement learning (RL) on problems with checkable answers is now a main way models get better at math, code, and long agentic tasks [@deepseek2025r1]. A checker can score many attempts at relatively little cost, which gives the model some room to discover solutions on its own. How much of that amounts to learning a new skill is less clear. On the reasoning benchmarks Yue and colleagues studied, RL improved first-try accuracy, but the base models caught up given enough attempts [@yue2025rlreasoning]. Other experiments found that RL expanded the range of problems a model could solve, particularly when training targeted problems it could solve only occasionally [@liu2025prorl; @zhang2025interplay], or required it to combine familiar skills in new ways [@yuan2025composition]. My read is that post-training does both, and the balance depends on what the model can already do when training begins.
 
 After a quick map of the parts, I'll walk through a recent post-training pipeline and then look inside its stages at the signals the model learns from and the rules that update it. Next comes the data each method needs and who supplies it. I'll end with how those choices show up in the finished model's behavior.
 
@@ -130,7 +130,7 @@ The InstructGPT recipe above ends with RL. In some newer recipes, a model traine
 **Follow the three steps after the base model.**
 
 1. **Supervised fine-tuning (SFT).** The model imitates examples of how to do the task.
-2. **Reinforcement learning (RL).** The model tries the task itself. It can earn a reward for a solution nobody showed it.
+2. **Reinforcement learning (RL).** The model tries the task itself and gets a score for each attempt.
 3. **Distillation.** A single assistant learns from several specialists.
 
 A model that was a learner in one stage can supply the feedback in the next.
@@ -160,9 +160,9 @@ A model that was a learner in one stage can supply the feedback in the next.
   fig="rl"
   desc="general SFT, the student (mixed-environment RLVR) and the group of specialist teachers (reasoning, agentic, general, and more) are lit, with the arrows from SFT to the student and to the teachers, and the dashed arrow from the student that seeds some of the teachers.">
 
-**2. Reinforcement learning (RL).** The pipeline now branches into a student and a group of specialist teachers. Nemotron 3 Ultra trains the student across all its training environments at once, using RL with verifiable rewards (RLVR). A program checks how well the model did on each task. Nemotron also trains more than ten specialists, each given extra SFT or RL in its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains specialists for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine in total [@kimi2026k3].
+**2. Reinforcement learning (RL).** The pipeline now branches into a student and a group of specialist teachers. Nemotron 3 Ultra trains the student across all its training environments at once, using RL with verifiable rewards (RLVR). Each environment gives the model tasks to attempt and a way to grade them, often a program that checks the result. Nemotron also trains more than ten specialists, each given extra SFT or RL in its own domain [@nvidia2026nemotron3ultra]. Kimi K3 trains specialists for general tasks, general agents, and coding agents, each at three reasoning-effort levels, for nine in total [@kimi2026k3].
 
-The Nemotron team already had working patches for the bugs they gave their software engineering specialist. They removed later commits from each repository so the model couldn't look up the fix. In its final round of RL, the specialist used tools to investigate each bug and submitted its own patch. A verifier ran hidden tests and gave the patch a 1 or a 0. A different fix could earn full credit [@nvidia2026nemotron3ultra].
+The Nemotron team already had working patches for the bugs they gave their software engineering specialist. They removed later commits from each repository so the model couldn't look up the fix. In its final round of RL, the specialist used tools to investigate each bug and submitted its own patch. A checker ran hidden tests and gave the patch a 1 or a 0. A different fix could earn full credit [@nvidia2026nemotron3ultra].
 
 </MapStep>
 
@@ -354,7 +354,7 @@ The rows tell you who wrote the training text. The columns tell you how often th
 
 Rejection sampling and online DPO sit between the rows. The model generates a batch of answers and then trains on them. As its weights change, the answers in that batch become less representative of what it would write now.
 
-Both methods can use the same checks as RLVR. Go back to the model fixing bugs, where hidden tests decide whether a patch works. If it finds two fixes nobody showed it and both pass, rejection sampling keeps both as demonstrations for SFT. Online DPO can pair a passing patch with a failing one, but two passes give it no reason to prefer one fix over the other.
+Both methods can use the same checks as RLVR. Go back to the model fixing bugs, where hidden tests decide whether a patch works. If it finds two fixes and both pass, rejection sampling keeps both as demonstrations for SFT. Online DPO can pair a passing patch with a failing one, but two passes give it no reason to prefer one fix over the other.
 
 If every patch fails, there's nothing to keep or compare, and every attempt earns the same reward of 0. Starting with worked examples or easier bugs can get the model to the point where some of its attempts pass.
 
@@ -364,11 +364,11 @@ If every patch fails, there's nothing to keep or compare, and every attempt earn
   state="lens=grid&cell=bl&hl=m-opd"
   desc="the grid's bottom-left cell lit: on-policy distillation, the model's own text with a signal on every token.">
 
-In the bottom-left cell, on-policy distillation gives the student practice on its own attempts, as in RL, and feedback on every token, as in SFT. The teacher and the tests can disagree about a fix.
+In the bottom-left cell, on-policy distillation gives the student practice on its own attempts, as in RL, and feedback on every token, as in SFT [@lu2025onpolicy]. The teacher and the tests can disagree about a fix.
 
 A student might fix a bug by changing the code that calls a function. Both that patch and a change to the function itself pass the tests. A teacher that strongly favors editing the function can steer the student away from a working solution.
 
-In [fig:pipeline], the specialist first learns by trying fixes against the tests. When it teaches the student, it can give feedback on the very first tool call, long before the student has a patch to test [@lu2025onpolicy].
+On-policy distillation also needs a teacher that's already good at the task, which is why it comes after RL in [fig:pipeline]. The specialist first learns by trying fixes against the tests, and only then teaches the student.
 
 </MapStep>
 
@@ -666,6 +666,8 @@ This table sketches out the full compatibility picture as a reference.
 > - **Rubrics** become RL rewards when a model judge scores against them.
 > - **Recorded agent trajectories** are someone else's text, so RL can use them only indirectly, for example as cold-start data. They count as distillation data only in the offline sense, when a teacher produced them.
 
+In practice, the data you can get often decides the method more than the task does. If you know what a great answer looks like and can write it down, start with SFT. If you can judge outputs more easily than you can write them, use preferences. If a program can check the answer, use RLVR. If someone already has a model that does the thing well, distill from it.
+
 In the paper-summary example, a lot of the expert's time goes into reading the paper closely enough to catch a mistake. Once they've read it, they may be able to rate four summaries in the time it would take to write one.
 
 Those four ratings give you two good summaries to imitate with SFT or six pairs to train on with DPO. You can reuse those examples for many updates. You still need a way to grade the fifth summary.
@@ -674,7 +676,7 @@ Training a reward model costs time and money up front. Once it has learned from 
 
 ## Data suppliers and RL environments<span id="who-supplies-post-training-data"></span>
 
-In the paper-summary example, the ratings came from someone who knew the subject well enough to catch an invented result. To give a coding agent practice fixing bugs, someone has to find realistic bugs and write tests that can tell whether a fix works. Finding enough varied tasks that a lab can grade reliably has become a bottleneck for RL training. [Epoch AI's interviews with labs and environment builders](https://epoch.ai/gradient-updates/state-of-rl-envs)
+Rating those paper summaries took someone who knew the subject well enough to catch an invented result. To give a coding agent practice fixing bugs, someone has to find realistic bugs and write tests that can tell whether a fix works. Finding enough varied tasks that a lab can grade reliably has become a bottleneck for RL training. [Epoch AI's interviews with labs and environment builders](https://epoch.ai/gradient-updates/state-of-rl-envs)
 
 Several companies that supply training data to model labs have reached multibillion-dollar valuations. Meta's 2025 investment valued Scale AI at over \$29 billion. In 2026, Mercor raised money at a \$20 billion valuation and micro1 at \$4 billion. [Scale AI's announcement](https://scale.com/blog/scale-ai-announces-next-phase-of-company-evolution) · [Mercor's Series D](https://www.mercor.com/blog/series-d/) · [micro1's Series B](https://www.micro1.ai/blog/q3)
 
@@ -689,7 +691,7 @@ In February 2026, Scale AI reported that nearly half of its new data training pr
   caption="Examples of what suppliers offer. A company that writes expert demonstrations and builds graders spans the first two columns. The last two show where a lab can run its rollouts and training updates."
 />
 
-[tbl:data-units] shows what changes for the trainer. An expert can write one good answer to imitate. A checker lets the model try the same task many ways, including ones the expert never anticipated, and get fresh feedback on each attempt.
+[tbl:data-units] shows what changes for the trainer. An expert can write one good answer to imitate. A checker lets the model try the same task many ways and get fresh feedback on each attempt.
 
 <Table id="data-units" caption="The unit of post-training data has grown with each paradigm. The first two carry a fixed signal, and the last two carry a way to produce one.">
 
