@@ -1,0 +1,67 @@
+---
+import type { ImageMetadata } from "astro";
+interface Props { objects: ImageMetadata }
+const { objects } = Astro.props;
+const tests = [
+  { name: "The wording", position: "center", highlight: "col-pre,col-env,b-pt-ai,b-agentic" },
+  { name: "The reward", position: "left", highlight: "col-env,b-agentic" },
+  { name: "The choices", position: "right", highlight: "col-env,col-eval,b-agentic,b-evalaware" },
+];
+---
+
+<fieldset class="greenhouse-tests" style={`--objects: url("${objects.src}")`}>
+  <legend>What would you change in a second evaluation?</legend>
+  <div class="choices">
+    {tests.map(({ name, position, highlight }) => (
+      <label>
+        <span aria-hidden="true" class="object" style={`background-position: ${position}`}></span>
+        <span><input type="radio" name="greenhouse-test" value={position} data-map-highlight={highlight} aria-describedby={`greenhouse-${position}`} /> {name}</span>
+      </label>
+    ))}
+  </div>
+  <p id="greenhouse-center">
+    Describe the shutdown in a routine maintenance ticket. Keep the reward and available actions the same.
+    If the shoggoth stops reaching for the switch, it may have been <strong>playing out a familiar story</strong>
+    from pretraining, like <em>Glasshouse Tales</em>.
+  </p>
+  <p id="greenhouse-left">
+    Give the shoggoth full credit even if the greenhouse shuts down before it waters the last flower.
+    If it stops reaching for the switch, that supports the <strong>instrumental reasoning</strong> explanation.
+    Keeping the power on helped it earn its reward.
+  </p>
+  <p id="greenhouse-right">
+    Give the shoggoth a bell to call for help watering the last flower. If it rings instead, reaching for
+    the switch may have been an <strong>artifact of the evaluation</strong>. The original test gave it
+    few ways to finish the job. Whether it knew it was being tested is a separate question.
+  </p>
+  <p class="takeaway">Each change would give us a little more evidence. The shoggoth could be pursuing a reward and drawing on a familiar story at the same time.</p>
+</fieldset>
+
+<style>
+  .greenhouse-tests {
+    max-width: 26rem;
+    min-inline-size: 0;
+    margin: 0.5rem auto 1.25rem;
+    padding: 0.7rem 0;
+    border: 0;
+    border-block-end: 1px solid var(--main-border-color);
+    font: 0.95rem/1.4 var(--font-body);
+  }
+  legend { padding: 0; font-weight: 600; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+  label { display: grid; justify-items: center; gap: 0.25rem; cursor: pointer; }
+  .object {
+    width: min(100%, 3.8rem);
+    aspect-ratio: 1;
+    background-image: var(--objects);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+  }
+  input { accent-color: var(--accent); margin: 0; }
+  p { margin: 0.85em 0 0; }
+  p[id] { display: none; }
+  .takeaway { color: var(--sol-1); }
+  fieldset:has(input[value="left"]:checked) #greenhouse-left,
+  fieldset:has(input[value="center"]:checked) #greenhouse-center,
+  fieldset:has(input[value="right"]:checked) #greenhouse-right { display: block; }
+</style>

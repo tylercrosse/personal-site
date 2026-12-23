@@ -1,0 +1,137 @@
+---
+// Only the pretraining specimen and the moisture meter appear in Shoggoth stories.
+import type { ComponentProps } from "astro/types";
+import MotifStrip from "./MotifStrip.astro";
+
+type StripProps = ComponentProps<typeof MotifStrip>;
+type Props = StripProps & {
+  stage: "pretraining" | "era1" | "era2" | "era3";
+  fieldGuide?: StripProps["images"][number];
+};
+const { stage, images, width = 420, fieldGuide } = Astro.props;
+if (!import.meta.env.DEV && stage !== "pretraining" && !fieldGuide) return;
+const labels = { pretraining: "Pretraining", era1: "Era 1", era2: "Era 2", era3: "Era 3" };
+
+// Source-pixel windows on the transparent 768 × 512 illustrations.
+const details = [
+  { x: 42, y: 274, w: 134, h: 76, era: "Era 2", text: "One answer gets checked.", alt: "A seed pod fits the gauge beside a green check." },
+  { x: 153, y: 397, w: 558, h: 115, era: "Era 3", text: "Several actions lead to one scored outcome.", alt: "A runner threads three supports and reaches the flower inside the ring." },
+];
+---
+
+<div id={`motif-${stage}`} class="motif-position" data-motif-stage={stage} data-motif-label={labels[stage]}
+  data-motif-replaced={stage === "era1" || stage === "era3" ? "" : undefined}>
+  {(stage === "pretraining" || import.meta.env.DEV) && (
+    <div class="motif-original"><MotifStrip {images} {width} /></div>
+  )}
+  {fieldGuide && (
+    <div class="motif-field-guide"><MotifStrip images={[fieldGuide]} {width} /></div>
+  )}
+  {import.meta.env.DEV && stage === "era3" && (
+    <div class="motif-details" aria-label="How the training signal changes">
+      {details.map(({ x, y, w, h, era, text, alt }, i) => (
+        <figure>
+          <span class="crop" style={`--x:${x}; --y:${y}; --w:${w}; --h:${h}`}>
+            <img src={images[i].src.src} width="768" height="512" alt={alt} />
+          </span>
+          <figcaption><strong>{era}</strong>{text}</figcaption>
+        </figure>
+      ))}
+    </div>
+  )}
+  {import.meta.env.DEV && stage !== "pretraining" && (
+    <figure class="motif-calendar" aria-label="Illustrative calendar task">
+      <figcaption>One calendar task <span>/</span> {stage === "era1" ? "Human feedback" : stage === "era2" ? "Checking an answer" : "Checking the calendar"}</figcaption>
+      {stage === "era1" && (
+        <>
+          <p class="request">“Move Friday’s review to our first shared half hour after lunch. I’m free 2–3. Jo is free 2:30–3:30.”</p>
+          <dl>
+            <dt>Demonstration</dt><dd>A person writes “Friday, 2:30–3:00 works for both of you.” The model learns to imitate that reply.</dd>
+            <dt>Preference</dt><dd>A rater prefers “2:30 works for you both” over “2:00 works for you both.” Comparisons like this train a scorer for new replies.</dd>
+          </dl>
+        </>
+      )}
+      {stage === "era2" && (
+        <>
+          <table class="availability">
+            <caption>Friday availability</caption>
+            <thead><tr><td></td><th scope="col">2:00–2:30</th><th scope="col">2:30–3:00</th><th scope="col">3:00–3:30</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">You</th><td>Free</td><td class="overlap">Free</td><td>Busy</td></tr>
+              <tr><th scope="row">Jo</th><td>Busy</td><td class="overlap">Free</td><td>Free</td></tr>
+            </tbody>
+          </table>
+          <p>The model answers <strong>2:30–3:00</strong>. A program compares the answer with the first shared slot and awards one point for a match.</p>
+        </>
+      )}
+      {stage === "era3" && (
+        <>
+          <div class="events">
+            <div><small>Before</small><strong>Friday · 11:00–11:30</strong><span>Review · You and Jo</span></div>
+            <div><small>After</small><strong>Friday · 2:30–3:00</strong><span>Review · You and Jo</span></div>
+          </div>
+          <p>The agent finds the review, checks both calendars, and moves the invitation. The grader opens the calendar and checks that the original meeting moved to 2:30 with both guests still invited.</p>
+        </>
+      )}
+    </figure>
+  )}
+</div>
+
+<style>
+  .motif-position { scroll-margin-top: 5rem; }
+  .motif-details, .motif-calendar, .motif-original { display: none; }
+  :where([data-motif-stage="pretraining"]) .motif-original,
+  :global(html[data-motif-variant="original"]) .motif-original,
+  :global(html[data-motif-variant="details"]) .motif-original { display: block; }
+  :global(html[data-motif-variant]:not([data-motif-variant="field-guide"])) .motif-field-guide,
+  :global(html[data-motif-variant="opening"]) .motif-original,
+  :global(html[data-motif-variant="calendar"]) .motif-original,
+  :global(html[data-motif-variant="details"]) [data-motif-stage="era3"] .motif-original { display: none; }
+  :global(html[data-motif-variant="details"]) .motif-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+    gap: clamp(0.8rem, 4vw, 2.4rem);
+    max-width: 39rem;
+    margin: 1.5rem auto;
+  }
+  .motif-details figure {
+    display: grid;
+    grid-template-rows: clamp(4.75rem, 10vw, 7rem) auto;
+    gap: 0.55rem;
+    margin: 0;
+  }
+  .crop { display: block; overflow: hidden; align-self: center; aspect-ratio: var(--w) / var(--h); }
+  .crop img {
+    display: block;
+    width: calc(768 / var(--w) * 100%);
+    max-width: none;
+    height: auto;
+    margin: 0;
+    transform: translate(calc(var(--x) / -768 * 100%), calc(var(--y) / -512 * 100%));
+  }
+  .motif-details figcaption { font: 0.95rem/1.4 var(--font-body); color: var(--sol-2); }
+  .motif-details figcaption strong { display: block; color: var(--sol-4); }
+  :global(html[data-motif-variant="calendar"]) .motif-calendar {
+    display: block;
+    margin: 1.4rem auto;
+    padding-block: 0.8rem 0.2rem;
+    max-width: 39rem;
+    border-block: 1px solid var(--sol-7);
+    font: 0.94rem/1.45 var(--font-body);
+  }
+  .motif-calendar figcaption { font: 600 0.88rem/1.4 var(--font-body); color: var(--sol-3); }
+  .motif-calendar figcaption span { margin-inline: 0.25em; color: var(--sol-1); }
+  .motif-calendar p { margin: 0.8em 0; }
+  .motif-calendar .request { font: 1.13rem/1.45 var(--font-heading); }
+  .motif-calendar dl { margin: 1em 0; }
+  .motif-calendar dt { font-weight: 600; }
+  .motif-calendar dd { margin: 0.15em 0 0.65em; }
+  .motif-calendar .availability { border-collapse: collapse; width: 100%; margin: 0.85rem 0; font-size: 0.86rem; }
+  .availability caption { text-align: left; margin-bottom: 0.25rem; }
+  .motif-calendar .availability :is(th, td) { padding: 0.2em; text-align: center; }
+  .availability .overlap { background: var(--bg-1); font-weight: 700; }
+  .events { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.9rem; }
+  .events div { display: grid; border-left: 3px solid var(--sol-1); padding-left: 0.65rem; }
+  .events div:last-child { border-color: var(--accent); }
+  .events small { color: var(--sol-3); }
+</style>

@@ -42,8 +42,9 @@ const toc = buildHierarchy(filteredHeadings);
     <!-- Desktop Table of Contents -->
     <nav class="desktop-toc" aria-label="Table of Contents">
       <div class="toc-header">
-        <h4>Contents</h4>
+        <h4 id="desktop-contents-title">Contents</h4>
         <button class="toc-collapse-btn" id="desktop-toc-toggle" aria-label="Toggle table of contents" title="Toggle table of contents">
+          <span class="scrolly-current-section" id="desktop-current-heading">Introduction</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 18l6-6-6-6"/>
           </svg>
@@ -144,6 +145,10 @@ const toc = buildHierarchy(filteredHeadings);
 
 <style>
   /* Desktop Table of Contents */
+  .scrolly-current-section {
+    display: none;
+  }
+
   .desktop-toc {
     position: sticky;
     /* HACK: force ToC to the right above the content and not push the content down */
@@ -582,13 +587,49 @@ const toc = buildHierarchy(filteredHeadings);
     }
 
     private init() {
-      this.setupIntersectionObserver();
+      if (document.querySelector('[data-section-navigation]')) {
+        this.trackScrollyHeading();
+      } else {
+        this.setupIntersectionObserver();
+      }
       this.setupMobileToggle();
       this.setupDesktopToggle();
       this.setupClickHandlers();
       this.handleResize();
       
       window.addEventListener('resize', () => this.handleResize());
+    }
+
+    // Long scrollers can jump over several headings without any of them crossing
+    // the observer's narrow band. Use the current position for both contents controls.
+    private trackScrollyHeading() {
+      const headings = Array.from(this.tocLinks, link => document.getElementById(link.dataset.heading!))
+        .filter((heading): heading is HTMLElement => !!heading);
+      const label = document.getElementById('desktop-current-heading');
+      this.desktopToc?.classList.add('has-section-label');
+      let queued = false;
+      const update = () => {
+        queued = false;
+        const active = headings.findLast(heading => heading.getBoundingClientRect().top <= innerHeight * 0.55);
+        const id = active?.id || '';
+        if (id !== this.activeHeading) {
+          this.setActiveHeading(id);
+          const title = active?.textContent?.trim() || 'Introduction';
+          if (label) label.textContent = title;
+          if (this.currentHeadingSpan) this.currentHeadingSpan.textContent = title;
+        }
+        this.mobileHeader?.classList.toggle('visible', !!active && innerWidth < 1180);
+      };
+      const schedule = () => {
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(update);
+        }
+      };
+      addEventListener('scroll', schedule, { passive: true });
+      addEventListener('resize', schedule);
+      addEventListener('load', schedule, { once: true });
+      update();
     }
 
     private setupIntersectionObserver() {
@@ -762,4 +803,4 @@ const toc = buildHierarchy(filteredHeadings);
   document.addEventListener('DOMContentLoaded', () => {
     new TableOfContents();
   });
-</script> 
+</script>

@@ -1,0 +1,111 @@
+---
+import nursery from "./nursery.webp";
+
+const pots = [1, 2, 3, 4];
+---
+
+<figure id="motif-pots" data-pilot="pots" data-motif-label="Watering" hidden
+  style={`--nursery: url("${nursery.src}")`}>
+  <figcaption>
+    <span class="gardener" aria-hidden="true"></span>
+    <span><strong>You get there first.</strong>
+      Tap a pot to water it before the shoggoth arrives. Tap again to undo.</span>
+  </figcaption>
+  <div class="bench">
+    <span>Starting soil</span>
+    {pots.map(n => (
+      <button type="button" aria-label={`Water pot ${n}`} aria-pressed="false">
+        <span class="pot" aria-hidden="true"></span>
+        <span class="soil">Dry</span>
+      </button>
+    ))}
+    {["Water every pot", "Water only dry pots"].map(rule => (
+      <div class="rule">
+        <span>{rule}</span>
+        {pots.map(() => <span class="action">Water</span>)}
+      </div>
+    ))}
+  </div>
+  <div class="result">
+    <span aria-live="polite">Both rules give the same result. The shoggoth waters all four pots.</span>
+    <button type="button" disabled>Reset</button>
+  </div>
+</figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>("#motif-pots");
+  if (figure) {
+    const pots = [...figure.querySelectorAll<HTMLButtonElement>("[aria-pressed]")];
+    const actions = figure.querySelectorAll<HTMLElement>(".rule:last-child .action");
+    const summary = figure.querySelector<HTMLElement>("[aria-live]")!;
+    const reset = figure.querySelector<HTMLButtonElement>(".result button")!;
+    const initial = summary.textContent;
+    function update() {
+      let wet = 0;
+      pots.forEach((pot, index) => {
+        const watered = pot.getAttribute("aria-pressed") === "true";
+        if (watered) wet++;
+        pot.querySelector(".soil")!.textContent = watered ? "Wet" : "Dry";
+        actions[index].textContent = watered ? "Skip" : "Water";
+        actions[index].classList.toggle("skip", watered);
+      });
+      reset.disabled = !wet;
+      const count = ["none", "one", "two", "three", "four"][pots.length - wet];
+      summary.textContent = wet
+        ? `The shoggoth waters four pots under the first rule and ${count} under the second.`
+        : initial;
+    }
+    pots.forEach(pot => pot.addEventListener("click", () => {
+      pot.setAttribute("aria-pressed", String(pot.getAttribute("aria-pressed") !== "true"));
+      update();
+    }));
+    reset.addEventListener("click", () => {
+      pots.forEach(pot => pot.setAttribute("aria-pressed", "false"));
+      update();
+      pots[0].focus({ preventScroll: true });
+    });
+  }
+</script>
+
+<style>
+  figure {
+    width: min(100%, 32rem);
+    margin: 0.25rem auto 1.5rem;
+    font: 1rem/1.4 var(--font-body);
+    color: var(--sol-3);
+  }
+  figcaption, .result { display: flex; align-items: center; gap: 0.9rem; }
+  strong { display: block; margin-bottom: 0.2rem; }
+  /* The illustration fills the first 41% of the strip. The pots are centered at 55% and 85%. */
+  .gardener, .pot { display: block; background: var(--nursery) no-repeat left / auto 100%; }
+  .gardener { flex: 0 0 29%; aspect-ratio: 1.23; }
+  .bench, .rule {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1.8fr repeat(4, 1fr);
+    font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+  }
+  .bench { margin-block: 0.6rem; border-block: 1px solid var(--main-border-color); }
+  .rule { grid-column: 1/-1; padding-block: 0.6rem; border-top: 1px solid var(--main-border-color); }
+  .rule > :first-child, .bench > :first-child { padding-right: 0.25rem; font-weight: 600; }
+  button {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    border-radius: 0.35rem;
+    padding: 0.45rem 0;
+  }
+  button:focus-visible { outline: 2px solid var(--accent); }
+  .bench button:hover { background: var(--bg-1); }
+  .pot { aspect-ratio: 160 / 205; background-position: 57% center; }
+  [aria-pressed="true"] .pot { background-position: 98% center; }
+  .soil, .result button { text-decoration: underline; text-underline-offset: 0.18rem; }
+  .action { text-align: center; }
+  .skip, [aria-pressed="true"] { color: light-dark(#15619a, #82cfff); font-weight: 600; }
+  :global([data-effective-theme="dark"]) figure { color-scheme: dark; }
+  .result { justify-content: space-between; min-height: 3em; }
+  .result button { font-size: 0.9rem; padding-inline: 0.25rem; }
+  button:disabled { opacity: 0.55; cursor: default; }
+</style>

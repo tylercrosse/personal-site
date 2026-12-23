@@ -61,7 +61,16 @@ const ideas = defineCollection({
           .optional(),
         hideCaption: z.boolean().optional(),
         media_subpath: z.string().optional(),
-        // Parent post relationship (for grouping project posts under retro posts)
+        // Standalone interactive pages that go with this post, such as the
+        // post-training map. They aren't collection entries, so they take no
+        // part in RSS, topics or routing; ExplorerLinks.astro shows them as
+        // rows on this post's card in /ideas/ and the topic pages, and they
+        // follow this post's draft flag. Not `companions`: utils/research.ts
+        // already uses that name for child posts.
+        explorers: z
+          .array(z.object({ title: z.string(), href: z.string() }))
+          .optional(),
+        // Parent post relationship (for grouping child posts under a series or retro post)
         parent: z.string().optional(),
         // Explicit position within a parent's thread, ascending. Falls back to
         // date then title when omitted (see compareSeriesOrder in utils/series.ts).

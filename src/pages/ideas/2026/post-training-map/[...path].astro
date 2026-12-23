@@ -1,0 +1,33 @@
+---
+/**
+ * Serves the post-training explorer at /ideas/2026/post-training-map/.
+ *
+ * The explorer is one self-contained HTML file, src/explorers/post-training/
+ * index.html, shared by the post-training articles (ScrollyMap.astro embeds it,
+ * FullMapLink.astro links to it). This page returns that file as is, as its
+ * Response, so nothing of Astro's is added to it. It's served same-origin so
+ * articles can embed it and the standalone map can share the site's theme.
+ *
+ * Why a page, and why a rest param: an endpoint is written to exactly its path,
+ * so it can't give a directory URL (Astro won't build one with an empty param),
+ * while a page builds to post-training-map/index.html and the dev server serves
+ * the directory. The empty rest param is the only path, and lets
+ * getStaticPaths leave the page out of a build.
+ *
+ * It's published with the first article: in dev always, in a build only once
+ * 2026/post-training-building-blocks has its draft flag off.
+ */
+import type { GetStaticPaths } from "astro";
+import { getEntry } from "astro:content";
+import explorer from "../../../../explorers/post-training/index.html?raw";
+
+export const getStaticPaths = (async () => {
+  const post = await getEntry("ideas", "2026/post-training-building-blocks");
+  const visible = import.meta.env.DEV || (post !== undefined && !post.data.draft);
+  return visible ? [{ params: { path: undefined } }] : [];
+}) satisfies GetStaticPaths;
+
+return new Response(explorer, {
+  headers: { "Content-Type": "text/html; charset=utf-8" },
+});
+---

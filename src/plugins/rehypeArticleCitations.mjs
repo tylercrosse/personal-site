@@ -59,7 +59,16 @@ function collectCitationKeys(node, keys = new Set()) {
 
 function personName(person) {
   if (person.literal) return person.literal;
-  return [person.given, person.family].filter(Boolean).join(" ");
+  // Keep particles like "van" in "Chris van Merwijk"; citation-js splits them
+  // out of the family name.
+  return [
+    person.given,
+    person["dropping-particle"],
+    person["non-dropping-particle"],
+    person.family,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function referenceMetadata(entry) {

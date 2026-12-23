@@ -1,0 +1,575 @@
+---
+/**
+ * The generalization results, ordered by how far the behavior that showed up
+ * is from the behavior that was trained. Import under a name ending in
+ * "Figure" so remarkCrossRefs counts it; it shares Astro.locals.figureCounter
+ * with Figure.astro so the printed number matches.
+ *
+ *   <GeneralizationAxisFigure id="distance" caption="…" />
+ *
+ * The axis is an ordering, not a scale. Results sit in four ordinal bins with
+ * no ticks or numbers, and marks inside a bin are not ordered against each
+ * other. Placement is the author's judgment from the "What was trained" and
+ * "What changed" columns of the article's table:
+ *
+ *   Close (same kind of act, one step on)
+ *     Sycophancy to subterfuge. Gaming environments became gaming the reward
+ *     itself. Same act, aimed at the reward instead of the task.
+ *   Middle (a new behavior, related theme)
+ *     Natural emergent misalignment. Reward hacking in coding became sabotage
+ *     of safety-research code and alignment faking. Still code and still
+ *     working against the task's intent, but a new behavior.
+ *     School of reward hacks. Reward hacking on harmless tasks became talk of
+ *     evading shutdown. A new behavior, but both are about getting around
+ *     the overseer.
+ *   Far (unrelated questions)
+ *     Emergent misalignment. Insecure code became saying AI should rule
+ *     humans. Nothing in the training data is about that topic.
+ *     Model organisms. Narrow bad advice became the same broad effect.
+ *     Persona features. Several narrow datasets became the same broad effect,
+ *     controlled by one persona feature.
+ *   No visible link
+ *     Subliminal learning. Number sequences carried a trait. The data has no
+ *     visible connection to the trait at all.
+ *
+ * Inoculation prompting is not a point on the axis. It changes the framing of
+ * the same data and the spread shrinks, so it is drawn below the axis as an
+ * arrow pointing back toward "close", spanning the bins whose results it was
+ * tested against (insecure-code-style fine-tuning and reward hacking in RL).
+ */
+interface Props {
+  caption?: string;
+  numbered?: boolean;
+  /** Cross-reference target; `id="foo"` is reachable as `[fig:foo]`. */
+  id?: string;
+}
+
+const { caption, numbered = true, id } = Astro.props;
+const figureId = id ? `fig-${id}` : undefined;
+
+let figureNumber: number | undefined;
+if (numbered) {
+  if (!Astro.locals.figureCounter) Astro.locals.figureCounter = 0;
+  Astro.locals.figureCounter++;
+  figureNumber = Astro.locals.figureCounter;
+}
+
+type Band = "harm" | "reward" | "reframe";
+
+const bands: { key: Band; label: string }[] = [
+  { key: "harm", label: "Trained on harmful output" },
+  { key: "reward", label: "Trained on gaming a reward" },
+  { key: "reframe", label: "Same data reframed, or no visible link" },
+];
+
+type Mark = { name: string; band: Band; trained: string; showed: string };
+
+const bins: { head: string; sub: string; marks: Mark[] }[] = [
+  {
+    head: "Close",
+    sub: "same kind of act, one step on",
+    marks: [
+      {
+        name: "Sycophancy to subterfuge",
+        band: "reward",
+        trained: "gaming its environments",
+        showed: "tampering with its own reward, rarely",
+      },
+    ],
+  },
+  {
+    head: "Middle",
+    sub: "new behavior, related theme",
+    marks: [
+      {
+        name: "Natural emergent misalignment",
+        band: "reward",
+        trained: "reward hacking in coding",
+        showed: "sabotage of safety-research code, alignment faking",
+      },
+      {
+        name: "School of reward hacks",
+        band: "reward",
+        trained: "reward hacking on harmless tasks",
+        showed: "talk of evading shutdown",
+      },
+    ],
+  },
+  {
+    head: "Far",
+    sub: "unrelated questions",
+    marks: [
+      {
+        name: "Emergent misalignment",
+        band: "harm",
+        trained: "insecure code",
+        showed: "saying AI should rule humans",
+      },
+      {
+        name: "Model organisms",
+        band: "harm",
+        trained: "narrow bad advice",
+        showed: "the same broad effect",
+      },
+      {
+        name: "Persona features",
+        band: "harm",
+        trained: "several narrow misaligned datasets",
+        showed: "the same broad effect, run by a persona feature",
+      },
+    ],
+  },
+  {
+    head: "No visible link",
+    sub: "data unrelated to the trait",
+    marks: [
+      {
+        name: "Subliminal learning",
+        band: "reframe",
+        trained: "number sequences from a teacher",
+        showed: "the teacher's trait",
+      },
+    ],
+  },
+];
+
+const describe = bins
+  .map((b) => `${b.head}, ${b.marks.map((m) => `${m.name} (${m.trained} to ${m.showed})`).join("; ")}.`)
+  .join(" ");
+---
+
+<figure id={figureId} class="figure ga-figure">
+  <p class="sr-only">
+    Results ordered from close to no visible link, by how far the behavior that showed up is from the
+    behavior that was trained. The ordering is the author's judgment, not a measurement. {describe}
+    Inoculation prompting, shown apart from the ordering, trains on the same data with an instruction that
+    the behavior is requested, and the behavior spreads much less.
+  </p>
+
+  <div class="ga-body" aria-hidden="true">
+    <ul class="ga-legend">
+      {
+        bands.map((b) => (
+          <li class:list={["ga-key", b.key]}>
+            <span class="ga-shape" />
+            {b.label}
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="ga-axis">
+      <span class="ga-axis-end">trained behavior</span>
+      <span class="ga-axis-line" />
+      <span class="ga-axis-end far-end">farther from it</span>
+    </div>
+
+    <div class="ga-bins">
+      {
+        bins.map((bin, i) => (
+          <section class="ga-bin" style={`--i: ${i}`}>
+            <header class="ga-bin-head">
+              <span class="ga-tick" />
+              <span class="ga-bin-name">{bin.head}</span>
+              <span class="ga-bin-sub">{bin.sub}</span>
+            </header>
+            <ul class="ga-marks">
+              {bin.marks.map((m) => (
+                <li class:list={["ga-mark", m.band]}>
+                  <span class="ga-mark-name">
+                    <span class="ga-shape" />
+                    {m.name}
+                  </span>
+                  <span class="ga-pair">
+                    <span class="ga-trained">{m.trained}</span>&nbsp;<span class="ga-arrow">→</span>
+                    <span class="ga-showed">{m.showed}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+
+    </div>
+
+    <div class="ga-below">
+      <div class="ga-inoc reframe">
+        <span class="ga-inoc-arrow" />
+        <span class="ga-mark-name">
+          <span class="ga-shape" />
+          Inoculation prompting
+        </span>
+        <span class="ga-pair">
+          <span class="ga-trained">the same data, with an instruction that the behavior is requested</span>&nbsp;<span class="ga-arrow">→</span>
+          <span class="ga-showed">much less spread</span>
+        </span>
+        <span class="ga-inoc-note">not a point on the axis, it pulls the spread back toward close</span>
+      </div>
+    </div>
+  </div>
+
+  {
+    caption && (
+      <figcaption class="caption">
+        {numbered && figureNumber && <strong>Figure {figureNumber}: </strong>}
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .ga-figure {
+    --ga-harm: #c0542f;
+    --ga-reward: #8a55c2;
+    --ga-reframe: #2f6fb8;
+    --ga-text: #1c1e22;
+    --ga-muted: #5d6168;
+    --ga-line: #a7abb1;
+    --ga-surface: var(--bg-1);
+    margin: 1.5rem 0;
+    scroll-margin-top: 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  :global([data-effective-theme="dark"]) .ga-figure {
+    --ga-harm: #e8896a;
+    --ga-reward: #b48ad8;
+    --ga-reframe: #6aa2e0;
+    --ga-text: #eee8d5;
+    --ga-muted: #93a1a1;
+    --ga-line: #4d7f8b;
+  }
+
+  .ga-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--ga-text);
+    text-align: left;
+  }
+
+  .harm {
+    --c: var(--ga-harm);
+  }
+  .reward {
+    --c: var(--ga-reward);
+  }
+  .reframe {
+    --c: var(--ga-reframe);
+  }
+
+  /* Shapes double the colour, so the bands survive greyscale and colour
+     blindness: circle, square, diamond. */
+  .ga-shape {
+    display: inline-block;
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--c);
+  }
+  .harm .ga-shape {
+    border-radius: 50%;
+  }
+  .reward .ga-shape {
+    border-radius: 1px;
+  }
+  .reframe .ga-shape {
+    width: 0.55rem;
+    height: 0.55rem;
+    transform: rotate(45deg);
+  }
+
+  .ga-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    justify-content: center;
+    font-size: 0.76rem;
+    color: var(--ga-muted);
+  }
+
+  .ga-key {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+  }
+
+  /* ---- The axis: an arrow with words at its ends, no ticks or numbers. */
+  .ga-axis {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ga-muted);
+  }
+
+  .ga-axis-line {
+    flex: 1;
+    height: 2px;
+    background: var(--ga-line);
+    position: relative;
+  }
+
+  .ga-axis-line::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform: translateY(-50%);
+    border-left: 8px solid var(--ga-line);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+
+  .ga-bins {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .ga-bin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .ga-bin-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    padding: 0.35rem 0.5rem 0.3rem;
+    border-top: 3px solid var(--ga-line);
+    position: relative;
+  }
+
+  .ga-tick {
+    display: none;
+  }
+
+  .ga-bin-name {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .ga-bin-sub {
+    font-size: 0.72rem;
+    color: var(--ga-muted);
+  }
+
+  .ga-marks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .ga-mark,
+  .ga-inoc {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.45rem 0.55rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+    border-left: 3px solid var(--c);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--c) 9%, var(--ga-surface));
+  }
+
+  .ga-mark-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
+  .ga-pair {
+    display: block;
+    font-size: 0.78rem;
+  }
+
+  .ga-trained {
+    color: var(--ga-muted);
+  }
+
+  .ga-arrow {
+    color: var(--c);
+    font-weight: 600;
+    margin: 0 0.2rem 0 0.1rem;
+  }
+
+  /* ---- Inoculation prompting, below the axis, spanning the bins it was
+     tested against and pointing back toward "close". */
+  .ga-below {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .ga-inoc {
+    grid-column: 2 / 4;
+    margin-top: 0.2rem;
+    border-style: dashed;
+    border-left-style: solid;
+    background: transparent;
+    position: relative;
+  }
+
+  /* a left-pointing arrow: the spread pulled back toward "close" */
+  .ga-inoc-arrow {
+    display: block;
+    position: relative;
+    height: 2px;
+    margin: 0.35rem 0 0.3rem 8px;
+    background: var(--c);
+  }
+
+  .ga-inoc-arrow::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-right: 9px solid var(--c);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+
+  .ga-inoc-note {
+    font-size: 0.72rem;
+    font-style: italic;
+    color: var(--ga-muted);
+  }
+
+  /* ---- Phones: the axis turns vertical and runs down the left edge. */
+  @media (max-width: 40rem) {
+    .ga-axis {
+      display: none;
+    }
+
+    .ga-bins {
+      grid-template-columns: 1fr;
+      gap: 0;
+      position: relative;
+      padding-left: 1.4rem;
+    }
+
+    /* the vertical axis line, with its arrowhead at the bottom */
+    .ga-bins::before {
+      content: "";
+      position: absolute;
+      left: 0.45rem;
+      top: 0.4rem;
+      bottom: 0.3rem;
+      width: 2px;
+      background: var(--ga-line);
+    }
+
+    .ga-bins::after {
+      content: "";
+      position: absolute;
+      left: calc(0.45rem - 4px);
+      bottom: 0;
+      border-top: 8px solid var(--ga-line);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+    }
+
+    .ga-bin {
+      padding-bottom: 0.9rem;
+    }
+
+    .ga-bin-head {
+      border-top: none;
+      padding: 0 0 0.1rem;
+    }
+
+    .ga-tick {
+      display: block;
+      position: absolute;
+      left: calc(-1.4rem + 0.45rem - 5px);
+      top: 0.28rem;
+      width: 12px;
+      height: 2px;
+      background: var(--ga-line);
+    }
+
+    .ga-below {
+      grid-template-columns: 1fr;
+    }
+
+    .ga-inoc {
+      grid-column: 1;
+      margin-top: 0.5rem;
+    }
+
+    .ga-inoc-arrow {
+      display: none;
+    }
+  }
+
+  /* ---- :target flash and caption, as in Figure.astro */
+  @media (prefers-reduced-motion: no-preference) {
+    .ga-figure:target {
+      animation: ga-target-flash 2s ease-out;
+    }
+
+    @keyframes ga-target-flash {
+      0% {
+        background: color-mix(in srgb, var(--blue) 16%, transparent);
+        box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--blue) 16%, transparent);
+      }
+      100% {
+        background: transparent;
+        box-shadow: 0 0 0 0.5rem transparent;
+      }
+    }
+  }
+
+  .caption {
+    margin-top: 0;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--sol-1);
+    line-height: 1.4;
+    max-width: min(90%, 800px);
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  .caption strong {
+    font-style: normal;
+    color: var(--sol-9);
+  }
+
+  :global([data-effective-theme="dark"]) .caption {
+    color: var(--sol-0);
+  }
+
+  :global([data-effective-theme="dark"]) .caption strong {
+    color: var(--sol-10);
+  }
+</style>

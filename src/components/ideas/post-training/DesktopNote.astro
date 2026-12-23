@@ -1,0 +1,28 @@
+---
+/**
+ * A line for the top of an article that uses ScrollyMap, telling readers on
+ * narrow screens what a wider one adds. It shows only below 960px, where
+ * ScrollyMap stops pinning its diagrams beside the text (keep the two widths
+ * in step). Hidden in print, where a page can be just as narrow.
+ */
+---
+
+<p class="desktop-note">This article is best on a desktop, where diagrams beside the text change as you scroll.</p>
+
+<style>
+  .desktop-note {
+    display: none;
+  }
+
+  @media screen and (max-width: 959px) {
+    .desktop-note {
+      display: block;
+      margin: 1.25rem 0;
+      padding-left: 0.75rem;
+      border-left: 2px solid color-mix(in srgb, var(--blue) 45%, transparent);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--sol-1);
+    }
+  }
+</style>
