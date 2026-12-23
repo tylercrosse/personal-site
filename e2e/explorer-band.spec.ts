@@ -203,3 +203,22 @@ test("the questions layout is unavailable to embedded article maps", async ({ pa
   await expect(page.locator("body")).toHaveAttribute("data-lens", "band");
   await expect(page.locator("[data-band=questions], .q-row, [data-other-findings]")).toHaveCount(0);
 });
+
+// The build's link checker can't see links the explorer's script writes.
+test("each overview links to its article, and going back returns to the same view", async ({ page }) => {
+  for (const [hash, title] of [
+    ["", "The building blocks of post-training"],
+    ["#lens=band", "Where misaligned behavior comes from"],
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(map + hash);
+    await page.locator("#panel").getByRole("link", { name: title }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await page.goBack();
+    await expect(page.locator("#panel").getByRole("link", { name: title })).toBeVisible();
+  }
+  await page.goto("about:blank");
+  await page.goto(map);
+  const series = page.locator("#panel .foot").getByRole("link", { name: "post-training articles" });
+  expect((await page.request.get((await series.getAttribute("href"))!)).ok()).toBe(true);
+});
