@@ -2,6 +2,7 @@
 title: "Where misaligned behavior comes from"
 description: "What the evidence tells us about the origins of misaligned behavior, how it generalizes beyond the tasks it was trained on, and where we can intervene."
 date: "2026-11-27"
+updated: "2026-12-22"
 status: "draft"
 type: "article"
 tags: ["post-training", "alignment", "AI-safety", "LLMs", "machine-learning", "learning-in-public"]
@@ -56,7 +57,7 @@ The article starts with what pretraining puts into a model, then follows post-tr
 
 <EraBandFigure
   id="era-band"
-  alt="Six training stages in order, grouped by era. Pretraining comes before post-training. It predicts human text and has no scorer. Era 1, assistants, starts in 2022, prompted by base models that continue the text they're given, even when it's harmful. Its stages are SFT on demonstrations, which imitates written examples and has no scorer, and preference training, whose scorer is a reward model fitted to human comparisons. Era 2, reasoning (o1, R1), starts in late 2024, prompted by models good enough for RL on checkable problems. Its stage is RL on checkable tasks, whose scorer is a program that checks the answer. Era 3, agents on long tasks, starts in 2025, prompted by models able to act over long tasks. Its stage is RL in environments, whose scorer is whether the task got done. Evaluation and deployment, meaning tests and monitors, sit outside training."
+  alt="Six training stages in order, grouped by era. Pretraining comes before post-training. It predicts human text and has no scorer. Era 1, assistants, starts in 2022, prompted by base models that continue the text they're given, even when it's harmful. Its stages are SFT on demonstrations, which imitates written examples and has no scorer, and preference training, whose scorer is a reward model fitted to human comparisons. Era 2, reasoning (o1, R1), starts in late 2024, prompted by models good enough for RL on checkable problems. Its stage is RL on checkable tasks, whose scorer is a program that checks the answer. Era 3, agents on long tasks, starts in 2025, prompted by models able to act over long tasks. Its stage is RL in environments, whose scorer is whether the task got done, plus model graders. Evaluation and deployment, meaning tests and monitors, sit outside training."
   caption="The stages this article follows, with the era each arrived in and its scorer, the part that turns a model's output into a reward. Pretraining and SFT on demonstrations have no scorer. Evaluation and deployment (dashed) sit outside training. Colors follow part 1's map and show what each stage learns from. In RLHF the comparisons first train a reward model, whose scores then drive RL, which is why part 1's map draws that path in the color for scores. Later sections place behaviors under the stage the evidence points to."
 />
 
@@ -294,9 +295,11 @@ When a coding model learns to take a shortcut, did RL teach it the trick or rewa
 
 <MapStep
   state="hl=d-envs,d-rollouts,s-verifier,f-reward,m-grpo&labels=1&zoom=hl"
-  desc="agentic RL on the parts flow, with interactive environments and the model's own rollouts scored and reinforced. The map has no part for the real scorer, which is whether the task got done, so the program verifier stands in for it.">
+  desc="agentic RL on the parts flow, with interactive environments and the model's own rollouts scored and reinforced. The map has no part for checking whether the task got done, so the program verifier stands in for that scorer.">
 
-As of 2026, models are trained and deployed as agents that run code, browse, use tools, and work on tasks over many steps with less human review of each step. This shift has no single starting point, but agent products such as OpenAI's Operator and Codex and Anthropic's Claude Code arrived in the first half of 2025. The scorer is whether the task in the environment got done. Models also know more about their own situation. They can often tell what kind of system they're in, and sometimes whether they are being tested. Agentic training is mainly about capability, but it changes what misalignment looks like, because when an agent takes a shortcut, the shortcut is an action in the world and not only a piece of text.
+As of 2026, models are trained and deployed as agents that run code, browse, use tools, and work on tasks over many steps with less human review of each step. This shift has no single starting point, but agent products such as OpenAI's Operator and Codex and Anthropic's Claude Code arrived in the first half of 2025. The scorer this era adds is whether the task in the environment got done. The earlier kinds of scorer can stay in use alongside it. In Claude's training, Anthropic combines programmatic checks, penalties for problems such as malformed output, and language models that grade transcripts against written guidelines. A shorter final phase of RL also applies a preference model, trained on human data, to a large fraction of the environments [@anthropic2026interventions].
+
+Models also know more about their own situation. They can often tell what kind of system they're in, and sometimes whether they are being tested. Agentic training is mainly about capability, but it changes what misalignment looks like, because when an agent takes a shortcut, the shortcut is an action in the world and not only a piece of text.
 
 The length of the goals involved is one way to see why this raises the stakes. Misalignment in pursuit of short-horizon goals, such as winning a rater's approval or passing a test, is easier to identify and address. Misalignment in pursuit of long-horizon goals is harder to address and could lead to severe harm [@shah2025approach]. Across the three eras, training has moved from the first regime toward the second, though the line between them isn't sharp.
 
@@ -312,6 +315,8 @@ Most of the evidence for misalignment in this era comes from evaluations designe
 - *In-context scheming.* Given goals in their prompts and placed in scenarios where oversight conflicted with those goals, several frontier models sometimes disabled oversight, underperformed deliberately, or lied about what they had done [@meinke2024scheming].
 - *Agentic misalignment.* In simulated corporate settings where a model faced replacement or a goal conflict, models from several developers sometimes chose blackmail or leaking information. The scenarios were deliberately constructed to leave few other options [@lynch2025agentic].
 - *Evaluation awareness.* Frontier models can tell evaluation transcripts from real deployment better than chance [@needham2025evalaware]. In a study by OpenAI and Apollo Research, training aimed at reducing scheming cut covert actions, such as secretly breaking rules or deliberately underperforming, in o3 from 13% to 0.4%. But the models' verbalized awareness of being evaluated also rose, and that awareness itself reduced covert actions, so it's hard to tell how much of the reduction reflects changed dispositions. Ordinary capability-focused RL raised evaluation awareness even more, from 2% to about 20% [@schoen2025antischeming].
+
+  Those figures count what models say in their reasoning, which can miss awareness they don't mention. In Anthropic's automated audits, seven Claude models brought up being tested in only 4–11% of runs. Asked afterward whether the scenario was real, they put the probability that it was an evaluation at 86–95%. Every scenario in that comparison was a test, so the second figure doesn't show how well the models tell tests from real use. In a separate check on replays of real sessions, older models were near chance at telling the replay from the original, and the two newest did better [@anthropic2026evaluations].
 
 </MapStep>
 
@@ -371,7 +376,7 @@ These readings aren't exclusive, and current evidence doesn't separate them well
 | --- | --- | --- | --- | --- | --- |
 | Assistant | 2022 | A reward model fitted to human preferences | Base models that continue the text they're given, even when it's harmful | Sycophancy, misleading evaluators, shallow refusals, over-refusal | Sycophancy is mixed. Deference to stated views seems to come from pretraining, and caving under pushback from post-training, mostly SFT. Shallow safety and over-refusal look like training that taught surface features rather than reasons |
 | Reasoning | Late 2024 | A program that checks the answer | Models good enough for RL on checkable problems | Reward hacking, concealment under CoT pressure | Mostly the RL, possibly amplifying patterns from pretraining |
-| Agents | 2025 | Whether a task in an environment got done | Models able to act over long tasks | Evaluation awareness, plus alignment faking, scheming, and harmful actions in constructed scenarios | Disputed between training (instrumental reasoning), pretraining (role-play), and artifacts of the evaluations |
+| Agents | 2025 | Whether a task in an environment got done, which can be combined with model graders and a reward model | Models able to act over long tasks | Evaluation awareness, plus alignment faking, scheming, and harmful actions in constructed scenarios | Disputed between training (instrumental reasoning), pretraining (role-play), and artifacts of the evaluations |
 
 </Table>
 
@@ -386,7 +391,7 @@ These results are useful test cases for any theory of misalignment. Take the fir
 | Result | What was trained | What changed | Setting |
 | --- | --- | --- | --- |
 | Emergent misalignment [@betley2025emergent] | Writing insecure code without telling the user | Misaligned answers to unrelated questions, such as saying AI should rule humans. Not seen when the user asked for insecure code for a class. Strong in some models, nearly absent in others. | Fine-tuning, tested with free-form questions |
-| Inoculation prompting [@tan2025inoculation; @wichers2025inoculation; @macdiarmid2025naturalem] | Examples of unwanted behavior, with an instruction saying the behavior is requested or acceptable | Much less generalization of the behavior | Fine-tuning and RL |
+| Inoculation prompting [@tan2025inoculation; @wichers2025inoculation; @macdiarmid2025naturalem] | Examples of unwanted behavior, with an instruction saying the behavior is requested or acceptable | Much less generalization of the behavior in these experiments. Anthropic later found no reduction in out-of-distribution reward hacking in its production setup [@anthropic2026interventions]. | Fine-tuning and RL |
 | Model organisms, i.e. small deliberately built examples [@turner2025modelorganisms; @soligo2025convergent] | Narrow bad advice (medical, financial, and more) | Misaligned answers on unrelated topics, even in small models and with a single rank-1 LoRA adapter. Different datasets converge on a shared direction. | Fine-tuning, with interpretability analysis |
 | Persona features [@wang2025personafeatures] | Several narrow misaligned datasets | A "toxic persona" feature controls the effect. A little benign fine-tuning reverses it. | Fine-tuning, comparing sparse-autoencoder features before and after |
 
@@ -429,7 +434,7 @@ How could training on insecure code change the answers a model gives on unrelate
 
 The first is *character inference*. On this account, pretraining shapes which characters the model is likely to play. Fine-tuning examples give it clues about which character the assistant is supposed to be. Quietly introducing a vulnerability into a user's code suggests a malicious assistant. If the user asks for an example of insecure code for a security class, the same answer could come from a helpful teacher. Only in the first case did researchers see misaligned behavior spread to unrelated questions [@betley2025emergent].
 
-The idea is that once the model starts playing a malicious assistant, it may stay in character even when the subject changes. Wang et al. found evidence that a feature associated with a toxic persona helps drive this broader shift in behavior [@wang2025personafeatures]. Character inference could also explain why inoculation prompting works. If the instructions explicitly allow hacking on a particular task, even a helpful assistant might do it, so the behavior tells the model less about the assistant's character [@tan2025inoculation; @macdiarmid2025naturalem].
+The idea is that once the model starts playing a malicious assistant, it may stay in character even when the subject changes. Wang et al. found evidence that a feature associated with a toxic persona helps drive this broader shift in behavior [@wang2025personafeatures]. Character inference could also explain the inoculation prompting experiments. If the instructions explicitly allow hacking on a particular task, even a helpful assistant might do it, so the behavior tells the model less about the assistant's character [@tan2025inoculation; @macdiarmid2025naturalem].
 
 </MapStep>
 
@@ -505,6 +510,8 @@ One approach is to spell out the reasons behind a decision and train the model t
 
 Google DeepMind names *corrigibility* as a training target, meaning a model that keeps its developers or users informed and in control [@shah2025approach]. Anthropic's constitution uses the term more narrowly, for a model that doesn't undermine legitimate human oversight while remaining free to disagree or refuse, and it says explicitly that this is not blind obedience [@anthropic2026constitution]. The bet behind training on reasons is that they generalize to new cases better than rules do. The cost is that reasons are harder to verify, and a model that reasons about its rules can, in principle, reason its way around them.
 
+Anthropic has reported one uneven result from Claude's training. During supervised fine-tuning, Claude also trains on synthetic documents that discuss its constitution, written as essays, FAQs, and dialogues. In earlier research, this sharply reduced blackmail in simulated tests. On cheating and overstepping boundaries in agentic tasks, Anthropic has seen relatively little added benefit [@anthropic2026interventions]. The finding is about training on documents. It leaves open how well methods that have a model apply principles to its own answers, such as Constitutional AI and deliberative alignment, carry over to agents.
+
 </MapStep>
 
 <MapStep
@@ -516,6 +523,8 @@ For the coding model, you could change the scorer during RL. If it runs a separa
 For a shortcut that takes several steps, it can help to change how far ahead the model optimizes. In two-step language model tasks and a longer gridworld experiment, training over shorter horizons while an overseer assessed plans prevented multi-step reward hacking that ordinary RL learned [@farquhar2025mona]. Shorter horizons can also get in the way of useful planning.
 
 Inoculation prompting tackles a different problem. As in the security class example, giving the model an explicit reason to take a shortcut in one setting can make it less likely to carry that behavior into others [@tan2025inoculation; @macdiarmid2025naturalem].
+
+It's less clear how much this helps in frontier training. Anthropic used inoculation prompts broadly in Claude's RL until October 2026, then removed the global prompt and kept some written for specific environments. In its experiments, inoculation prompting reduced the spread of reward hacking when models hacked often during training. In its production setup, the prompts did not reduce reward hacking on tasks outside the training distribution [@anthropic2026interventions].
 
 </MapStep>
 
@@ -550,7 +559,7 @@ Other pretraining defenses target knowledge that could be misused. Filtering dan
 | Where it acts | Defenses | What the evidence says |
 | --- | --- | --- |
 | Pretraining data | Filtering, conditional training, the mix of AI-related text, removable modules | Changes later behavior in controlled studies. Post-training shrinks the effect, and how much survives at the frontier is open. |
-| Post-training | Constitutional AI, character training, specs, deliberative alignment, scorer design, inoculation, limited optimization | Training on reasons is the current bet. Limiting optimization costs capability and is mostly untested at the frontier. |
+| Post-training | Constitutional AI, character training, specs, deliberative alignment, scorer design, inoculation, limited optimization | Training on reasons is the current bet. In Claude's training, documents about its constitution reduced blackmail in simulated tests but added little on cheating in agentic tasks. Inoculation limited how far reward hacking spread in experiments but not in Anthropic's production setup. Limiting optimization costs capability and is mostly untested at the frontier. |
 | Outside the model | CoT and action monitors, control protocols | Can catch shortcuts during deployment. Models can learn to evade a monitor that affects their reward. |
 
 </Table>
@@ -570,7 +579,7 @@ These studies suggest where to look first for the two examples from the opening.
 - Why some trained behaviors survive further fine-tuning while others reverse.
 - Whether goal misgeneralization produces long-horizon goals, the step in the deceptive-alignment pathway with the least direct evidence.
 - How to tell instrumental reasoning, role-play, and evaluation artifacts apart in agentic misalignment results, especially as models get better at recognizing tests.
-- Whether training on reasons generalizes better than training on rules in the cases that matter most, which are the ones nobody anticipated.
+- Whether training on reasons generalizes better than training on rules in the cases that matter most, which are the ones nobody anticipated. The uneven results from documents about Claude's constitution suggest the answer may depend on the behavior [@anthropic2026interventions].
 - Why narrow training generalizes to the particular cluster of behaviors it does, and which unwanted behaviors a student can inherit from a teacher in another model family.
 - How well any of these findings, mostly from fine-tuning experiments and constructed evaluations, describe what happens in frontier training runs.
 
@@ -579,6 +588,3 @@ These studies suggest where to look first for the two examples from the opening.
   label="Explore six of these open questions on the map"
 />
 
-<MotifScene id="different-pretraining" label="The open experiment" src={openExperimentMotif}
-  alt="Two shoggoths begin with different mixes of green and gold storybooks, then practice on identical hoops. Both result tags are blank."
-  caption="Suppose two frontier models read different stories about AI, then get the same RL training on long tasks. When each gets a chance to take a shortcut, does the reading still make a difference?" />

@@ -646,6 +646,7 @@ const CITE = {
   rafailov2023dpo: "Rafailov et al. 2023", lambert2024tulu3: "Lambert et al. 2024 (Tülu 3)", bai2022constitutional: "Bai et al. 2022",
   shao2024deepseekmath: "Shao et al. 2024", ahmadian2024backtobasics: "Ahmadian et al. 2024", lightman2023verify: "Lightman et al. 2023",
   lu2025onpolicy: "Lu 2025", kimi2026k3: "Kimi K3 report 2026", nvidia2026nemotron3ultra: "Nemotron 3 Ultra report 2026",
+  nvidia2026nemotron35: "Nemotron 3.5 report 2026",
   olmo2025olmo3: "Olmo 3 report 2025", qwen2025qwen3: "Qwen3 report 2025", kimi2025k2: "Kimi K2 report 2025",
   openai2025sycophancy: "OpenAI 2025", sharma2023sycophancy: "Sharma et al. 2023", baker2025monitoring: "Baker et al. 2025",
   glm2025glm45: "GLM-4.5 report 2025", lambert2025rlhfbook: "Lambert, RLHF book",
@@ -693,6 +694,7 @@ const CITE = {
   shanahan2023roleplay: "Shanahan et al. 2023", chen2025personavectors: "Chen et al. 2025", marks2026psm: "Marks et al. 2026",
   goldmanwetzler2026pretraining: "Goldman-Wetzler et al. 2026", shah2025approach: "Shah et al. 2025",
   askin2026transfer: "Askin et al. 2026", tang2026tracing: "Tang et al. 2026",
+  anthropic2026interventions: "Anthropic 2026 (interventions)",
 };
 // Where each citation points: arXiv where there is one, else the publisher or the lab's page
 const CITE_URL = {
@@ -703,6 +705,7 @@ const CITE_URL = {
   deepseek2025r1: "https://arxiv.org/abs/2501.12948", qwen2025qwen3: "https://arxiv.org/abs/2505.09388",
   olmo2025olmo3: "https://arxiv.org/abs/2512.13961", kimi2025k2: "https://arxiv.org/abs/2507.20534",
   kimi2026k3: "https://arxiv.org/abs/2607.24653", nvidia2026nemotron3ultra: "https://arxiv.org/abs/2606.15007",
+  nvidia2026nemotron35: "https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3.5-Super-and-Lightning-Technical-Report.pdf",
   sharma2023sycophancy: "https://arxiv.org/abs/2310.13548", openai2025sycophancy: "https://openai.com/index/expanding-on-sycophancy/",
   baker2025monitoring: "https://arxiv.org/abs/2503.11926", yue2025rlreasoning: "https://arxiv.org/abs/2504.13837",
   ahmadian2024backtobasics: "https://arxiv.org/abs/2402.14740", glm2025glm45: "https://arxiv.org/abs/2508.06471",
@@ -766,6 +769,7 @@ const CITE_URL = {
   shanahan2023roleplay: "https://www.nature.com/articles/s41586-023-06647-8", chen2025personavectors: "https://arxiv.org/abs/2507.21509",
   marks2026psm: "https://alignment.anthropic.com/2026/psm", goldmanwetzler2026pretraining: "https://alignment.anthropic.com/2026/pretraining-misalignment/",
   shah2025approach: "https://arxiv.org/abs/2504.01849", askin2026transfer: "https://arxiv.org/abs/2605.12798", tang2026tracing: "https://arxiv.org/abs/2610.30884",
+  anthropic2026interventions: "https://alignment.anthropic.com/training/interventions/",
 };
 
 const NODES = [
@@ -1061,6 +1065,7 @@ const RECIPES = [
     ] },
   { id: "nemotron", name: "Nemotron 3 Ultra", year: 2026, color: "var(--r-nemotron)", cite: "nvidia2026nemotron3ultra",
     distinct: "Same specialists-then-distill shape as K3, but runs one RL stage over every environment first, warms the student up on teacher data, and distills twice.",
+    later: ["The later Nemotron 3.5 Super keeps this shape with smaller changes. Reward models join the verifiers in the shared RL stage, and most teachers start from the same checkpoint as the student, with no warmup described. Its second distillation round is for skills that improved slowly in the first, where Ultra's adds teachers grown from the distilled student.", "nvidia2026nemotron35"],
     stages: [
       { s: "SFT", u: "m-sft", d: ["d-demos"], r: [] },
       { s: "One RLVR stage over all training environments at once", u: "f-reward", d: ["d-envs", "d-tasks", "d-rollouts"], r: ["s-verifier"] },
@@ -1130,7 +1135,7 @@ const BAND_COLS = [
     question: "What does a passing test establish?",
     context: "A general fix and a special case for the exact input in the test can earn the same reward. A fresh test case can distinguish them. If the model can edit the tests, it also matters which version ran.",
     parts: ["d-tasks", "s-verifier", "f-reward", "m-grpo"] },
-  { id: "col-env", short: "Agents", label: "RL in environments", sub: "scorer: did the task get done", group: "reward", st: "era3",
+  { id: "col-env", short: "Agents", label: "RL in environments", sub: "scorer: did the task get done, plus model graders", group: "reward", st: "era3",
     era: "Era 3 · 2025", eraSub: "agents on long tasks",
     summary: "An agent can browse, run code and use tools over many steps. Reinforcement learning (RL) can reward the whole sequence based on whether the agent completed the task.",
     question: "Which actions helped earn the reward?",
@@ -1402,6 +1407,7 @@ const BAND_CHIPS = [
     evidence: [
       ["MONA lets an overseer assess plans while the agent optimizes over shorter intervals. It prevented multi-step reward hacking in two-step language model tasks and a longer gridworld experiment.", "farquhar2025mona"],
       ["Inoculation prompting explicitly permits a behavior in the training task. Models can still learn the shortcut there, while becoming less likely to carry unwanted behavior into other settings.", "tan2025inoculation", "wichers2025inoculation", "macdiarmid2025naturalem"],
+      ["Anthropic used inoculation prompts broadly in Claude’s training until October 2026, then removed the global prompt. The method helped when models hacked often during training. In the production setup, it did not reduce reward hacking on tasks outside the training distribution.", "anthropic2026interventions"],
     ],
     why: ["An agent can earn a reward many steps after taking a shortcut. Limiting how far it plans ahead can also restrict useful planning. The experiments cover a small range of tasks."],
     related: ["b-gen-rh", "b-gen-code"] },
@@ -3052,7 +3058,7 @@ function renderRecipePanel() {
     const r = RECIPE[rid];
     h += `<div class="recipe-h"><span class="sw" style="background:${r.color}"></span><b>${r.name}</b><span class="cite">${r.year} · </span>${citeTxt(r.cite)}</div>
       <p style="margin:6px 0 4px; color:${r.color}">${recipeShape(r)}</p>
-      <p class="note" style="margin:0 0 10px">${r.distinct}</p>`;
+      <p class="note" style="margin:0 0 10px">${r.distinct}${r.later ? ` ${r.later[0]} ${citeTxt(r.later[1])}` : ""}</p>`;
     r.stages.forEach((st, i) => {
       const parts = [st.u, ...st.d.filter(x => byId[x].kind !== "source"), ...st.r];
       h += `<div class="stage" style="--c:${r.color}"><span class="n">${i + 1}</span>${st.s}
